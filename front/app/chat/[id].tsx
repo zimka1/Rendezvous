@@ -46,32 +46,47 @@ export default function ChatScreen() {
             try {
                 const data = JSON.parse(raw);
 
-                if (
-                    data.command === "onlyReadMessages" ||
-                    data.command === "onlyUnreadMessages"
-                ) {
+                if (data.command === "onlyReadMessages") {
                     const adapted = data.messages.map((msg: any) => ({
-                        id: `srv-${msg.id}`,
+                        id: `srv-${msg.id}-${Math.random()}`,
+                        text: msg.message,
+                        fromMe: msg.from === userId,
+                    }));
+                    setMessages(adapted);
+                } else if (data.command === "onlyUnreadMessages") {
+                    const adapted = data.messages.map((msg: any) => ({
+                        id: `srv-${msg.id}-${Math.random()}`,
                         text: msg.message,
                         fromMe: msg.from === userId,
                     }));
                     setMessages((prev) => [...prev, ...adapted]);
                 }
 
-                // Входящие личные сообщения
+
                 if (data.command === "private_msg") {
-                    if (
-                        data.user_from === parseInt(id) ||
-                        data.user_to === parseInt(id)
-                    ) {
-                        setMessages((prev) => [
-                            ...prev,
-                            {
-                                id: `ws-${Date.now()}`,
-                                text: data.message,
-                                fromMe: data.user_from === userId,
-                            },
-                        ]);
+                    console.log("her")
+                    // Если я нахожусь в чате с этим пользователем
+                    if (data.user_from === parseInt(id)) {
+                        sendJson({
+                            command: "save_read_private_msg",
+                            user_to: userId,
+                            message: data.message,
+                            user_from: parseInt(id),
+                            hasBeenRead: 1,
+                        });
+                
+                        sendJson({
+                            command: "get_messages",
+                            user_id: parseInt(id),
+                            markMessagesAsRead: true,
+                        });
+                    } else {
+                        sendJson({
+                            command: "save_read_private_msg",
+                            user_to: userId,
+                            user_from: parseInt(id),
+                            hasBeenRead: 0,
+                        });
                     }
                 }
             } catch (err) {

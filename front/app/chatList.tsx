@@ -20,6 +20,7 @@ interface ChatItem {
     id: number;
     name: string;
     last_message?: string;
+    unread_count?: number;
 }
 
 export default function ChatListScreen() {
@@ -57,12 +58,9 @@ export default function ChatListScreen() {
                     setUsers(data.users);
                     setLoading(false);
 
-                    // ➕ Запрашиваем последнее сообщение для каждого юзера
                     data.users.forEach((user: ChatItem) => {
-                        sendJson({
-                            command: "get_last_message",
-                            user_id: user.id,
-                        });
+                        sendJson({ command: "get_last_message", user_id: user.id });
+                        sendJson({ command: "get_unread_messages_count", user_id: user.id });
                     });
                 }
 
@@ -76,6 +74,16 @@ export default function ChatListScreen() {
                     );
                 }
 
+                if (data.command === "unreadMessagesCount") {
+                    setUsers((prevUsers) =>
+                        prevUsers.map((user) =>
+                            user.id === data.user_id
+                                ? { ...user, unread_count: data.messagesCount }
+                                : user
+                        )
+                    );
+                }
+
             } catch (err) {
                 console.error("❌ JSON parse error:", err);
                 console.log("📦 Problematic message:", raw);
@@ -83,7 +91,6 @@ export default function ChatListScreen() {
         };
 
         socket.addEventListener("message", handleMessage);
-
         return () => {
             socket.removeEventListener("message", handleMessage);
         };
@@ -107,6 +114,25 @@ export default function ChatListScreen() {
                     {item.last_message || "No messages yet"}
                 </Text>
             </View>
+
+            {item.unread_count && item.unread_count > 0 && (
+                <View
+                    style={{
+                        backgroundColor: "#6C63FF",
+                        borderRadius: 12,
+                        paddingHorizontal: 8,
+                        paddingVertical: 4,
+                        marginLeft: "auto",
+                        alignSelf: "center",
+                        minWidth: 24,
+                        alignItems: "center",
+                    }}
+                >
+                    <Text style={{ color: "white", fontWeight: "bold", fontSize: 12 }}>
+                        {item.unread_count}
+                    </Text>
+                </View>
+            )}
         </TouchableOpacity>
     );
 
