@@ -3,14 +3,13 @@ import { StyleSheet } from "react-native";
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#111",
+        backgroundColor: "#1C1C1E",
     },
     header: {
         width: "100%",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        marginTop: 50,
         padding: 16,
         backgroundColor: "#111",
         borderBottomWidth: 1,
@@ -89,7 +88,7 @@ const styles = StyleSheet.create({
     },
     footer: {
         position: "absolute",
-        bottom: 20,
+        bottom: 0,
         left: 0,
         right: 0,
         height: 70,

@@ -14,6 +14,8 @@ import { GoogleIcon } from "./LoginIcon";
 import { Stack, useRouter } from "expo-router";
 import { useUser } from "./context/UserContext";
 import { useWebSocket } from "./context/WebSocketContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+
 
 export default function LoginScreen() {
     const router = useRouter();
@@ -70,51 +72,54 @@ export default function LoginScreen() {
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                <View style={styles.container}>
-                    <Text style={styles.title}>Login</Text>
+                <SafeAreaView style={{ flex: 1, backgroundColor: "#1a1a1a" }}>
 
-                    <TextInput
-                        value={email}
-                        onChangeText={setEmail}
-                        placeholder="Email"
-                        placeholderTextColor="#999"
-                        style={styles.input}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                    />
+                    <View style={styles.container}>
+                        <Text style={styles.title}>Login</Text>
 
-                    <TextInput
-                        value={password}
-                        onChangeText={setPassword}
-                        placeholder="Password"
-                        placeholderTextColor="#999"
-                        secureTextEntry
-                        style={styles.input}
-                    />
+                        <TextInput
+                            value={email}
+                            onChangeText={setEmail}
+                            placeholder="Email"
+                            placeholderTextColor="#999"
+                            style={styles.input}
+                            keyboardType="email-address"
+                            autoCapitalize="none"
+                        />
 
-                    <TouchableOpacity style={styles.googleButton} onPress={handleGoogleSignIn}>
-                        <GoogleIcon size={20} />
-                        <Text style={styles.googleText}>Sign in with Google</Text>
-                    </TouchableOpacity>
+                        <TextInput
+                            value={password}
+                            onChangeText={setPassword}
+                            placeholder="Password"
+                            placeholderTextColor="#999"
+                            secureTextEntry
+                            style={styles.input}
+                        />
 
-                    <LinearGradient
-                        colors={["#F77F00", "#FF4081"]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.gradient}
-                    >
-                        <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-                            <Text style={styles.loginText}>Login</Text>
+                        <TouchableOpacity style={styles.googleButton} onPress={handleGoogleSignIn}>
+                            <GoogleIcon size={20} />
+                            <Text style={styles.googleText}>Sign in with Google</Text>
                         </TouchableOpacity>
-                    </LinearGradient>
 
-                    <TouchableOpacity
-                        onPress={() => router.push("/Registration")}
-                        style={styles.createAccountLink}
-                    >
-                        <Text style={styles.createAccountText}>Create new account</Text>
-                    </TouchableOpacity>
-                </View>
+                        <LinearGradient
+                            colors={["#F77F00", "#FF4081"]}
+                            start={{ x: 0, y: 0 }}
+                            end={{ x: 1, y: 1 }}
+                            style={styles.gradient}
+                        >
+                            <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
+                                <Text style={styles.loginText}>Login</Text>
+                            </TouchableOpacity>
+                        </LinearGradient>
+
+                        <TouchableOpacity
+                            onPress={() => router.push("/Registration")}
+                            style={styles.createAccountLink}
+                        >
+                            <Text style={styles.createAccountText}>Create new account</Text>
+                        </TouchableOpacity>
+                    </View>
+                </SafeAreaView>
             </TouchableWithoutFeedback>
         </>
     );

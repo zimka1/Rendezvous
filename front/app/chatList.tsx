@@ -15,6 +15,8 @@ import {
 } from "./chatListIcons";
 import styles from "./chatListStyles";
 import { useWebSocket } from "./context/WebSocketContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+
 
 interface ChatItem {
     id: number;
@@ -162,6 +164,8 @@ export default function ChatListScreen() {
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
+            <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
+
             <View style={styles.container}>
                 {/* Header */}
                 <View style={styles.header}>
@@ -204,6 +208,8 @@ export default function ChatListScreen() {
                     </TouchableOpacity>
                 </View>
             </View>
+            </SafeAreaView>
+
         </>
     );
 }

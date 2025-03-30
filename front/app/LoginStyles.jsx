@@ -8,7 +8,6 @@ const styles = StyleSheet.create({
         backgroundColor: "#1a1a1a",
         justifyContent: "center",
         alignItems: "center",
-        paddingHorizontal: 20,
     },
     title: {
         fontSize: 40,
@@ -19,7 +18,7 @@ const styles = StyleSheet.create({
     input: {
         backgroundColor: "#333",
         color: "white",
-        width: "85%",
+        width: "80%",
         fontSize: 18,
         padding: 20,
         borderRadius: 20,
@@ -31,7 +30,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         backgroundColor: "white",
         borderRadius: 15,
-        width: "85%",
+        width: "80%",
         paddingVertical: 15,
         alignItems: "center",
         marginBottom: 20,
