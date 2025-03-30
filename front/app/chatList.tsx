@@ -64,6 +64,26 @@ export default function ChatListScreen() {
                     });
                 }
 
+                if (data.command === "private_msg") {
+                    console.log("ppppppp");
+                    sendJson({
+                        command: "save_read_private_msg",
+                        user_to: data.user_to,
+                        user_from: data.user_from,
+                        message: data.message,
+                        hasBeenRead: 1,
+                    });
+                    sendJson({
+                        command: "get_last_message",
+                        user_id: data.user_from,
+                    });
+                    sendJson({
+                        command: "get_unread_messages_count",
+                        user_id: data.user_from,
+                    });
+                }
+
+
                 if (data.command === "last_message") {
                     setUsers((prevUsers) =>
                         prevUsers.map((user) =>
@@ -100,7 +120,7 @@ export default function ChatListScreen() {
         <TouchableOpacity
             style={styles.chatItem}
             onPress={() =>
-                router.push(`/chat/${item.id}?name=${encodeURIComponent(item.name)}`)
+                router.replace(`/chat/${item.id}?name=${encodeURIComponent(item.name)}`)
             }
         >
             <View style={styles.placeholderAvatar}>

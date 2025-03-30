@@ -21,6 +21,7 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
                 {"user_to", user_to},
                 {"message", message}
         };
+        
         ws->publish("user" + to_string(user_to), response.dump());
     } else {
         // If the recipient is offline, save the message to the database
