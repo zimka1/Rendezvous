@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         padding: 14,
-        borderBottomWidth: 1,
+        borderBottomWidth: 3,
         borderBottomColor: "#222",
     },
     avatar: {

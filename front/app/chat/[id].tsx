@@ -38,7 +38,6 @@ export default function ChatScreen() {
     const targetUserId = parseInt(id);
     const unreadMessagesCount = parseInt(unread_count);
 
-
     // 🔁 Автоскролл при изменении сообщений
     useEffect(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
@@ -71,44 +70,31 @@ export default function ChatScreen() {
                         id: `srv-${msg.id}-${Math.random()}`,
                         text: msg.message,
                         fromMe: msg.from === userId,
+                        hasBeenRead: true,
                     }));
                     setMessages(adapted);
-                } else if (data.command === "onlyUnreadMessages") {
+                }
+
+                if (data.command === "onlyUnreadMessages") {
                     const adapted = data.messages.map((msg: any) => ({
                         id: msg.id.toString(),
                         text: msg.message,
                         fromMe: msg.from === userId,
+                        hasBeenRead: false,
                     }));
-                    
                     setMessages((prev) => [...prev, ...adapted]);
                 }
 
                 if (data.command === "private_msg") {
-                    console.log("prrrrrrrr");
-                    if (data.user_from === targetUserId) {
-                        sendJson({
-                            command: "save_read_private_msg",
-                            user_to: data.user_to,
-                            user_from: data.user_from,
-                            message: data.message,
-                            hasBeenRead: 1,
-                        });
-
-                        sendJson({
-                            command: "get_messages",
-                            user_id: targetUserId,
-                            markMessagesAsRead: 0,
-                        });
-                    } else {
-                        sendJson({
-                            command: "save_read_private_msg",
-                            user_to: data.user_to,
-                            user_from: data.user_from,
-                            message: data.message,
-                            hasBeenRead: 0,
-                        });
-                    }
+                    sendJson({
+                        command: "save_read_private_msg",
+                        user_to: data.user_to,
+                        user_from: data.user_from,
+                        message: data.message,
+                        hasBeenRead: 0,
+                    });
                 }
+
                 if (data.command === "sentAcknowledgement") {
                     if (data.user_to === targetUserId) {
                         sendJson({
@@ -117,7 +103,6 @@ export default function ChatScreen() {
                             markMessagesAsRead: 0,
                         });
                     }
-                    
                 }
             } catch (err) {
                 console.warn("⚠️ Invalid message:", raw);
@@ -127,40 +112,17 @@ export default function ChatScreen() {
         socket.addEventListener("message", handleMessage);
 
         if (socket.readyState === WebSocket.OPEN) {
-            if (unreadMessagesCount !== 0) {
-                sendJson({
-                    command: "get_messages",
-                    user_id: targetUserId,
-                    markMessagesAsRead: 1,
-                });
-            } else {
-                sendJson({
-                    command: "get_messages",
-                    user_id: targetUserId,
-                    markMessagesAsRead: 0,
-                });
-            }
-            
-        } else {
-            const onOpen = () => {
-                sendJson({
-                    command: "get_messages",
-                    user_id: targetUserId,
-                    markMessagesAsRead: 0,
-                });
-            };
-            socket.addEventListener("open", onOpen);
-
-            return () => {
-                socket.removeEventListener("open", onOpen);
-                socket.removeEventListener("message", handleMessage);
-            };
+            sendJson({
+                command: "get_messages",
+                user_id: targetUserId,
+                markMessagesAsRead: unreadMessagesCount !== 0 ? 1 : 0,
+            });
         }
 
         return () => {
             socket.removeEventListener("message", handleMessage);
         };
-    }, [socket, userId, id]);
+    }, [socket, userId]);
 
     const handleSend = () => {
         if (!input.trim() || !socket || !userId) return;
@@ -180,6 +142,7 @@ export default function ChatScreen() {
                 id: `local-${Date.now()}`,
                 text: input,
                 fromMe: true,
+                hasBeenRead: false,
             },
         ]);
         setInput("");
@@ -189,16 +152,56 @@ export default function ChatScreen() {
         }, 100);
     };
 
-    const renderItem = ({ item }: { item: any }) => (
-        <View
-            style={[
-                styles.messageBubble,
-                item.fromMe ? styles.myMessage : styles.theirMessage,
-            ]}
-        >
-            <Text style={styles.messageText}>{item.text}</Text>
-        </View>
-    );
+    const firstUnreadIndex = messages.findIndex((msg) => msg.hasBeenRead === false);
+
+    const renderItem = ({ item, index }: { item: any; index: number }) => {
+        const isFirstUnread = index === firstUnreadIndex;
+    
+        return (
+            <>
+                {isFirstUnread && (
+                    <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
+                        {/* Левая линия */}
+                        <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
+    
+                        {/* Текст */}
+                        <View
+                            style={{
+                                paddingHorizontal: 12,
+                                paddingVertical: 2,
+                                backgroundColor: "#3a3a3a",
+                                borderRadius: 6,
+                                marginHorizontal: 8,
+                            }}
+                        >
+                            <Text
+                                style={{
+                                    color: "#eee",
+                                    fontSize: 12,
+                                    fontFamily: "monospace",
+                                    letterSpacing: 0.5,
+                                }}
+                            >
+                                Unread messages
+                            </Text>
+                        </View>
+    
+                        {/* Правая линия */}
+                        <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
+                    </View>
+                )}
+    
+                <View
+                    style={[
+                        styles.messageBubble,
+                        item.fromMe ? styles.myMessage : styles.theirMessage,
+                    ]}
+                >
+                    <Text style={styles.messageText}>{item.text}</Text>
+                </View>
+            </>
+        );
+    };
     
 
     return (
