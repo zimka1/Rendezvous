@@ -4,7 +4,6 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: "#1a1a1a",
-        paddingTop: 50,
     },
     header: {
         flexDirection: "row",
@@ -12,7 +11,7 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         paddingHorizontal: 16,
         paddingVertical: 10,
-        backgroundColor: "#1a1a1a",
+        backgroundColor: "#121212",
         borderBottomWidth: 1,
         borderBottomColor: "#333",
     },
@@ -42,6 +41,10 @@ const styles = StyleSheet.create({
         fontSize: 16,
         fontWeight: "bold",
     },
+    messageContainer: {
+      flex: 1,
+      backgroundColor: "#1C1C1E"  
+    },
     messages: {
         padding: 12,
         paddingBottom: 100,
@@ -55,10 +58,12 @@ const styles = StyleSheet.create({
     myMessage: {
         backgroundColor: "#FF5F7E",
         alignSelf: "flex-end",
+        marginRight: 15,
     },
     theirMessage: {
         backgroundColor: "#F77F00",
         alignSelf: "flex-start",
+        marginLeft: 15,
     },
     messageText: {
         color: "#fff",
@@ -70,9 +75,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#121212",
         borderTopWidth: 1,
         borderTopColor: "#333",
-        paddingBottom: 30,
         width: "100%",
-        height: 80,
     },
     input: {
         width: "75%",
@@ -82,6 +85,7 @@ const styles = StyleSheet.create({
         paddingVertical: 8,
         color: "#fff",
         marginRight: 10,
+        marginVertical: 10,
     },
     sendButton: {
         backgroundColor: "#FF5F7E",

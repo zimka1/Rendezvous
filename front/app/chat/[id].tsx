@@ -15,11 +15,13 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "../chatStyles";
 import { useUser } from "../context/UserContext";
-import { useWebSocket } from "../context/WebSocketContext"; // ✅ Глобальный сокет
+import { useWebSocket } from "../context/WebSocketContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
 export default function ChatScreen() {
     const { userId } = useUser();
-    const { socket, sendJson } = useWebSocket(); // ✅ Используем глобальный сокет
+    const { socket, sendJson } = useWebSocket();
 
     const router = useRouter();
     const { id, name, avatar } = useLocalSearchParams<{
@@ -32,15 +34,35 @@ export default function ChatScreen() {
     const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState("");
 
+    const targetUserId = parseInt(id);
+
+    // === 1. Прокрутка вниз при появлении клавиатуры (мгновенно)
+    useEffect(() => {
+        const scrollToEnd = () => {
+            flatListRef.current?.scrollToEnd({ animated: true });
+        };
+
+        const keyboardListener = Platform.select({
+            ios: Keyboard.addListener("keyboardWillShow", scrollToEnd),
+            android: Keyboard.addListener("keyboardDidShow", scrollToEnd),
+        });
+
+        return () => {
+            keyboardListener?.remove();
+        };
+    }, []);
+
+    // === 2. Прокрутка при новых сообщениях
+    useEffect(() => {
+        flatListRef.current?.scrollToEnd({ animated: true });
+    }, [messages]);
+
+    // === 3. Обработка WebSocket
     useEffect(() => {
         if (!socket || !userId) return;
 
-        const targetUserId = parseInt(id);
-
         const handleMessage = (event: MessageEvent) => {
             const raw = event.data?.trim();
-
-            // Фильтрация
             if (!raw.startsWith("{") && !raw.startsWith("[")) return;
 
             try {
@@ -48,43 +70,40 @@ export default function ChatScreen() {
 
                 if (data.command === "onlyReadMessages") {
                     const adapted = data.messages.map((msg: any) => ({
-                        id: `srv-${msg.id}-${Math.random()}`,
+                        id: msg.id.toString(),
                         text: msg.message,
                         fromMe: msg.from === userId,
                     }));
                     setMessages(adapted);
                 } else if (data.command === "onlyUnreadMessages") {
                     const adapted = data.messages.map((msg: any) => ({
-                        id: `srv-${msg.id}-${Math.random()}`,
+                        id: msg.id.toString(),
                         text: msg.message,
                         fromMe: msg.from === userId,
                     }));
                     setMessages((prev) => [...prev, ...adapted]);
                 }
 
-
                 if (data.command === "private_msg") {
-                    console.log("her")
-                    // Если я нахожусь в чате с этим пользователем
-                    if (data.user_from === parseInt(id)) {
+                    if (data.user_from === targetUserId) {
                         sendJson({
                             command: "save_read_private_msg",
                             user_to: userId,
+                            user_from: targetUserId,
                             message: data.message,
-                            user_from: parseInt(id),
                             hasBeenRead: 1,
                         });
-                
+
                         sendJson({
                             command: "get_messages",
-                            user_id: parseInt(id),
+                            user_id: targetUserId,
                             markMessagesAsRead: true,
                         });
                     } else {
                         sendJson({
                             command: "save_read_private_msg",
                             user_to: userId,
-                            user_from: parseInt(id),
+                            user_from: data.user_from,
                             hasBeenRead: 0,
                         });
                     }
@@ -96,35 +115,41 @@ export default function ChatScreen() {
 
         socket.addEventListener("message", handleMessage);
 
-        // Запрашиваем сообщения
         if (socket.readyState === WebSocket.OPEN) {
             sendJson({
                 command: "get_messages",
-                user_id: parseInt(id),
+                user_id: targetUserId,
                 markMessagesAsRead: true,
             });
         } else {
-            socket.onopen = () => {
+            const onOpen = () => {
                 sendJson({
                     command: "get_messages",
-                    user_id: parseInt(id),
+                    user_id: targetUserId,
                     markMessagesAsRead: true,
                 });
+            };
+            socket.addEventListener("open", onOpen);
+
+            return () => {
+                socket.removeEventListener("open", onOpen);
+                socket.removeEventListener("message", handleMessage);
             };
         }
 
         return () => {
             socket.removeEventListener("message", handleMessage);
         };
-    }, [socket, id, userId]);
+    }, [socket, userId, id]);
 
+    // === 4. Отправка сообщения
     const handleSend = () => {
-        if (!input.trim() || !socket || !userId) {return;}
+        if (!input.trim() || !socket || !userId) return;
 
         const message = {
             command: "private_msg",
             user_from: userId,
-            user_to: parseInt(id),
+            user_to: targetUserId,
             message: input,
         };
 
@@ -139,12 +164,9 @@ export default function ChatScreen() {
             },
         ]);
         setInput("");
-
-        setTimeout(() => {
-            flatListRef.current?.scrollToEnd({ animated: true });
-        }, 100);
     };
 
+    // === 5. Отображение сообщений
     const renderItem = ({ item }: { item: any }) => (
         <View
             style={[
@@ -159,56 +181,69 @@ export default function ChatScreen() {
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
-            <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior={Platform.OS === "ios" ? "padding" : "height"}
-            >
-                <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                    <View style={styles.container}>
-                        {/* Header */}
-                        <View style={styles.header}>
-                            <TouchableOpacity onPress={() => router.push("../ChatList")}>
-                                <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
-                            </TouchableOpacity>
-                            <Text style={styles.headerTitle}>{name}</Text>
-                            {avatar ? (
-                                <Image source={{ uri: avatar }} style={styles.headerAvatar} />
-                            ) : (
-                                <View style={styles.avatarPlaceholder}>
-                                    <Text style={styles.avatarInitial}>
-                                        {name?.charAt(0).toUpperCase()}
-                                    </Text>
-                                </View>
-                            )}
-                        </View>
+            <StatusBar style="light" backgroundColor="#121212" />
 
-                        {/* Messages */}
-                        <FlatList
-                            ref={flatListRef}
-                            data={messages}
-                            renderItem={renderItem}
-                            keyExtractor={(item) => item.id}
-                            contentContainerStyle={styles.messages}
-                        />
+            <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
+                <KeyboardAvoidingView
+                    style={{ flex: 1 }}
+                    behavior={Platform.OS === "ios" ? "padding" : undefined}
+                >
+                    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                        <View style={{ flex: 1 }}>
+                            {/* Header */}
+                            <View style={styles.header}>
+                                <TouchableOpacity onPress={() => router.push("../ChatList")}>
+                                    <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
+                                </TouchableOpacity>
+                                <Text style={styles.headerTitle}>{name}</Text>
+                                {avatar ? (
+                                    <Image source={{ uri: avatar }} style={styles.headerAvatar} />
+                                ) : (
+                                    <View style={styles.avatarPlaceholder}>
+                                        <Text style={styles.avatarInitial}>
+                                            {name?.charAt(0).toUpperCase()}
+                                        </Text>
+                                    </View>
+                                )}
+                            </View>
 
-                        {/* Input */}
-                        <View style={styles.inputContainer}>
-                            <TextInput
-                                value={input}
-                                onChangeText={setInput}
-                                placeholder="Enter your message..."
-                                placeholderTextColor="#aaa"
-                                style={styles.input}
-                                onSubmitEditing={handleSend}
-                                returnKeyType="send"
+                            {/* Messages */}
+                            <FlatList
+                                ref={flatListRef}
+                                data={messages}
+                                renderItem={renderItem}
+                                keyExtractor={(item) => item.id}
+                                style={styles.messageContainer}
+                                contentContainerStyle={{ paddingVertical: 8 }}
+                                keyboardShouldPersistTaps="handled"
+                                keyboardDismissMode="on-drag"
+                                onContentSizeChange={() =>
+                                    flatListRef.current?.scrollToEnd({ animated: true })
+                                }
+                                initialNumToRender={20}
+                                removeClippedSubviews={true}
+                                ListFooterComponent={<View style={{ height: 10 }} />}
                             />
-                            <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
-                                <Ionicons name="send" size={20} color="#fff" />
-                            </TouchableOpacity>
+
+                            {/* Input */}
+                            <View style={styles.inputContainer}>
+                                <TextInput
+                                    value={input}
+                                    onChangeText={setInput}
+                                    placeholder="Enter your message..."
+                                    placeholderTextColor="#aaa"
+                                    style={styles.input}
+                                    onSubmitEditing={handleSend}
+                                    returnKeyType="send"
+                                />
+                                <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
+                                    <Ionicons name="send" size={20} color="#fff" />
+                                </TouchableOpacity>
+                            </View>
                         </View>
-                    </View>
-                </TouchableWithoutFeedback>
-            </KeyboardAvoidingView>
+                    </TouchableWithoutFeedback>
+                </KeyboardAvoidingView>
+            </SafeAreaView>
         </>
     );
 }
