@@ -24,10 +24,11 @@ export default function ChatScreen() {
     const { socket, sendJson } = useWebSocket();
 
     const router = useRouter();
-    const { id, name, avatar } = useLocalSearchParams<{
+    const { id, name, avatar, unread_count } = useLocalSearchParams<{
         id: string;
         name: string;
         avatar?: string;
+        unread_count: string;
     }>();
 
     const flatListRef = useRef<FlatList>(null);
@@ -35,6 +36,8 @@ export default function ChatScreen() {
     const [input, setInput] = useState("");
 
     const targetUserId = parseInt(id);
+    const unreadMessagesCount = parseInt(unread_count);
+
 
     // 🔁 Автоскролл при изменении сообщений
     useEffect(() => {
@@ -102,7 +105,7 @@ export default function ChatScreen() {
                             user_to: data.user_to,
                             user_from: data.user_from,
                             message: data.message,
-                            hasBeenRead: 1,
+                            hasBeenRead: 0,
                         });
                     }
                 }
@@ -124,11 +127,20 @@ export default function ChatScreen() {
         socket.addEventListener("message", handleMessage);
 
         if (socket.readyState === WebSocket.OPEN) {
-            sendJson({
-                command: "get_messages",
-                user_id: targetUserId,
-                markMessagesAsRead: 0,
-            });
+            if (unreadMessagesCount !== 0) {
+                sendJson({
+                    command: "get_messages",
+                    user_id: targetUserId,
+                    markMessagesAsRead: 1,
+                });
+            } else {
+                sendJson({
+                    command: "get_messages",
+                    user_id: targetUserId,
+                    markMessagesAsRead: 0,
+                });
+            }
+            
         } else {
             const onOpen = () => {
                 sendJson({

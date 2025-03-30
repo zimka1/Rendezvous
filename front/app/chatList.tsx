@@ -71,7 +71,7 @@ export default function ChatListScreen() {
                         user_to: data.user_to,
                         user_from: data.user_from,
                         message: data.message,
-                        hasBeenRead: 1,
+                        hasBeenRead: 0,
                     });
                     sendJson({
                         command: "get_last_message",
@@ -120,7 +120,9 @@ export default function ChatListScreen() {
         <TouchableOpacity
             style={styles.chatItem}
             onPress={() =>
-                router.replace(`/chat/${item.id}?name=${encodeURIComponent(item.name)}`)
+                router.replace(
+                    `/chat/${item.id}?name=${encodeURIComponent(item.name)}&unread_count=${item.unread_count || 0}`
+                )
             }
         >
             <View style={styles.placeholderAvatar}>
@@ -134,7 +136,7 @@ export default function ChatListScreen() {
                     {item.last_message || "No messages yet"}
                 </Text>
             </View>
-
+    
             {item.unread_count && item.unread_count > 0 && (
                 <View
                     style={{
@@ -155,6 +157,7 @@ export default function ChatListScreen() {
             )}
         </TouchableOpacity>
     );
+    
 
     return (
         <>
