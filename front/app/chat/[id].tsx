@@ -86,13 +86,30 @@ export default function ChatScreen() {
                 }
 
                 if (data.command === "private_msg") {
-                    sendJson({
-                        command: "save_read_private_msg",
-                        user_to: data.user_to,
-                        user_from: data.user_from,
-                        message: data.message,
-                        hasBeenRead: 0,
-                    });
+                    console.log("prrrrrrrr");
+                    if (data.user_from === targetUserId) {
+                        sendJson({
+                            command: "save_read_private_msg",
+                            user_to: data.user_to,
+                            user_from: data.user_from,
+                            message: data.message,
+                            hasBeenRead: 1,
+                        });
+
+                        sendJson({
+                            command: "get_messages",
+                            user_id: targetUserId,
+                            markMessagesAsRead: 0,
+                        });
+                    } else {
+                        sendJson({
+                            command: "save_read_private_msg",
+                            user_to: data.user_to,
+                            user_from: data.user_from,
+                            message: data.message,
+                            hasBeenRead: 0,
+                        });
+                    }
                 }
 
                 if (data.command === "sentAcknowledgement") {
@@ -161,10 +178,8 @@ export default function ChatScreen() {
             <>
                 {isFirstUnread && (
                     <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
-                        {/* Левая линия */}
                         <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
     
-                        {/* Текст */}
                         <View
                             style={{
                                 paddingHorizontal: 12,
@@ -186,7 +201,6 @@ export default function ChatScreen() {
                             </Text>
                         </View>
     
-                        {/* Правая линия */}
                         <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
                     </View>
                 )}
@@ -262,7 +276,7 @@ export default function ChatScreen() {
                                     returnKeyType="send"
                                 />
                                 <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
-                                    <Ionicons name="send" size={20} color="#fff" />
+                                    <Ionicons name="send" size={17} color="#fff" />
                                 </TouchableOpacity>
                             </View>
                         </TouchableWithoutFeedback>

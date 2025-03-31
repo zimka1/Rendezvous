@@ -153,10 +153,10 @@ json getOnlyUnreadMessages(int user_from, int user_to) {
 // Get the count of unread messages between two users
 int getUnreadMessagesCount(int user_from, int user_to) {
     // SQL query to count unread messages between two users
-    const char* getMessagesSQL = "SELECT COUNT(*) FROM messages WHERE ((user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)) AND hasBeenRead = FALSE";
+    const char* getMessagesSQL = "SELECT COUNT(*) FROM messages WHERE (user_from = $1 AND user_to = $2) AND hasBeenRead = FALSE";
 
-    PGresult* res = PQexecParams(db, getMessagesSQL, 4, nullptr,
-                                 (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(user_to).c_str(), std::to_string(user_from).c_str()},
+    PGresult* res = PQexecParams(db, getMessagesSQL, 2, nullptr,
+                                 (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str()},
                                  nullptr, nullptr, 0);
 
     int unreadCount = 0; // Variable to store the count of unread messages

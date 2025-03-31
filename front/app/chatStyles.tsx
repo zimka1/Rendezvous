@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     sendButton: {
         backgroundColor: "#FF5F7E",
         borderRadius: 50,
-        padding: 5,
+        padding: 8,
     },
 });
 
