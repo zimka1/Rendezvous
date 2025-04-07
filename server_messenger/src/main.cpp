@@ -2,7 +2,9 @@
 #include "../include/globals.h"
 #include <openssl/evp.h>
 #include <openssl/rand.h>
+#include <cppcodec/base64_rfc4648.hpp>
 
+using base64 = cppcodec::base64_rfc4648;
 using json = nlohmann::json;
 
 std::string toHex(const std::string& input) {
@@ -68,7 +70,7 @@ const std::unordered_map<std::string, int> COMMAND_MAP = {
 
 // === Main ===
 int main() {
-    const char* conninfo = "dbname=rendezvous user=zimka password=12345 hostaddr=127.0.0.1 port=5432";
+    const char* conninfo = "dbname=mydb user=timofejkuzin password=12345 host=localhost port=5432";
     PGconn* conn = PQconnectdb(conninfo);
     if (PQstatus(conn) != CONNECTION_OK) {
         std::cerr << "DB connection failed: " << PQerrorMessage(conn) << std::endl;
@@ -85,7 +87,6 @@ int main() {
     latest_user_id = getLastUserId(db) + 1;
 
     uWS::App()
-
             // === HTTP /register ===
             .post("/register", [conn](auto* res, auto* /*req*/) {
                 std::shared_ptr<std::string> body = std::make_shared<std::string>();
@@ -151,6 +152,62 @@ int main() {
             })
 
 
+            // === HTTP /unregister ===
+            .del("/unregister", [conn](auto* res, auto* /*req*/) {
+                std::shared_ptr<std::string> body = std::make_shared<std::string>();
+
+                res->onData([res, conn, body](std::string_view data, bool last) mutable {
+                    body->append(data);
+                    if (!last) return;
+
+                    try {
+                        json parsed = json::parse(*body);
+
+                        std::string name       = parsed["name"];
+                        std::string email      = parsed["email"];
+                        std::string nickname   = parsed["nickname"];
+
+            
+
+                        const char* deleteSQL = R"(
+                DELETE FROM users WHERE name = $1 AND email = $2 AND nickname = $3
+            )";
+
+                        const char* params[3] = {
+                                name.c_str(), email.c_str(), nickname.c_str()
+                        };
+
+                        PGresult* result = PQexecParams(conn, deleteSQL, 3, nullptr, params, nullptr, nullptr, 0);
+
+                        if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+                            std::string err = PQerrorMessage(conn);
+                            PQclear(result);
+                            res->writeStatus("500 Internal Server Error")
+                                    ->writeHeader("Content-Type", "text/plain")
+                                    ->end("DB Error: " + err);
+                            return;
+                        }
+
+                        PQclear(result);
+                        res->writeStatus("200 OK")
+                                ->writeHeader("Content-Type", "text/plain")
+                                ->end("User deleted");
+
+                    } catch (const std::exception& e) {
+                        if (!res->hasResponded()) {
+                            res->writeStatus("400 Bad Request")
+                                    ->writeHeader("Content-Type", "text/plain")
+                                    ->end("JSON Error: " + std::string(e.what()));
+                        }
+                    }
+                });
+
+                res->onAborted([]() {
+                    std::cout << "⚠️ /removing aborted by client" << std::endl;
+                });
+            })
+
+
                     // === HTTP /login ===
             .post("/login", [conn](auto* res, auto* /*req*/) {
                 std::shared_ptr<std::string> body = std::make_shared<std::string>();
@@ -198,6 +255,93 @@ int main() {
                         res->writeStatus("200 OK")
                                 ->writeHeader("Content-Type", "application/json")
                                 ->end(response.dump());
+
+
+
+                    } catch (const std::exception& e) {
+                        if (!res->hasResponded()) {
+                            res->writeStatus("400 Bad Request")
+                                    ->writeHeader("Content-Type", "text/plain")
+                                    ->end("JSON Error: " + std::string(e.what()));
+                        }
+                    }
+                });
+
+                res->onAborted([]() {
+                    std::cout << "⚠️ /login aborted by client" << std::endl;
+                });
+            })
+
+
+                   // === HTTP /login ===
+            .put("/post_photo", [conn](auto* res, auto* /*req*/) {
+                std::shared_ptr<std::string> body = std::make_shared<std::string>();
+
+                res->onData([res, conn, body](std::string_view data, bool last) mutable {
+                    body->append(data);
+                    if (!last) return;
+
+                    try {
+                        json parsed = json::parse(*body);
+                        std::string email = parsed["email"];
+                        std::string base64_data = parsed["photo_base64"];
+
+                        auto comma_pos = base64_data.find(',');
+                        if (comma_pos != std::string::npos) {
+                            base64_data = base64_data.substr(comma_pos + 1);
+                        }
+
+                        std::vector<uint8_t> binary = base64::decode(base64_data); 
+
+                    
+                        const char* updateSQL = R"(
+                            UPDATE users SET photo = $1 WHERE email = $2
+                        )";
+                        const char* paramValues[2] = {
+                            reinterpret_cast<const char*>(binary.data()),
+                            email.c_str()
+                        };
+                        int paramLengths[2] = {
+                            static_cast<int>(binary.size()),
+                            static_cast<int>(email.length())
+                        };
+                        const char* params[1] = { email.c_str() };
+                        int paramFormats[2] = {1, 0};
+
+
+                        PGresult* result = PQexecParams(
+                            conn,
+                            updateSQL,
+                            2,
+                            nullptr,
+                            paramValues,
+                            paramLengths,
+                            paramFormats,
+                            0
+                        );
+
+                        if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+                            std::string err = PQerrorMessage(conn);
+                            PQclear(result);
+                            res->writeStatus("500 Internal Server Error")
+                                ->writeHeader("Content-Type", "text/plain")
+                                ->end("DB Error: " + err);
+                            return;
+                        }
+                        int rowsAffected = std::stoi(PQcmdTuples(result));
+                        PQclear(result);
+
+                        if (rowsAffected == 0) {
+                            res->writeStatus("404 Not Found")
+                                ->writeHeader("Content-Type", "text/plain")
+                                ->end("User not found");
+                            return;
+                        }
+
+                        
+                        res->writeStatus("200 OK")
+                                ->writeHeader("Content-Type", "application/json")
+                                ->end(R"({"status":"success","message":"Photo uploaded into database"})");
 
 
 

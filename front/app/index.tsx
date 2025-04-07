@@ -15,7 +15,7 @@ import { Stack, useRouter } from "expo-router";
 import { useUser } from "./context/UserContext";
 import { useWebSocket } from "./context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { SERVER_IP } from "./config";
 
 export default function LoginScreen() {
     const router = useRouter();
@@ -27,7 +27,7 @@ export default function LoginScreen() {
 
     const sendLogin = async () => {
         try {
-            const response = await fetch("http://147.175.161.225:8080/login", {
+            const response = await fetch(SERVER_IP + "/login", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -49,7 +49,7 @@ export default function LoginScreen() {
                     user_id: json.user_id,
                 });
 
-                router.push("/ChatList");
+                router.push("./chatList");
             }
         } catch (error: any) {
             Alert.alert("Network Error", error.message);

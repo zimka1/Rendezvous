@@ -1,3 +1,4 @@
+import { WEBSOCKET_IP } from "../config";
 import React, {
     createContext,
     useContext,
@@ -25,7 +26,7 @@ import React, {
     const [socket, setSocket] = useState<WebSocket | null>(null); // ✅ добавлено
   
     useEffect(() => {
-      const ws = new WebSocket("ws://147.175.161.225:8080");
+      const ws = new WebSocket("ws:"+WEBSOCKET_IP);
       socketRef.current = ws;
       setSocket(ws); // ✅ сохраняем в стейт, чтобы триггерить ререндер
   

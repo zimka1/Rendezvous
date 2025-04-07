@@ -20,7 +20,8 @@ void initDatabase() {
                 password_salt TEXT,
                 password_hash TEXT,
                 gender TEXT NULL,
-                preference TEXT
+                preference TEXT,
+                photo BYTEA
             );
     )";
 

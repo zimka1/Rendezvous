@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import styles from "./RegistrationStyles";
+import { SERVER_IP } from "./config";
 import {
   Keyboard,
   TouchableWithoutFeedback,
@@ -41,7 +42,7 @@ export default function RegistrationScreen() {
 
   const sendRegistration = async () => {
     try {
-      const response = await fetch("http://147.175.161.225:8080/register", {
+      const response = await fetch(SERVER_IP+"/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
