@@ -3,6 +3,9 @@
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 #include <cppcodec/base64_rfc4648.hpp>
+#include <fstream>
+#include <string>
+#include <cstdlib>
 
 using base64 = cppcodec::base64_rfc4648;
 using json = nlohmann::json;
@@ -68,9 +71,35 @@ const std::unordered_map<std::string, int> COMMAND_MAP = {
         {"get_unread_messages_count", 9} // Command for getting the count of unread messages
 };
 
+void load_env(){
+    std::ifstream file("../server_messenger/src/.env");
+    if (!file.is_open()) {
+        std::cerr << "Failed to open file.\n";
+        return;
+    }
+    std::string line;
+    while (std::getline(file, line)) {
+        // Skip comments and empty lines
+        if (line.empty() || line[0] == '#') continue;
+
+        // Split at the first '='
+        auto delimiter_pos = line.find('=');
+        if (delimiter_pos == std::string::npos) continue;
+
+        std::string key = line.substr(0, delimiter_pos);
+        std::string value = line.substr(delimiter_pos + 1);
+
+        // Optional: trim whitespace here if needed
+
+        // Set environment variable (overwrite = 1)
+        setenv(key.c_str(), value.c_str(), 1);
+    }
+
+}
+
 // === Main ===
 int main() {
-
+    load_env();
     const char* dbname = std::getenv("DB_NAME");
     const char* user = std::getenv("DB_USER");
     const char* password = std::getenv("DB_PASS");
@@ -82,7 +111,8 @@ int main() {
                        " password=" + password +
                        " host=" + host +
                        " port=" + port;
-    PGconn* conn = PQconnectdb(conninfo);
+
+    PGconn* conn = PQconnectdb(conninfo.c_str());
     if (PQstatus(conn) != CONNECTION_OK) {
         std::cerr << "DB connection failed: " << PQerrorMessage(conn) << std::endl;
         PQfinish(conn);
