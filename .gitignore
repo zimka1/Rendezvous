@@ -23,4 +23,5 @@ CTestTestfile.cmake
 .idea/
 .vscode/
 vcpkg_installed/
+.env
 

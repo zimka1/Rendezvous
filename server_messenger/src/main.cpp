@@ -70,7 +70,18 @@ const std::unordered_map<std::string, int> COMMAND_MAP = {
 
 // === Main ===
 int main() {
-    const char* conninfo = "dbname=mydb user=timofejkuzin password=12345 host=localhost port=5432";
+
+    const char* dbname = std::getenv("DB_NAME");
+    const char* user = std::getenv("DB_USER");
+    const char* password = std::getenv("DB_PASS");
+    const char* host = std::getenv("DB_HOST");
+    const char* port = std::getenv("DB_PORT");
+
+    std::string conninfo = std::string("dbname=") + dbname + 
+                       " user=" + user +
+                       " password=" + password +
+                       " host=" + host +
+                       " port=" + port;
     PGconn* conn = PQconnectdb(conninfo);
     if (PQstatus(conn) != CONNECTION_OK) {
         std::cerr << "DB connection failed: " << PQerrorMessage(conn) << std::endl;
@@ -359,6 +370,88 @@ int main() {
                 });
             })
 
+
+            // === HTTP /login ===
+            .get("/get_photo", [conn](auto* res, auto* /*req*/) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+
+            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    json parsed = json::parse(*body);
+                    std::string email = parsed["email"];
+                
+                    const char* selectSQL = R"(
+                        SELECT photo FROM users WHERE email = $1
+                    )";
+                    const char* params[1] = { email.c_str() };
+                    int paramLengths[1] = { static_cast<int>(email.length()) };
+                    int paramFormats[1] = { 0 }; // 0 = text, 1 = binary
+
+                    PGresult* result = PQexecParams(
+                        conn,
+                        selectSQL,
+                        1,
+                        nullptr,
+                        params,
+                        paramLengths,
+                        paramFormats,
+                        1 // Expect binary result
+                    );
+
+                    if (PQresultStatus(result) != PGRES_TUPLES_OK) {
+                        std::string err = PQerrorMessage(conn);
+                        PQclear(result);
+                        res->writeStatus("500 Internal Server Error")
+                            ->writeHeader("Content-Type", "text/plain")
+                            ->end("DB Error: " + err);
+                        return;
+                    }
+                    int rows = PQntuples(result);
+
+                    if (rows == 0) {
+                        res->writeStatus("404 Not Found")
+                            ->writeHeader("Content-Type", "text/plain")
+                            ->end("User not found");
+                        return;
+                    }
+                    
+                            // Extract binary photo data
+                    int length = PQgetlength(result, 0, 0);
+                    const unsigned char* binaryPhoto = reinterpret_cast<const unsigned char*>(PQgetvalue(result, 0, 0));
+                    std::vector<uint8_t> photoData(binaryPhoto, binaryPhoto + length);
+
+                    // Encode in Base64
+                    std::string base64Photo = base64::encode(photoData);
+
+                    PQclear(result);
+
+                    // Return base64 photo as JSON
+                    json responseJson = {
+                        {"status", "success"},
+                        {"photo_base64", base64Photo}
+                    };
+
+                    res->writeStatus("200 OK")
+                        ->writeHeader("Content-Type", "application/json")
+                        ->end(responseJson.dump());
+
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        res->writeStatus("400 Bad Request")
+                            ->writeHeader("Content-Type", "text/plain")
+                            ->end("JSON Error: " + std::string(e.what()));
+                    }
+                }
+                    
+            });
+
+            res->onAborted([]() {
+                std::cout << "⚠️ /login aborted by client" << std::endl;
+            });
+        })
 
 
 
