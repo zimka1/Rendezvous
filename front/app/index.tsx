@@ -49,7 +49,7 @@ export default function LoginScreen() {
                     user_id: json.user_id,
                 });
 
-                router.push("./chatList");
+                router.replace("./chatList");
             }
         } catch (error: any) {
             Alert.alert("Network Error", error.message);
@@ -113,7 +113,7 @@ export default function LoginScreen() {
                         </LinearGradient>
 
                         <TouchableOpacity
-                            onPress={() => router.push("/Registration")}
+                            onPress={() => router.replace("/Registration")}
                             style={styles.createAccountLink}
                         >
                             <Text style={styles.createAccountText}>Create new account</Text>

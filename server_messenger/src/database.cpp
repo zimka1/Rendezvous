@@ -1,12 +1,87 @@
 #include "../include/database.h"
 #include "../include/globals.h"
 
+using std::string;
+using std::cerr;
+using std::endl;
+
+PGconn* conn = nullptr;
+/* Function which will load .env file which contains neccessary data to connect to Postgress */
+bool load_env(){
+    std::ifstream file("../server_messenger/src/.env");
+    if (!file.is_open()) {
+        cerr << "Failed to open .env file.\n";
+        return 1;
+    }
+    string line;
+    while (std::getline(file, line)) {
+        // Skip comments and empty lines
+        if (line.empty() || line[0] == '#') continue;
+
+        // Split at the first '='
+        auto delimiter_pos = line.find('=');
+        // Check if no delimeter was found
+        if (delimiter_pos == string::npos) continue;
+
+        // Sunbstract key and its value
+        string key = line.substr(0, delimiter_pos);
+        string value = line.substr(delimiter_pos + 1);
+
+        // Set environment variable (overwrite = 1)
+        setenv(key.c_str(), value.c_str(), 1);
+    }
+    return 0;
+}
+
+std::optional<std::string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference) {
+    const char* insertSQL = R"(
+        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    )";
+
+    const char* genderParam = gender.empty() ? nullptr : gender.c_str();
+
+    const char* params[9] = {
+        name.c_str(), email.c_str(), nickname.c_str(), sex.c_str(), birthday.c_str(),
+        password_salt.c_str(), password_hash.c_str(), genderParam, preference.c_str()
+    };
+
+    PGresult* result = PQexecParams(conn, insertSQL, 9, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(result);
+        return err;
+    }
+
+    PQclear(result);
+    return std::nullopt;
+}
+
 // Initialize the database and create tables if they don't exist
-void initDatabase() {
+bool initDatabase() {
+    if (load_env()) return 1; // Will load .env file which contains all neccessary information for Postgress connection
+    const char* dbname = getenv("DB_NAME"); 
+    const char* user = getenv("DB_USER");
+    const char* password = getenv("DB_PASS");
+    const char* host = getenv("DB_HOST");
+    const char* port = getenv("DB_PORT");
 
+    string conninfo = string("dbname=") + dbname + 
+                       " user=" + user +
+                       " password=" + password +
+                       " host=" + host +
+                       " port=" + port;
 
-    // Print a success message if the connection was established
+    conn = PQconnectdb(conninfo.c_str()); // Connect to database
+    if (PQstatus(conn) != CONNECTION_OK) {
+        cerr << "DB connection failed: " << PQerrorMessage(conn) << endl;
+        PQfinish(conn);
+        return 1;
+    }
     std::cout << "Connected to PostgreSQL successfully!" << std::endl;
+
+    db = conn; // Save descriptor on the database
 
     // SQL query to create the 'users' table if it doesn't already exist
     const char* createUsersTable = R"(
@@ -40,7 +115,7 @@ void initDatabase() {
         PQfinish(db);
 
         // Exit the program with an error code
-        exit(1);
+        return 1;
     }
 
     // Clean up the result object
@@ -72,7 +147,7 @@ void initDatabase() {
         PQfinish(db);
 
         // Exit the program with an error code
-        exit(1);
+        return 1;
     }
 
     // Clean up the result object
@@ -127,46 +202,4 @@ int getLastUserId(PGconn* conn) {
 
     // Return the last user ID (or 0 if no users exist)
     return lastId;
-}
-
-// Print the contents of the 'users' table
-void printUsersTable(PGconn* conn) {
-    // SQL query to select all rows from the 'users' table
-    const char* sql = "SELECT * FROM users";
-
-    // Execute the SQL query
-    PGresult* res = PQexec(conn, sql);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
-        // Print an error message if the query failed
-        std::cerr << "Error executing query: " << PQerrorMessage(conn) << std::endl;
-
-        // Clean up the result object
-        PQclear(res);
-
-        // Exit the function
-        return;
-    }
-
-    // Get the number of rows and columns in the result
-    int rows = PQntuples(res);
-    int cols = PQnfields(res);
-
-    // Loop through each row and print the values
-    for (int i = 0; i < rows; i++) {
-        for (int j = 0; j < cols; j++) {
-            // Get the column name and value
-            const char* colName = PQfname(res, j);
-            const char* colValue = PQgetvalue(res, i, j);
-
-            // Print the column name and value (or "NULL" if the value is null)
-            std::cout << colName << ": " << (colValue ? colValue : "NULL") << " | ";
-        }
-        // Move to the next line after printing all columns of a row
-        std::cout << std::endl;
-    }
-
-    // Clean up the result object
-    PQclear(res);
 }

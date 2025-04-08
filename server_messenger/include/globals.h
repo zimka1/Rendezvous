@@ -5,6 +5,7 @@
 #include <sstream>
 #include <unordered_map>
 #include <string>
+#include <optional>
 
 // Global database connection object for PostgreSQL
 extern PGconn* db;
