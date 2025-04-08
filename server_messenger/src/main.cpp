@@ -116,9 +116,7 @@ int main() {
                 } 
                 catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        res->writeStatus("400 Bad Request")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("JSON Error: " + string(e.what()));
+                        respond_json_error(res, string(e.what()));
                     }
                     return;
                 }
