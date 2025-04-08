@@ -152,6 +152,7 @@ bool initDatabase() {
 
     // Clean up the result object
     PQclear(res);
+    return 0;
 }
 
 // Get the last user ID from the database

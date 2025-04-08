@@ -1,6 +1,7 @@
 #include "../include/websocket.h"
 #include "../include/globals.h"
 #include "../include/database.h"
+#include "../include/http_utils.h"
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 #include <cppcodec/base64_rfc4648.hpp>
@@ -128,15 +129,10 @@ int main() {
                 std::optional<string> dbError = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference);
                 
                 if (dbError.has_value()) {
-                    res->writeStatus("500 Internal Server Error")
-                        ->writeHeader("Content-Type", "text/plain")
-                        ->end("DB Error: " + dbError.value());
+                    respond_db_error(res, dbError.value());
                     return;
                 }
-
-                res->writeStatus("200 OK")
-                ->writeHeader("Content-Type", "text/plain")
-                ->end("Registered");
+                respond_ok(res, "Registered");
             });
 
             res->onAborted([]() {

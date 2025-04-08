@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(MTAA)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 
 set(CMAKE_TOOLCHAIN_FILE "$ENV{HOME}/vcpkg/scripts/buildsystems/vcpkg.cmake")
 include_directories("$ENV{HOME}/vcpkg/installed/arm64-osx/include")
