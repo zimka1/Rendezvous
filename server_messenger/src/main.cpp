@@ -1,4 +1,3 @@
-#include "../include/database.h"
 #include "../include/globals.h"
 #include "../include/user.h"
 #include "../include/websocket.h"
@@ -179,22 +178,16 @@ int main() {
                     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
                         string err = PQerrorMessage(conn);
                         PQclear(result);
-                        res->writeStatus("500 Internal Server Error")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("DB Error: " + err);
+                        respond_db_error(res, err);
                         return;
                     }
 
                     PQclear(result);
-                    res->writeStatus("200 OK")
-                            ->writeHeader("Content-Type", "text/plain")
-                            ->end("User deleted");
+                    respond_ok(res, "User deleted");
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        res->writeStatus("400 Bad Request")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("JSON Error: " + string(e.what()));
+                        respond_json_error(res, string(e.what()));
                     }
                 }
             });
@@ -225,9 +218,7 @@ int main() {
 
                     if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
                         PQclear(result);
-                        res->writeStatus("401 Unauthorized")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("Invalid email or password");
+                        respond_unauthorized(res, "Invalid email or password");
                         return;
                     }
 
@@ -237,26 +228,19 @@ int main() {
                     PQclear(result);
 
                     if (!verify_password(password, salt_hex, hash_hex)) {
-                        res->writeStatus("401 Unauthorized")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("Invalid email or password");
+                        respond_unauthorized(res, "Invalid email or password");
                         return;
                     }
 
                     json response = {
                             {"user_id", user_id}
                     };
-                    res->writeStatus("200 OK")
-                            ->writeHeader("Content-Type", "application/json")
-                            ->end(response.dump());
-
+                    respond_ok(res, response.dump());
 
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        res->writeStatus("400 Bad Request")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("JSON Error: " + string(e.what()));
+                        respond_json_error(res, string(e.what()));
                     }
                 }
             });
@@ -317,33 +301,23 @@ int main() {
                     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
                         string err = PQerrorMessage(conn);
                         PQclear(result);
-                        res->writeStatus("500 Internal Server Error")
-                            ->writeHeader("Content-Type", "text/plain")
-                            ->end("DB Error: " + err);
+                        respond_db_error(res, err);
                         return;
                     }
                     int rowsAffected = std::stoi(PQcmdTuples(result));
                     PQclear(result);
 
                     if (rowsAffected == 0) {
-                        res->writeStatus("404 Not Found")
-                            ->writeHeader("Content-Type", "text/plain")
-                            ->end("User not found");
+                        respond_row_not_found(res, "User not found");
                         return;
                     }
 
-                    
-                    res->writeStatus("200 OK")
-                            ->writeHeader("Content-Type", "application/json")
-                            ->end(R"({"status":"success","message":"Photo uploaded into database"})");
-
+                    respond_ok(res, R"({"status":"success","message":"Photo uploaded into database"})");
 
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        res->writeStatus("400 Bad Request")
-                                ->writeHeader("Content-Type", "text/plain")
-                                ->end("JSON Error: " + string(e.what()));
+                        respond_json_error(res, string(e.what()));
                     }
                 }
             });
@@ -387,17 +361,13 @@ int main() {
                 if (PQresultStatus(result) != PGRES_TUPLES_OK) {
                     string err = PQerrorMessage(conn);
                     PQclear(result);
-                    res->writeStatus("500 Internal Server Error")
-                        ->writeHeader("Content-Type", "text/plain")
-                        ->end("DB Error: " + err);
+                    respond_db_error(res, err);
                     return;
                 }
                 int rows = PQntuples(result);
 
                 if (rows == 0) {
-                    res->writeStatus("404 Not Found")
-                        ->writeHeader("Content-Type", "text/plain")
-                        ->end("User not found");
+                    respond_row_not_found(res, "User not found");
                     return;
                 }
                 
@@ -417,15 +387,11 @@ int main() {
                     {"photo_base64", base64Photo}
                 };
 
-                res->writeStatus("200 OK")
-                    ->writeHeader("Content-Type", "application/json")
-                    ->end(responseJson.dump());
+                respond_ok(res, responseJson.dump());
 
             } catch (const std::exception& e) {
                 if (!res->hasResponded()) {
-                    res->writeStatus("400 Bad Request")
-                        ->writeHeader("Content-Type", "text/plain")
-                        ->end("JSON Error: " + string(e.what()));
+                    respond_json_error(res, string(e.what()));
                 }
             }
                 

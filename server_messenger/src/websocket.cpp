@@ -1,6 +1,5 @@
 #include "../include/globals.h"
 #include "../include/websocket.h"
-#include "../include/database.h"
 #include "../include/message.h"
 
 using namespace std;

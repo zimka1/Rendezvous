@@ -1,5 +1,4 @@
 #include "../include/message.h"
-#include "../include/database.h"
 #include "../include/globals.h"
 
 // Save a message to the database

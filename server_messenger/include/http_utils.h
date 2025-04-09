@@ -3,11 +3,21 @@
 #include <uwebsockets/App.h>
 
 inline void respond_json_error(auto* res, const std::string& message) {
-    if (!res->hasResponded()) {
         res->writeStatus("400 Bad Request")
             ->writeHeader("Content-Type", "text/plain")
             ->end("JSON Error: " + message);
-    }
+}
+
+inline void respond_unauthorized(auto* res, const std::string message) {
+    res->writeStatus("401 Unauthorized")
+            ->writeHeader("Content-Type", "text/plain")
+            ->end("Server Error: " + message);
+}
+
+inline void respond_row_not_found(auto* res, const std::string& message) {
+    res->writeStatus("404 Not Found")
+            ->writeHeader("Content-Type", "text/plain")
+            ->end("DB Error: " + message);
 }
 
 inline void respond_db_error(auto* res, const std::string& message) {

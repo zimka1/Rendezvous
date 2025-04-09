@@ -1,6 +1,7 @@
 #ifndef GLOBALS_H
 #define GLOBALS_H
 
+#include "database.h"
 #include "libpq-fe.h"
 #include <sstream>
 #include <unordered_map>

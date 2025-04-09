@@ -1,4 +1,3 @@
-#include "../include/database.h"
 #include "../include/globals.h"
 
 using std::string;
