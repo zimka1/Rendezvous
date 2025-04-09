@@ -1,5 +1,39 @@
-#include "../include/message.h"
+#include "../include/messagedb.h"
 #include "../include/globals.h"
+
+using std::stoi;
+using std::cerr;
+
+json getUserList(uWS::WebSocket<false, true, UserData> *ws) {
+    // Get user data from the WebSocket connection
+    auto* udata = ws->getUserData();
+
+    // Query the database for all users
+    const char* sql = "SELECT id, name FROM users";
+    PGresult* res = PQexec(db, sql);
+
+    json userList = json::array();
+
+    // Check if the query execution was successful
+    if (PQresultStatus(res) == PGRES_TUPLES_OK) {
+        int rows = PQntuples(res);
+        for (int i = 0; i < rows; i++) {
+            // Extract user data from the query result
+            int id = stoi(PQgetvalue(res, i, 0));
+            const char* name = PQgetvalue(res, i, 1);
+
+            // Exclude the current user from the list
+            if (id != udata->id) {
+                userList.push_back({{"id", id}, {"name", name}});
+            }
+        }
+    } else {
+        cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;
+    }
+    PQclear(res);
+
+    return userList;
+}
 
 // Save a message to the database
 void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {

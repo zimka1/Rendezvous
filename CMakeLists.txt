@@ -17,12 +17,12 @@ link_directories(${OPENSSL_LIBRARIES})
 
 # Добавьте исполняемый файл
 add_executable(MTAA
-        server_messenger/src/main.cpp
-        server_messenger/src/globals.cpp
-        server_messenger/src/database.cpp
-        server_messenger/src/websocket.cpp
-        server_messenger/src/message.cpp
-        server_messenger/src/passwordHash.cpp
+        server/src/main.cpp
+        server/src/globals.cpp
+        server/src/database.cpp
+        server/src/websocket.cpp
+        server/src/messagedb.cpp
+        server/src/passwordHash.cpp
 )
 
 # Свяжите с libpq (PostgreSQL)

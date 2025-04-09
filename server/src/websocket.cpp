@@ -1,6 +1,6 @@
 #include "../include/globals.h"
 #include "../include/websocket.h"
-#include "../include/message.h"
+#include "../include/messagedb.h"
 
 using namespace std;
 
@@ -31,53 +31,6 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
     }
 }
 
-// Process registration
-void process_registration(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
-    // Get user data from the WebSocket connection
-    auto* udata = ws->getUserData();
-    udata->firstname = parsed_data["firstname"];
-    udata->lastname = parsed_data["lastname"];
-    udata->nickname = parsed_data["nickname"];
-    udata->password = parsed_data["password"];
-    udata->id = latest_user_id++; // Assign a new user ID
-    udata->hisChat = "user" + to_string(udata->id); // Create a private channel for the user
-    cout << "New user registered: " << udata->id << endl;
-
-    // Insert the new user into the PostgreSQL database
-    const char* insertUserSQL = "INSERT INTO users (id, firstname, lastname, nickname, password) VALUES ($1, $2, $3, $4, $5)";
-    PGresult* res = PQexecParams(db, insertUserSQL, 5, nullptr,
-                                 (const char*[]){to_string(udata->id).c_str(), udata->firstname.c_str(), udata->lastname.c_str(), udata->nickname.c_str(), udata->password.c_str()},
-                                 nullptr, nullptr, 0);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        cerr << "Error inserting user: " << PQerrorMessage(db) << endl;
-    }
-    PQclear(res);
-
-    // Send a response to the client
-    json response = {
-            {"command", "registered"},
-            {"user_id", udata->id}
-    };
-    ws->send(response.dump(), uWS::OpCode::TEXT);
-
-    // Subscribe the user to the public channel and their private channel
-    ws->subscribe("public");
-    ws->subscribe(udata->hisChat);
-
-    // Notify all users about the new registration
-    ws->publish("public", "New user " + to_string(udata->id) + " registered with name " + udata->nickname);
-
-    // Add the user to the connected users map
-    connectedUsers[udata->id] = udata;
-
-    // Notify all users to refresh the user list
-    json notifyAll = {
-            {"command", "user_list_refresh"}
-    };
-    ws->publish("public", notifyAll.dump());
-}
 
 // Process login and send previous messages
 void process_login(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
@@ -132,33 +85,9 @@ void process_logout(uWS::WebSocket<false, true, UserData> *ws) {
 }
 
 // Process user list request from the database
-void process_user_list_from_db(uWS::WebSocket<false, true, UserData> *ws) {
-    // Get user data from the WebSocket connection
-    auto* udata = ws->getUserData();
-
-    // Query the database for all users
-    const char* sql = "SELECT id, name FROM users";
-    PGresult* res = PQexec(db, sql);
-
-    json userList = json::array();
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) == PGRES_TUPLES_OK) {
-        int rows = PQntuples(res);
-        for (int i = 0; i < rows; i++) {
-            // Extract user data from the query result
-            int id = stoi(PQgetvalue(res, i, 0));
-            const char* name = PQgetvalue(res, i, 1);
-
-            // Exclude the current user from the list
-            if (id != udata->id) {
-                userList.push_back({{"id", id}, {"name", name}});
-            }
-        }
-    } else {
-        cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;
-    }
-    PQclear(res);
+void process_user_list_from_db(uWS::WebSocket<false, true, UserData> *ws) {\
+    // Get user list from database
+    json userList = getUserList(ws);
 
     // Send the user list to the client
     json response = {

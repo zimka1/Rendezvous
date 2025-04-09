@@ -9,7 +9,7 @@ using std::endl;
 PGconn* conn = nullptr;
 /* Function which will load .env file which contains neccessary data to connect to Postgress */
 bool load_env(){
-    std::ifstream file("../server_messenger/src/.env");
+    std::ifstream file("../server/src/.env");
     if (!file.is_open()) {
         cerr << "Failed to open .env file.\n";
         return 1;

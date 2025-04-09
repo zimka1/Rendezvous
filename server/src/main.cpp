@@ -1,7 +1,7 @@
 #include "../include/globals.h"
 #include "../include/user.h"
 #include "../include/websocket.h"
-#include "../include/message.h"
+#include "../include/messagedb.h"
 #include "../include/http_utils.h"
 #include "../include/passwordHash.h"
 #include <nlohmann/json.hpp>
@@ -22,14 +22,13 @@ using std::cerr;
 /* Command map for web socket */
 const unordered_map<string, int> COMMAND_MAP = {
         {"private_msg", 1},       // Command for sending a private message
-        {"register", 2},          // Command for user registration
-        {"login", 3},             // Command for user login
-        {"logout", 4},            // Command for user logout
-        {"user_list_db", 5},      // Command for fetching the list of users from the database
-        {"get_messages", 6},      // Command for retrieving messages between users
-        {"get_last_message", 7},  // Command for fetching the last message between users
-        {"save_read_private_msg", 8}, // Command for saving a private message and marking it as read
-        {"get_unread_messages_count", 9} // Command for getting the count of unread messages
+        {"login", 2},             // Command for user login
+        {"logout", 3},            // Command for user logout
+        {"user_list_db", 4},      // Command for fetching the list of users from the database
+        {"get_messages", 5},      // Command for retrieving messages between users
+        {"get_last_message", 6},  // Command for fetching the last message between users
+        {"save_read_private_msg", 7}, // Command for saving a private message and marking it as read
+        {"get_unread_messages_count", 8} // Command for getting the count of unread messages
 };
 
 // === Main ===
@@ -107,8 +106,8 @@ int main() {
         
 
                     const char* deleteSQL = R"(
-            DELETE FROM users WHERE name = $1 AND email = $2 AND nickname = $3
-        )";
+                        DELETE FROM users WHERE name = $1 AND email = $2 AND nickname = $3
+                    )";
 
                     const char* params[3] = {
                             name.c_str(), email.c_str(), nickname.c_str()
@@ -351,14 +350,13 @@ int main() {
 
                         switch (it->second) {
                             case 1: process_private_msg(parsed, ws); break;
-                            case 2: process_registration(parsed, ws); break;
-                            case 3: process_login(parsed, ws); break;
-                            case 4: process_logout(ws); break;
-                            case 5: process_user_list_from_db(ws); break;
-                            case 6: process_get_messages(parsed, ws); break;
-                            case 7: process_get_last_message(parsed, ws); break;
-                            case 8: saveMessage(parsed, ws); break;
-                            case 9: process_get_unreadMessagesCount(parsed, ws); break;
+                            case 2: process_login(parsed, ws); break;
+                            case 3: process_logout(ws); break;
+                            case 4: process_user_list_from_db(ws); break;
+                            case 5: process_get_messages(parsed, ws); break;
+                            case 6: process_get_last_message(parsed, ws); break;
+                            case 7: saveMessage(parsed, ws); break;
+                            case 8: process_get_unreadMessagesCount(parsed, ws); break;
                         }
                     } catch (...) {
                         ws->send("Invalid JSON", uWS::OpCode::TEXT);
