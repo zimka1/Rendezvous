@@ -12,6 +12,8 @@ using std::string;
 bool initDatabase();
 std::optional<std::string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference);
 
+std::optional<std::string> login(string& email, string& password, int &user_id);
+
 // Get the last user ID from the database
 int getLastUserId(PGconn* conn);
 

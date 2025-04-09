@@ -1,4 +1,6 @@
 #include "../include/globals.h"
+#include "../include/passwordHash.h"
+
 
 using std::string;
 using std::cerr;
@@ -56,6 +58,46 @@ std::optional<std::string> register_user(string& name, string& email, string& ni
     PQclear(result);
     return std::nullopt;
 }
+
+std::optional<std::string> login(string& email, string& password, int &user_id) {
+    if (email.empty() || password.empty()) {
+        return std::make_optional<std::string>("Email and password are required");
+    }
+
+    const char* query = "SELECT id, password_salt, password_hash FROM users WHERE email = $1";
+    const char* params[1] = { email.c_str() };
+
+    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_TUPLES_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(result);
+        return std::make_optional<std::string>("Database error");
+    }
+
+    if (PQntuples(result) == 0) {
+        PQclear(result);
+        return std::make_optional<std::string>("Invalid email or password");
+    }
+
+    try {
+        user_id = std::stoi(PQgetvalue(result, 0, 0));
+        string salt_hex = PQgetvalue(result, 0, 1);
+        string hash_hex = PQgetvalue(result, 0, 2);
+
+        if (!verify_password(password, salt_hex, hash_hex)) {
+            PQclear(result);
+            return std::make_optional<std::string>("Invalid email or password");
+        }
+    } catch (const std::exception& e) {
+        PQclear(result);
+        return std::make_optional<std::string>("Error processing user data");
+    }
+
+    PQclear(result);
+    return std::nullopt;
+}
+
 
 // Initialize the database and create tables if they don't exist
 bool initDatabase() {

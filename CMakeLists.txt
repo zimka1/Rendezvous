@@ -22,6 +22,7 @@ add_executable(MTAA
         server_messenger/src/database.cpp
         server_messenger/src/websocket.cpp
         server_messenger/src/message.cpp
+        server_messenger/src/passwordHash.cpp
 )
 
 # Свяжите с libpq (PostgreSQL)
