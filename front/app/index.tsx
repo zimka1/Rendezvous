@@ -20,11 +20,12 @@ import { SERVER_IP } from "./config";
 export default function LoginScreen() {
     const router = useRouter();
     const { setUserId } = useUser();
-    const { sendJson } = useWebSocket(); // ✅ Используем sendJson из контекста
+    const { sendJson } = useWebSocket(); // Access WebSocket context
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
+    // Sends login request to the backend server
     const sendLogin = async () => {
         try {
             const response = await fetch(SERVER_IP + "/login", {
@@ -40,22 +41,26 @@ export default function LoginScreen() {
                 Alert.alert("Login Failed", errorText);
             } else {
                 const json = await response.json();
-                console.log("✅ Logged in, user ID:", json.user_id);
+                console.log("Logged in, user ID:", json.user_id);
+
+                // Save user ID to context
                 setUserId(json.user_id);
 
-                // ✅ Отправляем user_id в сокет через контекст
+                // Send login event via WebSocket
                 sendJson({
                     command: "login",
                     user_id: json.user_id,
                 });
 
-                router.replace("./chatList");
+                // Redirect to chat list screen
+                router.replace("./ChatList");
             }
         } catch (error: any) {
             Alert.alert("Network Error", error.message);
         }
     };
 
+    // Validates input fields and triggers login
     const handleLogin = () => {
         if (!email || !password) {
             Alert.alert("Please enter both email and password.");
@@ -64,6 +69,7 @@ export default function LoginScreen() {
         sendLogin();
     };
 
+    // Placeholder for Google Sign-In logic
     const handleGoogleSignIn = () => {
         console.log("Google sign-in pressed");
     };
@@ -71,12 +77,14 @@ export default function LoginScreen() {
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
+
+            {/* Dismiss keyboard when tapping outside inputs */}
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                 <SafeAreaView style={{ flex: 1, backgroundColor: "#1a1a1a" }}>
-
                     <View style={styles.container}>
                         <Text style={styles.title}>Login</Text>
 
+                        {/* Email input */}
                         <TextInput
                             value={email}
                             onChangeText={setEmail}
@@ -87,6 +95,7 @@ export default function LoginScreen() {
                             autoCapitalize="none"
                         />
 
+                        {/* Password input */}
                         <TextInput
                             value={password}
                             onChangeText={setPassword}
@@ -96,11 +105,13 @@ export default function LoginScreen() {
                             style={styles.input}
                         />
 
+                        {/* Google sign-in button */}
                         <TouchableOpacity style={styles.googleButton} onPress={handleGoogleSignIn}>
                             <GoogleIcon size={20} />
                             <Text style={styles.googleText}>Sign in with Google</Text>
                         </TouchableOpacity>
 
+                        {/* Login button with gradient background */}
                         <LinearGradient
                             colors={["#F77F00", "#FF4081"]}
                             start={{ x: 0, y: 0 }}
@@ -112,6 +123,7 @@ export default function LoginScreen() {
                             </TouchableOpacity>
                         </LinearGradient>
 
+                        {/* Navigation to registration screen */}
                         <TouchableOpacity
                             onPress={() => router.replace("/Registration")}
                             style={styles.createAccountLink}

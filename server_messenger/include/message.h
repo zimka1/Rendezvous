@@ -1,9 +1,9 @@
 #ifndef MESSAGE_H
 #define MESSAGE_H
 
+#include "../include/user.h"
 #include <nlohmann/json.hpp>
 #include <uwebsockets/App.h>
-#include "user.h"
 
 using json = nlohmann::json;
 

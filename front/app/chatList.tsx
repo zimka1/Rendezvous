@@ -17,7 +17,7 @@ import styles from "./chatListStyles";
 import { useWebSocket } from "./context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-
+// Define the shape of each user/chat item
 interface ChatItem {
     id: number;
     name: string;
@@ -32,42 +32,48 @@ export default function ChatListScreen() {
     const { socket, sendJson } = useWebSocket();
 
     useEffect(() => {
+        // If no WebSocket connection, do nothing
         if (!socket) return;
 
+        // Request user list if the socket is already open
         if (socket.readyState === WebSocket.OPEN) {
             sendJson({ command: "user_list_db" });
         } else {
+            // If not open yet, wait for connection before sending
             socket.onopen = () => {
-                console.log("🔌 WebSocket connected (ChatListScreen)");
+                console.log("WebSocket connected (ChatListScreen)");
                 sendJson({ command: "user_list_db" });
             };
         }
 
+        // Handle incoming WebSocket messages
         const handleMessage = (event: MessageEvent) => {
             const raw = event.data?.trim();
-            console.log("📨 WebSocket received:", raw);
+            console.log("WebSocket received:", raw);
 
             const looksLikeJson = raw.startsWith("{") || raw.startsWith("[");
             if (!looksLikeJson) {
-                console.warn("⛔ Skipped non-JSON message:", raw);
+                console.warn("Skipped non-JSON message:", raw);
                 return;
             }
 
             try {
                 const data = JSON.parse(raw);
 
+                // Handle initial user list
                 if (data.command === "user_list") {
                     setUsers(data.users);
                     setLoading(false);
 
+                    // Request last message and unread count for each user
                     data.users.forEach((user: ChatItem) => {
                         sendJson({ command: "get_last_message", user_id: user.id });
                         sendJson({ command: "get_unread_messages_count", user_id: user.id });
                     });
                 }
 
+                // Handle incoming private message
                 if (data.command === "private_msg") {
-                    console.log("ppppppp");
                     sendJson({
                         command: "save_read_private_msg",
                         user_to: data.user_to,
@@ -75,17 +81,11 @@ export default function ChatListScreen() {
                         message: data.message,
                         hasBeenRead: 0,
                     });
-                    sendJson({
-                        command: "get_last_message",
-                        user_id: data.user_from,
-                    });
-                    sendJson({
-                        command: "get_unread_messages_count",
-                        user_id: data.user_from,
-                    });
+                    sendJson({ command: "get_last_message", user_id: data.user_from });
+                    sendJson({ command: "get_unread_messages_count", user_id: data.user_from });
                 }
 
-
+                // Update last message preview
                 if (data.command === "last_message") {
                     setUsers((prevUsers) =>
                         prevUsers.map((user) =>
@@ -96,6 +96,7 @@ export default function ChatListScreen() {
                     );
                 }
 
+                // Update unread message count
                 if (data.command === "unreadMessagesCount") {
                     setUsers((prevUsers) =>
                         prevUsers.map((user) =>
@@ -107,17 +108,19 @@ export default function ChatListScreen() {
                 }
 
             } catch (err) {
-                console.error("❌ JSON parse error:", err);
-                console.log("📦 Problematic message:", raw);
+                console.error("JSON parse error:", err);
+                console.log("Problematic message:", raw);
             }
         };
 
+        // Register and cleanup WebSocket message handler
         socket.addEventListener("message", handleMessage);
         return () => {
             socket.removeEventListener("message", handleMessage);
         };
     }, [socket]);
 
+    // Render each chat item in the list
     const renderItem = ({ item }: { item: ChatItem }) => (
         <TouchableOpacity
             style={styles.chatItem}
@@ -127,18 +130,22 @@ export default function ChatListScreen() {
                 )
             }
         >
+            {/* User avatar placeholder */}
             <View style={styles.placeholderAvatar}>
                 <Text style={styles.avatarInitial}>
                     {item.name.charAt(0).toUpperCase()}
                 </Text>
             </View>
+
+            {/* User name and last message */}
             <View style={styles.chatTextContainer}>
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.message}>
                     {item.last_message || "No messages yet"}
                 </Text>
             </View>
-    
+
+            {/* Unread message badge */}
             {item.unread_count && item.unread_count > 0 && (
                 <View
                     style={{
@@ -159,57 +166,55 @@ export default function ChatListScreen() {
             )}
         </TouchableOpacity>
     );
-    
 
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
+                <View style={styles.container}>
+                    
+                    {/* Header */}
+                    <View style={styles.header}>
+                        <View style={styles.header_container}>
+                            <Text style={styles.headerText}>Chat List</Text>
+                            <Text style={styles.settingsIcon}>
+                                <SettingsIcon size={30} color="#B3B3B3" />
+                            </Text>
+                        </View>
+                    </View>
 
-            <View style={styles.container}>
-                {/* Header */}
-                <View style={styles.header}>
-                    <View style={styles.header_container}>
-                        <Text style={styles.headerText}>Chat List</Text>
-                        <Text style={styles.settingsIcon}>
-                            <SettingsIcon size={30} color="#B3B3B3" />
-                        </Text>
+                    {/* Chat list or loading spinner */}
+                    {loading ? (
+                        <ActivityIndicator size="large" color="#F77F00" />
+                    ) : (
+                        <FlatList
+                            data={users}
+                            keyExtractor={(item) => item.id.toString()}
+                            renderItem={renderItem}
+                            contentContainerStyle={styles.list}
+                        />
+                    )}
+
+                    {/* Footer navigation */}
+                    <View style={styles.footer}>
+                        <TouchableOpacity>
+                            <Text style={styles.footerIcon}>
+                                <ChatIcon size={40} color="#F77F00" />
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity>
+                            <Text style={styles.footerIcon}>
+                                <HeartIcon size={40} color="#B3B3B3" />
+                            </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity>
+                            <Text style={styles.footerIcon}>
+                                <ProfileIcon size={40} color="#B3B3B3" />
+                            </Text>
+                        </TouchableOpacity>
                     </View>
                 </View>
-
-                {/* Chat List */}
-                {loading ? (
-                    <ActivityIndicator size="large" color="#F77F00" />
-                ) : (
-                    <FlatList
-                        data={users}
-                        keyExtractor={(item) => item.id.toString()}
-                        renderItem={renderItem}
-                        contentContainerStyle={styles.list}
-                    />
-                )}
-
-                {/* Footer */}
-                <View style={styles.footer}>
-                    <TouchableOpacity>
-                        <Text style={styles.footerIcon}>
-                            <ChatIcon size={40} color="#F77F00" />
-                        </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity>
-                        <Text style={styles.footerIcon}>
-                            <HeartIcon size={40} color="#B3B3B3" />
-                        </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity>
-                        <Text style={styles.footerIcon}>
-                            <ProfileIcon size={40} color="#B3B3B3" />
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
             </SafeAreaView>
-
         </>
     );
 }

@@ -22,8 +22,9 @@ import { StatusBar } from "expo-status-bar";
 export default function ChatScreen() {
     const { userId } = useUser();
     const { socket, sendJson } = useWebSocket();
-
     const router = useRouter();
+
+    // Extract parameters passed from chat list
     const { id, name, avatar, unread_count } = useLocalSearchParams<{
         id: string;
         name: string;
@@ -38,12 +39,12 @@ export default function ChatScreen() {
     const targetUserId = parseInt(id);
     const unreadMessagesCount = parseInt(unread_count);
 
-    // 🔁 Автоскролл при изменении сообщений
+    // Scroll to bottom when messages update
     useEffect(() => {
         flatListRef.current?.scrollToEnd({ animated: true });
     }, [messages]);
 
-    // ✅ Прокрутка вниз при появлении клавиатуры
+    // Scroll to bottom when keyboard appears
     useEffect(() => {
         const keyboardListener = Keyboard.addListener("keyboardDidShow", () => {
             setTimeout(() => {
@@ -54,7 +55,7 @@ export default function ChatScreen() {
         return () => keyboardListener.remove();
     }, []);
 
-    // 📡 WebSocket слушатель
+    // WebSocket message listener
     useEffect(() => {
         if (!socket || !userId) return;
 
@@ -65,6 +66,7 @@ export default function ChatScreen() {
             try {
                 const data = JSON.parse(raw);
 
+                // Handle previously read messages
                 if (data.command === "onlyReadMessages") {
                     const adapted = data.messages.map((msg: any) => ({
                         id: `srv-${msg.id}-${Math.random()}`,
@@ -75,6 +77,7 @@ export default function ChatScreen() {
                     setMessages(adapted);
                 }
 
+                // Handle unread messages
                 if (data.command === "onlyUnreadMessages") {
                     const adapted = data.messages.map((msg: any) => ({
                         id: msg.id.toString(),
@@ -85,9 +88,10 @@ export default function ChatScreen() {
                     setMessages((prev) => [...prev, ...adapted]);
                 }
 
+                // Handle new incoming private message
                 if (data.command === "private_msg") {
-                    console.log("prrrrrrrr");
                     if (data.user_from === targetUserId) {
+                        // Mark message as read
                         sendJson({
                             command: "save_read_private_msg",
                             user_to: data.user_to,
@@ -96,6 +100,7 @@ export default function ChatScreen() {
                             hasBeenRead: 1,
                         });
 
+                        // Refresh message list
                         sendJson({
                             command: "get_messages",
                             user_id: targetUserId,
@@ -112,6 +117,7 @@ export default function ChatScreen() {
                     }
                 }
 
+                // Server confirms a message was sent
                 if (data.command === "sentAcknowledgement") {
                     if (data.user_to === targetUserId) {
                         sendJson({
@@ -122,12 +128,13 @@ export default function ChatScreen() {
                     }
                 }
             } catch (err) {
-                console.warn("⚠️ Invalid message:", raw);
+                console.warn("Invalid WebSocket message:", raw);
             }
         };
 
         socket.addEventListener("message", handleMessage);
 
+        // On initial connect, load messages
         if (socket.readyState === WebSocket.OPEN) {
             sendJson({
                 command: "get_messages",
@@ -141,6 +148,7 @@ export default function ChatScreen() {
         };
     }, [socket, userId]);
 
+    // Send message logic
     const handleSend = () => {
         if (!input.trim() || !socket || !userId) return;
 
@@ -153,6 +161,7 @@ export default function ChatScreen() {
 
         sendJson(message);
 
+        // Add message locally
         setMessages((prev) => [
             ...prev,
             {
@@ -169,17 +178,18 @@ export default function ChatScreen() {
         }, 100);
     };
 
+    // Find index of the first unread message to visually separate it
     const firstUnreadIndex = messages.findIndex((msg) => msg.hasBeenRead === false);
 
+    // Renders each message bubble, and inserts a divider before unread messages
     const renderItem = ({ item, index }: { item: any; index: number }) => {
         const isFirstUnread = index === firstUnreadIndex;
-    
+
         return (
             <>
                 {isFirstUnread && (
                     <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
                         <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
-    
                         <View
                             style={{
                                 paddingHorizontal: 12,
@@ -200,11 +210,10 @@ export default function ChatScreen() {
                                 Unread messages
                             </Text>
                         </View>
-    
                         <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
                     </View>
                 )}
-    
+
                 <View
                     style={[
                         styles.messageBubble,
@@ -216,7 +225,6 @@ export default function ChatScreen() {
             </>
         );
     };
-    
 
     return (
         <>
@@ -229,7 +237,7 @@ export default function ChatScreen() {
                     behavior={Platform.OS === "ios" ? "padding" : undefined}
                 >
                     <View style={{ flex: 1 }}>
-                        {/* Header */}
+                        {/* Header with back button, name, and avatar */}
                         <View style={styles.header}>
                             <TouchableOpacity onPress={() => router.replace("../ChatList")}>
                                 <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
@@ -246,7 +254,7 @@ export default function ChatScreen() {
                             )}
                         </View>
 
-                        {/* Messages */}
+                        {/* Message list */}
                         <FlatList
                             ref={flatListRef}
                             data={messages}
@@ -254,7 +262,7 @@ export default function ChatScreen() {
                             keyExtractor={(item) => item.id}
                             style={styles.messageContainer}
                             contentContainerStyle={{ paddingVertical: 10 }}
-                            scrollEnabled={true}
+                            scrollEnabled
                             keyboardShouldPersistTaps="handled"
                             keyboardDismissMode="on-drag"
                             onContentSizeChange={() =>
@@ -263,7 +271,7 @@ export default function ChatScreen() {
                             ListFooterComponent={<View style={{ height: 10 }} />}
                         />
 
-                        {/* Input */}
+                        {/* Input field and send button */}
                         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                             <View style={styles.inputContainer}>
                                 <TextInput

@@ -1,8 +1,7 @@
 #ifndef WEBSOCKET_H
 #define WEBSOCKET_H
-#include "user.h"
-#include "message.h"
-#include "database.h"
+
+#include "../include/user.h"
 #include <uwebsockets/App.h>
 #include <nlohmann/json.hpp>
 

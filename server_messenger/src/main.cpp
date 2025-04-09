@@ -1,12 +1,14 @@
-#include "../include/websocket.h"
-#include "../include/globals.h"
 #include "../include/database.h"
+#include "../include/globals.h"
+#include "../include/user.h"
+#include "../include/websocket.h"
+#include "../include/message.h"
 #include "../include/http_utils.h"
+#include <nlohmann/json.hpp>
 #include <openssl/evp.h>
 #include <openssl/rand.h>
 #include <cppcodec/base64_rfc4648.hpp>
 #include <fstream>
-#include <string>
 #include <cstdlib>
 
 using base64 = cppcodec::base64_rfc4648;
@@ -20,6 +22,7 @@ using std::getenv;
 using std::cerr;
 
 
+// Converts a binary string to a hexadecimal string
 string toHex(const string& input) {
     std::stringstream ss;
     for (unsigned char c : input) {
@@ -28,6 +31,7 @@ string toHex(const string& input) {
     return ss.str();
 }
 
+// Converts a hexadecimal string back to a binary string
 string fromHex(const string& hex) {
     string result;
     for (size_t i = 0; i < hex.length(); i += 2) {
@@ -38,9 +42,10 @@ string fromHex(const string& hex) {
     return result;
 }
 
+// Generates a PBKDF2-HMAC-SHA256 hash of a password using the given salt
 string pbkdf2_hash(const string& password, const string& salt) {
-    const int iterations = 100000;
-    const int key_len = 64;
+    const int iterations = 100000;   // Number of iterations (higher = stronger)
+    const int key_len = 64;          // Length of derived key (in bytes)
 
     vector<unsigned char> hash(key_len);
 
@@ -49,25 +54,30 @@ string pbkdf2_hash(const string& password, const string& salt) {
                       iterations, EVP_sha256(),
                       key_len, hash.data());
 
+    // Return binary string of hash
     return string((char*)hash.data(), key_len);
 }
 
+// Hashes a password and returns a pair of hex-encoded (salt, hash)
 std::pair<string, string> hash_password(const string& password) {
     unsigned char salt_bytes[16];
-    RAND_bytes(salt_bytes, sizeof(salt_bytes));
+    RAND_bytes(salt_bytes, sizeof(salt_bytes)); // Generate 16 random bytes for salt
+
     string salt(reinterpret_cast<char*>(salt_bytes), sizeof(salt_bytes));
     string hash = pbkdf2_hash(password, salt);
 
-    return {toHex(salt), toHex(hash)};
+    return {toHex(salt), toHex(hash)}; // Return both as hex strings
 }
 
-/* */
+// Verifies if the password matches the stored hash using the stored salt
 bool verify_password(const string& password, const string& salt_hex, const string& hash_hex) {
     string salt = fromHex(salt_hex);
     string expected_hash = fromHex(hash_hex);
+
     string actual_hash = pbkdf2_hash(password, salt);
     return actual_hash == expected_hash;
 }
+
 
 /* Command map for web socket */
 const unordered_map<string, int> COMMAND_MAP = {
@@ -134,7 +144,7 @@ int main() {
             });
 
             res->onAborted([]() {
-                cout << "⚠️ /register aborted by client" << endl;
+                cout << "Register aborted by client" << endl;
             });
         })
 
@@ -190,7 +200,7 @@ int main() {
             });
 
             res->onAborted([]() {
-                cout << "⚠️ /removing aborted by client" << endl;
+                cout << "Removing aborted by client" << endl;
             });
         })
 
@@ -208,7 +218,6 @@ int main() {
                     string email = parsed["email"];
                     string password = parsed["password"];
 
-                    // ⬅️ ВЫБИРАЕМ ТЕПЕРЬ ТАКЖЕ `id`
                     const char* query = "SELECT id, password_salt, password_hash FROM users WHERE email = $1";
                     const char* params[1] = { email.c_str() };
 
@@ -222,7 +231,6 @@ int main() {
                         return;
                     }
 
-                    // ⬅️ ДОСТАЁМ ID и пароли
                     int user_id = std::stoi(PQgetvalue(result, 0, 0));
                     string salt_hex = PQgetvalue(result, 0, 1);
                     string hash_hex = PQgetvalue(result, 0, 2);
@@ -235,7 +243,6 @@ int main() {
                         return;
                     }
 
-                    // ⬅️ ОТПРАВЛЯЕМ JSON с user_id
                     json response = {
                             {"user_id", user_id}
                     };
@@ -255,7 +262,7 @@ int main() {
             });
 
             res->onAborted([]() {
-                cout << "⚠️ /login aborted by client" << endl;
+                cout << "Login aborted by client" << endl;
             });
         })
 
@@ -342,7 +349,7 @@ int main() {
             });
 
             res->onAborted([]() {
-                cout << "⚠️ /login aborted by client" << endl;
+                cout << "Login aborted by client" << endl;
             });
         })
 
@@ -425,7 +432,7 @@ int main() {
         });
 
         res->onAborted([]() {
-            cout << "⚠️ /login aborted by client" << endl;
+            cout << "Login aborted by client" << endl;
         });
     })
 
@@ -469,7 +476,7 @@ int main() {
         })
 
         .listen(8080, [](auto* token) {
-            if (token) cout << "🟢 Unified server on http://localhost:8080\n";
+            if (token) cout << "Unified server on http://localhost:8080\n";
         })
 
         .run();
