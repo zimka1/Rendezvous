@@ -35,6 +35,7 @@ json getUserList(uWS::WebSocket<false, true, UserData> *ws) {
     return userList;
 }
 
+
 // Save a message to the database
 void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     // Get user data from the WebSocket connection
@@ -78,6 +79,7 @@ void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     }
 }
 
+
 // Mark messages as read between two users
 void markMessagesAsRead(int user_from, int user_to) {
     // SQL query to update the 'hasBeenRead' flag for messages between two users
@@ -92,6 +94,7 @@ void markMessagesAsRead(int user_from, int user_to) {
     }
     PQclear(res);
 }
+
 
 // Get all messages between two users
 json getAllMessages(int user_from, int user_to) {
@@ -124,6 +127,7 @@ json getAllMessages(int user_from, int user_to) {
     return messages;
 }
 
+
 // Get only read messages between two users
 json getOnlyReadMessages(int user_from, int user_to) {
     // SQL query to fetch only read messages between two users
@@ -153,6 +157,7 @@ json getOnlyReadMessages(int user_from, int user_to) {
 
     return messages;
 }
+
 
 // Get only unread messages between two users
 json getOnlyUnreadMessages(int user_from, int user_to) {
@@ -184,6 +189,7 @@ json getOnlyUnreadMessages(int user_from, int user_to) {
     return messages;
 }
 
+
 // Get the count of unread messages between two users
 int getUnreadMessagesCount(int user_from, int user_to) {
     // SQL query to count unread messages between two users
@@ -204,6 +210,7 @@ int getUnreadMessagesCount(int user_from, int user_to) {
 
     return unreadCount;
 }
+
 
 // Get user information by ID
 json getUserInfo(int user_id) {
@@ -229,6 +236,7 @@ json getUserInfo(int user_id) {
 
     return info;
 }
+
 
 // Get the last message between two users
 json getLastMessage(int user_from, int user_to) {

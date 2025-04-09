@@ -84,6 +84,7 @@ void process_logout(uWS::WebSocket<false, true, UserData> *ws) {
     ws->publish("public", "User " + udata->nickname + " logged out");
 }
 
+
 // Process user list request from the database
 void process_user_list_from_db(uWS::WebSocket<false, true, UserData> *ws) {\
     // Get user list from database
@@ -99,6 +100,7 @@ void process_user_list_from_db(uWS::WebSocket<false, true, UserData> *ws) {\
     ws->send(msg, uWS::OpCode::TEXT);
 
 }
+
 
 // Process get messages
 void process_get_messages(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
@@ -145,6 +147,7 @@ void process_get_messages(json parsed_data, uWS::WebSocket<false, true, UserData
     ws->send(response.dump(), uWS::OpCode::TEXT);
 }
 
+
 // Process get last message
 void process_get_last_message(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     // Get user data from the WebSocket connection
@@ -174,6 +177,7 @@ void process_get_last_message(json parsed_data, uWS::WebSocket<false, true, User
         ws->send(response.dump(), uWS::OpCode::TEXT);
     }
 }
+
 
 // Process get unread messages count
 void process_get_unreadMessagesCount(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {

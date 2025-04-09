@@ -34,6 +34,7 @@ bool load_env(){
     return 0;
 }
 
+
 std::optional<std::string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference) {
     const char* insertSQL = R"(
         INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference)
@@ -58,6 +59,7 @@ std::optional<std::string> register_user(string& name, string& email, string& ni
     PQclear(result);
     return std::nullopt;
 }
+
 
 std::optional<std::string> login(string& email, string& password, int &user_id) {
     if (email.empty() || password.empty()) {
@@ -195,6 +197,7 @@ bool initDatabase() {
     PQclear(res);
     return 0;
 }
+
 
 // Get the last user ID from the database
 int getLastUserId(PGconn* conn) {

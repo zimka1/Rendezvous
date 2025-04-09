@@ -31,6 +31,7 @@ const unordered_map<string, int> COMMAND_MAP = {
         {"get_unread_messages_count", 8} // Command for getting the count of unread messages
 };
 
+
 // === Main ===
 int main() {
     // Initialize the database (create tables if they don't exist and establish a connection)
@@ -69,8 +70,6 @@ int main() {
                     }
                     return;
                 }
-
-                const char* genderParam = gender.empty() ? nullptr : gender.c_str();
 
                 auto [salt, hash] = hash_password(password);
                 std::optional<string> dbError = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference);
@@ -259,78 +258,77 @@ int main() {
 
         // === HTTP /login ===
         .get("/get_photo", [conn](auto* res, auto* /*req*/) {
-        std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<string> body = std::make_shared<string>();
 
-        res->onData([res, conn, body](std::string_view data, bool last) mutable {
-            body->append(data);
-            if (!last) return;
+            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
 
-            try {
-                json parsed = json::parse(*body);
-                string email = parsed["email"];
-            
-                const char* selectSQL = R"(
-                    SELECT photo FROM users WHERE email = $1
-                )";
-                const char* params[1] = { email.c_str() };
-                int paramLengths[1] = { static_cast<int>(email.length()) };
-                int paramFormats[1] = { 0 }; // 0 = text, 1 = binary
+                try {
+                    json parsed = json::parse(*body);
+                    string email = parsed["email"];
 
-                PGresult* result = PQexecParams(
-                    conn,
-                    selectSQL,
-                    1,
-                    nullptr,
-                    params,
-                    paramLengths,
-                    paramFormats,
-                    1 // Expect binary result
-                );
+                    const char* selectSQL = R"(
+                        SELECT photo FROM users WHERE email = $1
+                    )";
+                    const char* params[1] = { email.c_str() };
+                    int paramLengths[1] = { static_cast<int>(email.length()) };
+                    int paramFormats[1] = { 0 }; // 0 = text, 1 = binary
 
-                if (PQresultStatus(result) != PGRES_TUPLES_OK) {
-                    string err = PQerrorMessage(conn);
+                    PGresult* result = PQexecParams(
+                        conn,
+                        selectSQL,
+                        1,
+                        nullptr,
+                        params,
+                        paramLengths,
+                        paramFormats,
+                        1 // Expect binary result
+                    );
+
+                    if (PQresultStatus(result) != PGRES_TUPLES_OK) {
+                        string err = PQerrorMessage(conn);
+                        PQclear(result);
+                        respond_db_error(res, err);
+                        return;
+                    }
+                    int rows = PQntuples(result);
+
+                    if (rows == 0) {
+                        respond_row_not_found(res, "User not found");
+                        return;
+                    }
+
+                            // Extract binary photo data
+                    int length = PQgetlength(result, 0, 0);
+                    const unsigned char* binaryPhoto = reinterpret_cast<const unsigned char*>(PQgetvalue(result, 0, 0));
+                    vector<uint8_t> photoData(binaryPhoto, binaryPhoto + length);
+
+                    // Encode in Base64
+                    string base64Photo = base64::encode(photoData);
+
                     PQclear(result);
-                    respond_db_error(res, err);
-                    return;
+
+                    // Return base64 photo as JSON
+                    json responseJson = {
+                        {"status", "success"},
+                        {"photo_base64", base64Photo}
+                    };
+
+                    respond_ok(res, responseJson.dump());
+
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, string(e.what()));
+                    }
                 }
-                int rows = PQntuples(result);
 
-                if (rows == 0) {
-                    respond_row_not_found(res, "User not found");
-                    return;
-                }
-                
-                        // Extract binary photo data
-                int length = PQgetlength(result, 0, 0);
-                const unsigned char* binaryPhoto = reinterpret_cast<const unsigned char*>(PQgetvalue(result, 0, 0));
-                vector<uint8_t> photoData(binaryPhoto, binaryPhoto + length);
+            });
 
-                // Encode in Base64
-                string base64Photo = base64::encode(photoData);
-
-                PQclear(result);
-
-                // Return base64 photo as JSON
-                json responseJson = {
-                    {"status", "success"},
-                    {"photo_base64", base64Photo}
-                };
-
-                respond_ok(res, responseJson.dump());
-
-            } catch (const std::exception& e) {
-                if (!res->hasResponded()) {
-                    respond_json_error(res, string(e.what()));
-                }
-            }
-                
-        });
-
-        res->onAborted([]() {
-            cout << "Login aborted by client" << endl;
-        });
-    })
-
+            res->onAborted([]() {
+                cout << "Login aborted by client" << endl;
+            });
+        })
 
 
                 // === WebSocket ===
