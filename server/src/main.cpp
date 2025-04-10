@@ -352,20 +352,12 @@ int main() {
                             // Extract binary photo data
                     int length = PQgetlength(result, 0, 0);
                     const unsigned char* binaryPhoto = reinterpret_cast<const unsigned char*>(PQgetvalue(result, 0, 0));
-                    vector<uint8_t> photoData(binaryPhoto, binaryPhoto + length);
-
-                    // Encode in Base64
-                    string base64Photo = base64::encode(photoData);
 
                     PQclear(result);
 
-                    // Return base64 photo as JSON
-                    json responseJson = {
-                        {"status", "success"},
-                        {"photo_base64", base64Photo}
-                    };
-
-                    respond_ok(res, responseJson.dump());
+                    res->writeStatus("200 OK")
+                    ->writeHeader("Content-Type", "image/jpeg")
+                    ->end(std::string(reinterpret_cast<const char*>(binaryPhoto), length));
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
