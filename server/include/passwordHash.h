@@ -6,6 +6,7 @@
 #include <string>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
 using std::string;
 using std::vector;

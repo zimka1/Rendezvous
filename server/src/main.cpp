@@ -19,6 +19,88 @@ using std::unordered_map;
 using std::getenv;
 using std::cerr;
 
+struct ParsedFormPart {
+    std::string name;
+    std::string filename;
+    std::string content_type;
+    std::vector<uint8_t> data;
+};
+
+struct MultipartForm {  /* Structure for holding parsed data */
+    std::unordered_map<std::string, ParsedFormPart> fields;
+};
+
+static std::string trim(const std::string& str) {
+    auto start = str.find_first_not_of("\r\n ");
+    auto end = str.find_last_not_of("\r\n ");
+    return (start == std::string::npos) ? "" : str.substr(start, end - start + 1);
+}
+
+MultipartForm parse_multipart_form(const string& body, const string& header) {
+    MultipartForm result;
+
+    string boundary_prefix = "boundary=";
+    auto pos = header.find(boundary_prefix);
+    if (pos == string::npos) { // If there was no boundary then the HTTP request is corrupted or its not multipart
+        throw std::runtime_error("Not a multipart/form-data");
+    }
+
+    string boundary = "--" + header.substr(pos + boundary_prefix.length()); // Setting boundary string to parse the multipart
+
+    size_t part_start = 0;
+    while ((part_start = body.find(boundary, part_start)) != string::npos) {
+        size_t headers_start = part_start + boundary.length();
+        if (body.compare(headers_start, 2, "--") == 0) break; // Check last two symbols after boundary, if they are -- then it is end of multipart
+
+        if (body.compare(headers_start, 2, "\r\n") == 0) {
+            headers_start += 2;
+            cout << "Headers off" << endl; 
+        }
+
+        size_t headers_end = body.find("\r\n\r\n", headers_start);
+        if (headers_end == string::npos) break;
+
+        string header_block = body.substr(headers_start, headers_end - headers_start);
+        size_t content_start = headers_end + 4;
+        size_t next_boundary = body.find(boundary, content_start);
+        if (next_boundary == string::npos) break;
+
+        string content = body.substr(content_start, next_boundary - content_start);
+        ParsedFormPart part;
+
+        std::istringstream header_stream(header_block);
+        string line;
+        while (std::getline(header_stream, line)) {
+            line = trim(line);
+            if (line.find("Content-Disposition:") == 0) {
+                auto name_pos = line.find("name=\"");
+                if (name_pos != std::string::npos) {
+                    size_t start = name_pos + 6;
+                    size_t end = line.find("\"", start);
+                    part.name = line.substr(start, end - start);
+                }
+
+                auto file_pos = line.find("filename=\"");
+                if (file_pos != std::string::npos) {
+                    size_t start = file_pos + 10;
+                    size_t end = line.find("\"", start);
+                    part.filename = line.substr(start, end - start);
+                }
+            }
+            if (line.find("Content-Type:") == 0) {
+                part.content_type = trim(line.substr(13));
+            }
+        }
+
+        part.data.assign(content.begin(), content.end());
+        result.fields[part.name] = part;
+        part_start = next_boundary;
+    }
+
+    return result;
+}
+
+
 /* Command map for web socket */
 const unordered_map<string, int> COMMAND_MAP = {
         {"private_msg", 1},       // Command for sending a private message
@@ -30,6 +112,7 @@ const unordered_map<string, int> COMMAND_MAP = {
         {"save_read_private_msg", 7}, // Command for saving a private message and marking it as read
         {"get_unread_messages_count", 8} // Command for getting the count of unread messages
 };
+
 
 
 // === Main ===
@@ -180,76 +263,43 @@ int main() {
 
 
                 // === HTTP /login ===
-        .put("/post_photo", [conn](auto* res, auto* /*req*/) {
-            std::shared_ptr<string> body = std::make_shared<string>();
+        
+.put("/post_photo", [conn](auto* res, auto* req) {
+    std::shared_ptr<std::string> body = std::make_shared<std::string>();
+    std::string contentType = std::string(req->getHeader("content-type"));
 
-            res->onData([res, conn, body](std::string_view data, bool last) mutable {
-                body->append(data);
-                if (!last) return;
-
+    res->onData([res, body, conn, contentType](std::string_view data, bool last) mutable {
+        body->append(data);
+        if (!last) return;
                 try {
-                    json parsed = json::parse(*body);
-                    string email = parsed["email"];
-                    string base64_data = parsed["photo_base64"];
+                    MultipartForm parsed = parse_multipart_form(*body, contentType);
 
-                    auto comma_pos = base64_data.find(',');
-                    if (comma_pos != string::npos) {
-                        base64_data = base64_data.substr(comma_pos + 1);
+                    std::string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
+                    const auto& photo_data = parsed.fields["photo"].data;
+
+                    if (email.empty() || photo_data.empty()) {
+                        throw std::runtime_error("Missing email or photo");
+                    }
+            
+                    while (!email.empty() && (email.back() == '\n' || email.back() == '\r' || email.back() == ' ')) {
+                        email.pop_back(); 
                     }
 
-                    vector<uint8_t> binary = base64::decode(base64_data); 
+                    std::optional<string> dbError = update_photo(email, photo_data);
 
-                
-                    const char* updateSQL = R"(
-                        UPDATE users SET photo = $1 WHERE email = $2
-                    )";
-                    const char* paramValues[2] = {
-                        reinterpret_cast<const char*>(binary.data()),
-                        email.c_str()
-                    };
-                    int paramLengths[2] = {
-                        static_cast<int>(binary.size()),
-                        static_cast<int>(email.length())
-                    };
-                    const char* params[1] = { email.c_str() };
-                    int paramFormats[2] = {1, 0};
-
-
-                    PGresult* result = PQexecParams(
-                        conn,
-                        updateSQL,
-                        2,
-                        nullptr,
-                        paramValues,
-                        paramLengths,
-                        paramFormats,
-                        0
-                    );
-
-                    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-                        string err = PQerrorMessage(conn);
-                        PQclear(result);
-                        respond_db_error(res, err);
-                        return;
-                    }
-                    int rowsAffected = std::stoi(PQcmdTuples(result));
-                    PQclear(result);
-
-                    if (rowsAffected == 0) {
-                        respond_row_not_found(res, "User not found");
+                    if (dbError.has_value()) {
+                        respond_db_error(res, dbError.value());
                         return;
                     }
 
-                    respond_ok(res, R"({"status":"success","message":"Photo uploaded into database"})");
-
+                    respond_ok(res, "Photo updated");
 
                 } catch (const std::exception& e) {
-                    if (!res->hasResponded()) {
-                        respond_json_error(res, string(e.what()));
-                    }
+                    res->writeStatus("400 Bad Request")
+                        ->writeHeader("Content-Type", "text/plain")
+                        ->end("Parse error: " + std::string(e.what()));
                 }
             });
-
             res->onAborted([]() {
                 cout << "Login aborted by client" << endl;
             });

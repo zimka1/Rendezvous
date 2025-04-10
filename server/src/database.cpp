@@ -34,8 +34,40 @@ bool load_env(){
     return 0;
 }
 
+std::optional<string> update_photo(string& email, std::vector<uint8_t> photo_data) {
+    const char* paramValues[2] = {
+        reinterpret_cast<const char*>(photo_data.data()),
+        email.c_str()
+    };
+    int paramLengths[2] = {
+        static_cast<int>(photo_data.size()),
+        static_cast<int>(email.size())
+    };
+    int paramFormats[2] = {1, 0};
 
-std::optional<std::string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference) {
+
+    PGresult* result = PQexecParams(
+        conn,
+        "UPDATE users SET photo = $1 WHERE email = $2",
+        2,
+        nullptr,
+        paramValues,
+        paramLengths,
+        paramFormats,
+        0
+    );
+    int rowsAffected = std::stoi(PQcmdTuples(result));
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(result);
+        return err;
+    }
+    PQclear(result);
+    return std::nullopt;
+
+}
+
+std::optional<string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference) {
     const char* insertSQL = R"(
         INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
