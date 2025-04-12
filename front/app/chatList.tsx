@@ -16,6 +16,8 @@ import {
 import styles from "./chatListStyles";
 import { useWebSocket } from "./context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useUser } from "./context/UserContext";
+
 
 // Define the shape of each user/chat item
 interface ChatItem {
@@ -28,6 +30,7 @@ interface ChatItem {
 export default function ChatListScreen() {
     const router = useRouter();
     const [users, setUsers] = useState<ChatItem[]>([]);
+    const { token } = useUser();
     const [loading, setLoading] = useState(true);
     const { socket, sendJson } = useWebSocket();
 
@@ -37,12 +40,12 @@ export default function ChatListScreen() {
 
         // Request user list if the socket is already open
         if (socket.readyState === WebSocket.OPEN) {
-            sendJson({ command: "user_list_db" });
+            sendJson({ command: "user_list_db", token: token});
         } else {
             // If not open yet, wait for connection before sending
             socket.onopen = () => {
                 console.log("WebSocket connected (ChatListScreen)");
-                sendJson({ command: "user_list_db" });
+                sendJson({ command: "user_list_db", token: token});
             };
         }
 
@@ -67,8 +70,8 @@ export default function ChatListScreen() {
 
                     // Request last message and unread count for each user
                     data.users.forEach((user: ChatItem) => {
-                        sendJson({ command: "get_last_message", user_id: user.id });
-                        sendJson({ command: "get_unread_messages_count", user_id: user.id });
+                        sendJson({ command: "get_last_message", user_id: user.id, token: token });
+                        sendJson({ command: "get_unread_messages_count", user_id: user.id, token: token });
                     });
                 }
 
@@ -80,9 +83,10 @@ export default function ChatListScreen() {
                         user_from: data.user_from,
                         message: data.message,
                         hasBeenRead: 0,
+                        token: token
                     });
-                    sendJson({ command: "get_last_message", user_id: data.user_from });
-                    sendJson({ command: "get_unread_messages_count", user_id: data.user_from });
+                    sendJson({ command: "get_last_message", user_id: data.user_from, token: token });
+                    sendJson({ command: "get_unread_messages_count", user_id: data.user_from, token: token });
                 }
 
                 // Update last message preview

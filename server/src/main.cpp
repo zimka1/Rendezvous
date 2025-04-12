@@ -8,8 +8,9 @@
 #include <cppcodec/base64_rfc4648.hpp>
 #include <fstream>
 #include <cstdlib>
+#include <jwt-cpp/jwt.h>
 
-using base64 = cppcodec::base64_rfc4648;
+
 using json = nlohmann::json;
 using std::string;
 using std::cout;
@@ -114,6 +115,32 @@ const unordered_map<string, int> COMMAND_MAP = {
 };
 
 
+void verify_token(const string& token) {
+    if (load_env()) {return;};
+
+    const char* jwt_secret = std::getenv("JWT_SECRET");
+    if (!jwt_secret) {
+        std::cerr << "JWT_SECRET not set in environment!" << std::endl;
+        return;
+    }
+
+    try {
+        auto decoded = jwt::decode(token);
+
+        auto verifier = jwt::verify()
+                .allow_algorithm(jwt::algorithm::hs256{jwt_secret})
+                .with_issuer("rendezvous-server");
+
+        verifier.verify(decoded);
+
+        std::string user_id = decoded.get_payload_claim("user_id").as_string();
+
+    } catch (const std::exception& e) {
+        std::cerr << "Token invalid: " << e.what() << std::endl;
+    }
+}
+
+
 
 // === Main ===
 int main() {
@@ -185,7 +212,12 @@ int main() {
                     string email      = parsed["email"];
                     string nickname   = parsed["nickname"];
 
-        
+                    if (!parsed.contains("token")) {
+                        cerr << "Missing token" << endl;
+                        return;
+                    }
+                    string token = parsed["token"];
+                    verify_token(token);
 
                     const char* deleteSQL = R"(
                         DELETE FROM users WHERE name = $1 AND email = $2 AND nickname = $3
@@ -243,8 +275,23 @@ int main() {
 
                     cout << user_id << endl;
 
+                    if (load_env()) {return;};
+                    const char* jwt_secret = std::getenv("JWT_SECRET");
+                    if (!jwt_secret) {
+                        std::cerr << "JWT_SECRET not set in environment!" << std::endl;
+                        return;
+                    }
+
+                    std::string token = jwt::create()
+                            .set_issuer("rendezvous-server")
+                            .set_type("JWS")
+                            .set_payload_claim("user_id", jwt::claim(std::to_string(user_id)))
+                            .set_expires_at(std::chrono::system_clock::now() + std::chrono::hours(24))
+                            .sign(jwt::algorithm::hs256{jwt_secret});
+
                     json response = {
-                            {"user_id", user_id}
+                            {"user_id", user_id},
+                            {"token", token}
                     };
                     respond_ok(res, response.dump());
 
@@ -264,25 +311,33 @@ int main() {
 
                 // === HTTP /login ===
         
-.put("/post_photo", [conn](auto* res, auto* req) {
-    std::shared_ptr<std::string> body = std::make_shared<std::string>();
-    std::string contentType = std::string(req->getHeader("content-type"));
+        .put("/post_photo", [conn](auto* res, auto* req) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+            std::string contentType = std::string(req->getHeader("content-type"));
 
-    res->onData([res, body, conn, contentType](std::string_view data, bool last) mutable {
-        body->append(data);
-        if (!last) return;
+            res->onData([res, body, conn, contentType](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
                 try {
                     MultipartForm parsed = parse_multipart_form(*body, contentType);
 
                     std::string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
                     const auto& photo_data = parsed.fields["photo"].data;
 
+
+                    if (!parsed.fields.contains("token")) {
+                        cerr << "Missing token" << endl;
+                        return;
+                    }
+                    std::string token = parsed.fields["token"].data.empty() ? "" : std::string(parsed.fields["token"].data.begin(), parsed.fields["token"].data.end());
+                    verify_token(token);
+
                     if (email.empty() || photo_data.empty()) {
                         throw std::runtime_error("Missing email or photo");
                     }
-            
+
                     while (!email.empty() && (email.back() == '\n' || email.back() == '\r' || email.back() == ' ')) {
-                        email.pop_back(); 
+                        email.pop_back();
                     }
 
                     std::optional<string> dbError = update_photo(email, photo_data);
@@ -317,6 +372,13 @@ int main() {
                 try {
                     json parsed = json::parse(*body);
                     string email = parsed["email"];
+                    if (!parsed.contains("token")) {
+                        cerr << "Missing token" << endl;
+                        return;
+                    }
+                    string token = parsed["token"];
+
+                    verify_token(token);
 
                     const char* selectSQL = R"(
                         SELECT photo FROM users WHERE email = $1
@@ -384,6 +446,14 @@ int main() {
                     try {
                         json parsed = json::parse(message);
                         string command = parsed["command"];
+
+                        if (!parsed.contains("token")) {
+                            ws->send("Missing token", uWS::OpCode::TEXT);
+                            ws->close();
+                            return;
+                        }
+                        string token = parsed["token"];
+                        verify_token(token);
 
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;

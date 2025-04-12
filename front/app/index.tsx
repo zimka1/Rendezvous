@@ -19,7 +19,7 @@ import { SERVER_IP } from "./config";
 
 export default function LoginScreen() {
     const router = useRouter();
-    const { setUserId } = useUser();
+    const { setUserId, setToken } = useUser();
     const { sendJson } = useWebSocket(); // Access WebSocket context
 
     const [email, setEmail] = useState("");
@@ -45,11 +45,15 @@ export default function LoginScreen() {
 
                 // Save user ID to context
                 setUserId(json.user_id);
+                setToken(json.token);
+
+                console.log(json.token);
 
                 // Send login event via WebSocket
                 sendJson({
                     command: "login",
                     user_id: json.user_id,
+                    token: json.token,
                 });
 
                 // Redirect to chat list screen

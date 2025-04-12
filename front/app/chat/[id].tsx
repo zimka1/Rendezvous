@@ -23,6 +23,8 @@ export default function ChatScreen() {
     const { userId } = useUser();
     const { socket, sendJson } = useWebSocket();
     const router = useRouter();
+    const { token } = useUser();
+
 
     // Extract parameters passed from chat list
     const { id, name, avatar, unread_count } = useLocalSearchParams<{
@@ -98,6 +100,7 @@ export default function ChatScreen() {
                             user_from: data.user_from,
                             message: data.message,
                             hasBeenRead: 1,
+                            token: token
                         });
 
                         // Refresh message list
@@ -105,6 +108,7 @@ export default function ChatScreen() {
                             command: "get_messages",
                             user_id: targetUserId,
                             markMessagesAsRead: 0,
+                            token: token
                         });
                     } else {
                         sendJson({
@@ -113,6 +117,7 @@ export default function ChatScreen() {
                             user_from: data.user_from,
                             message: data.message,
                             hasBeenRead: 0,
+                            token: token
                         });
                     }
                 }
@@ -124,6 +129,7 @@ export default function ChatScreen() {
                             command: "get_messages",
                             user_id: targetUserId,
                             markMessagesAsRead: 0,
+                            token: token
                         });
                     }
                 }
@@ -140,6 +146,7 @@ export default function ChatScreen() {
                 command: "get_messages",
                 user_id: targetUserId,
                 markMessagesAsRead: unreadMessagesCount !== 0 ? 1 : 0,
+                token: token
             });
         }
 
@@ -157,6 +164,7 @@ export default function ChatScreen() {
             user_from: userId,
             user_to: targetUserId,
             message: input,
+            token: token
         };
 
         sendJson(message);
