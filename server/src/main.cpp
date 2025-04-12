@@ -21,14 +21,14 @@ using std::getenv;
 using std::cerr;
 
 struct ParsedFormPart {
-    std::string name;
-    std::string filename;
-    std::string content_type;
-    std::vector<uint8_t> data;
+    string name;
+    string filename;
+    string content_type;
+    vector<uint8_t> data;
 };
 
 struct MultipartForm {  /* Structure for holding parsed data */
-    std::unordered_map<std::string, ParsedFormPart> fields;
+    unordered_map<std::string, ParsedFormPart> fields;
 };
 
 static std::string trim(const std::string& str) {
@@ -120,7 +120,7 @@ void verify_token(const string& token) {
 
     const char* jwt_secret = std::getenv("JWT_SECRET");
     if (!jwt_secret) {
-        std::cerr << "JWT_SECRET not set in environment!" << std::endl;
+        cerr << "JWT_SECRET not set in environment!" << std::endl;
         return;
     }
 
@@ -133,10 +133,10 @@ void verify_token(const string& token) {
 
         verifier.verify(decoded);
 
-        std::string user_id = decoded.get_payload_claim("user_id").as_string();
+        string user_id = decoded.get_payload_claim("user_id").as_string();
 
     } catch (const std::exception& e) {
-        std::cerr << "Token invalid: " << e.what() << std::endl;
+        cerr << "Token invalid: " << e.what() << std::endl;
     }
 }
 
@@ -313,7 +313,7 @@ int main() {
         
         .put("/post_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
-            std::string contentType = std::string(req->getHeader("content-type"));
+            string contentType = std::string(req->getHeader("content-type"));
 
             res->onData([res, body, conn, contentType](std::string_view data, bool last) mutable {
                 body->append(data);
@@ -321,7 +321,7 @@ int main() {
                 try {
                     MultipartForm parsed = parse_multipart_form(*body, contentType);
 
-                    std::string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
+                    string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
                     const auto& photo_data = parsed.fields["photo"].data;
 
 
@@ -329,7 +329,7 @@ int main() {
                         cerr << "Missing token" << endl;
                         return;
                     }
-                    std::string token = parsed.fields["token"].data.empty() ? "" : std::string(parsed.fields["token"].data.begin(), parsed.fields["token"].data.end());
+                    string token = parsed.fields["token"].data.empty() ? "" : std::string(parsed.fields["token"].data.begin(), parsed.fields["token"].data.end());
                     verify_token(token);
 
                     if (email.empty() || photo_data.empty()) {
