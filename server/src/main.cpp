@@ -327,7 +327,7 @@ int main() {
                     }
 
                     string token = parsed["token"];
-                    verify_token(token);  // предположим, она выбрасывает исключение при ошибке
+                    verify_token(token);
 
                     const char* query = R"(
                         SELECT name, email, nickname, sex, birthday, gender, preference, bio
@@ -421,7 +421,6 @@ int main() {
         })
 
 
-        // === HTTP /login ===
         .get("/get_photo", [conn](auto* res, auto* /*req*/) {
             std::shared_ptr<string> body = std::make_shared<string>();
 

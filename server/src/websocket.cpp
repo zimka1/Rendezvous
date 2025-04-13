@@ -31,33 +31,34 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
     }
 }
 
-
-// Process login and send previous messages
+// Process login and subscribe user to channels
 void process_login(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
-    // Просто получаем user_id из сообщения
+    // Extract user_id from the received JSON data
     int user_id = parsed_data["user_id"];
 
-    // Сохраняем в user data
+    // Store user_id and chat channel in the user data
     auto* udata = ws->getUserData();
     udata->id = user_id;
-    udata->hisChat = "user" + std::to_string(user_id);
+    udata->hisChat = "user" + std::to_string(user_id); // personal channel name
 
-    // Подписываем на публичный и личный канал
+    // Subscribe the socket to the public and personal channels
     ws->subscribe("public");
     ws->subscribe(udata->hisChat);
 
-    // Добавляем в список подключённых
+    // Add user to the connected users map
     connectedUsers[user_id] = true;
 
-    // Ответ клиенту
+    // Send confirmation back to the client
     json response = {
             {"command", "logged_in"},
             {"user_id", user_id}
     };
     ws->send(response.dump(), uWS::OpCode::TEXT);
 
-    // Лог
-    std::cout << "✅ User logged in with ID: " << user_id << std::endl;
+    // Log to server console
+    std::cout << "User logged in with ID: " << user_id << std::endl;
+
+    // Notify all in public channel
     ws->publish("public", "User " + std::to_string(user_id) + " logged in");
 }
 
