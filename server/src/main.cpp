@@ -309,9 +309,68 @@ int main() {
             });
         })
 
+        .post("/get_user", [conn](auto* res, auto* /*req*/) {
+            std::shared_ptr<string> body = std::make_shared<string>();
 
-                // === HTTP /login ===
-        
+            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    json parsed = json::parse(*body);
+                    int user_id = parsed["user_id"];
+
+                    if (!parsed.contains("token")) {
+                        if (!res->hasResponded())
+                            respond_json_error(res, "Missing token");
+                        return;
+                    }
+
+                    string token = parsed["token"];
+                    verify_token(token);  // предположим, она выбрасывает исключение при ошибке
+
+                    const char* query = R"(
+                        SELECT name, email, nickname, sex, birthday, gender, preference, bio
+                        FROM users WHERE id = $1
+                    )";
+
+                    const char* params[1] = { std::to_string(user_id).c_str() };
+                    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+
+                    if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
+                        PQclear(result);
+                        if (!res->hasResponded())
+                            respond_row_not_found(res, "User not found");
+                        return;
+                    }
+
+                    json response = {
+                            {"name", PQgetvalue(result, 0, 0)},
+                            {"email", PQgetvalue(result, 0, 1)},
+                            {"nickname", PQgetvalue(result, 0, 2)},
+                            {"sex", PQgetvalue(result, 0, 3)},
+                            {"birthday", PQgetvalue(result, 0, 4)},
+                            {"gender", PQgetvalue(result, 0, 5)},
+                            {"preference", PQgetvalue(result, 0, 6)},
+                            {"bio", PQgetvalue(result, 0, 7)}
+                    };
+
+                    PQclear(result);
+                    respond_ok(res, response.dump());
+
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, e.what());
+                    }
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Request aborted by client" << std::endl;
+            });
+        })
+
+
         .put("/post_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             string contentType = std::string(req->getHeader("content-type"));

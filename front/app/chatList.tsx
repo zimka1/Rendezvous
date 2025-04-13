@@ -40,12 +40,12 @@ export default function ChatListScreen() {
 
         // Request user list if the socket is already open
         if (socket.readyState === WebSocket.OPEN) {
-            sendJson({ command: "user_list_db", token: token});
+            sendJson({ command: "user_list_db", token: token });
         } else {
             // If not open yet, wait for connection before sending
             socket.onopen = () => {
                 console.log("WebSocket connected (ChatListScreen)");
-                sendJson({ command: "user_list_db", token: token});
+                sendJson({ command: "user_list_db", token: token });
             };
         }
 
@@ -176,7 +176,7 @@ export default function ChatListScreen() {
             <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
                 <View style={styles.container}>
-                    
+
                     {/* Header */}
                     <View style={styles.header}>
                         <View style={styles.header_container}>
@@ -211,7 +211,8 @@ export default function ChatListScreen() {
                                 <HeartIcon size={40} color="#B3B3B3" />
                             </Text>
                         </TouchableOpacity>
-                        <TouchableOpacity>
+                        <TouchableOpacity onPress={() =>
+                            router.replace('/profile')}>
                             <Text style={styles.footerIcon}>
                                 <ProfileIcon size={40} color="#B3B3B3" />
                             </Text>

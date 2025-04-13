@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import styles from "./RegistrationStyles";
-import { SERVER_IP } from "./config";
 import {
   Keyboard,
   TouchableWithoutFeedback,
