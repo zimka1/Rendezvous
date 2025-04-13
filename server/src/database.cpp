@@ -67,20 +67,20 @@ std::optional<string> update_photo(string& email, std::vector<uint8_t> photo_dat
 
 }
 
-std::optional<string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference) {
+std::optional<string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference, string& bio) {
     const char* insertSQL = R"(
-        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
     )";
 
     const char* genderParam = gender.empty() ? nullptr : gender.c_str();
 
-    const char* params[9] = {
+    const char* params[10] = {
         name.c_str(), email.c_str(), nickname.c_str(), sex.c_str(), birthday.c_str(),
-        password_salt.c_str(), password_hash.c_str(), genderParam, preference.c_str()
+        password_salt.c_str(), password_hash.c_str(), genderParam, preference.c_str(), bio.c_str()
     };
 
-    PGresult* result = PQexecParams(conn, insertSQL, 9, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(conn, insertSQL, 10, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(conn);
@@ -171,7 +171,8 @@ bool initDatabase() {
                 password_hash TEXT,
                 gender TEXT NULL,
                 preference TEXT,
-                photo BYTEA
+                photo BYTEA,
+                bio TEXT NULL
             );
     )";
 

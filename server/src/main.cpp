@@ -162,7 +162,7 @@ int main() {
             res->onData([res, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
-                string name, email, password, nickname, sex, birthday, gender, preference;
+                string name, email, password, nickname, sex, birthday, gender, preference, bio;
                 try {
                     json parsed = json::parse(*body);
                     name       = parsed["name"];
@@ -173,6 +173,7 @@ int main() {
                     birthday   = parsed["birthday"];
                     gender     = parsed.value("gender", "");
                     preference = parsed["preference"];
+                    bio        = parsed["bio"];
                 } 
                 catch (const std::exception& e) {
                     if (!res->hasResponded()) {
@@ -182,7 +183,7 @@ int main() {
                 }
 
                 auto [salt, hash] = hash_password(password);
-                std::optional<string> dbError = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference);
+                std::optional<string> dbError = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference, bio);
                 
                 if (dbError.has_value()) {
                     respond_db_error(res, dbError.value());

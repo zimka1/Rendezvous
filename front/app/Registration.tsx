@@ -33,39 +33,7 @@ export default function RegistrationScreen() {
   const [year, setYear] = useState("");
   const [sex, setSex] = useState("other"); // male | female | other
   const [preference, setPreference] = useState("all"); // men | women | all
-
-  // Sends the registration data to the backend
-  const sendRegistration = async () => {
-    try {
-      const response = await fetch(SERVER_IP + "/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          email,
-          nickname,
-          sex,
-          birthday: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
-          password,
-          gender: gender || "",
-          preference,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Server error:", errorText);
-      } else {
-        const text = await response.text();
-        console.log("Registered:", text);
-      }
-    } catch (error) {
-      console.error("Network error:", error);
-    }
-  };
-
+  
   // Controls animated height for gender input based on selected sex
   const genderHeight = useRef(new Animated.Value(sex === "other" ? 70 : 0)).current;
 
@@ -188,13 +156,28 @@ export default function RegistrationScreen() {
               locations={[0.48, 0.84]}
               style={styles.gradient}
             >
-              <TouchableOpacity style={styles.button} onPress={sendRegistration}>
+              <TouchableOpacity style={styles.button} onPress={() => {
+                router.push({
+                  pathname: "/bio",
+                  params: {
+                    name,
+                    email,
+                    nickname,
+                    password,
+                    sex,
+                    birthday: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
+                    gender: gender || "",
+                    preference,
+                  },
+                });
+              }}
+              >
                 <Text style={styles.text}>Next</Text>
               </TouchableOpacity>
             </LinearGradient>
 
             {/* Navigation to login screen */}
-            <TouchableOpacity onPress={() => router.push("/")}>
+            <TouchableOpacity onPress={() => router.push("/login")}>
               <Text style={styles.footer}>Already have account</Text>
             </TouchableOpacity>
 
