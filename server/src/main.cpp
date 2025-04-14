@@ -223,7 +223,12 @@ int main() {
 
                     std::string token = authHeader.substr(7);
 
-                    verify_token(token);
+                    try {
+                        verify_token(token);
+                    } catch (const std::exception& e) {
+                        respond_json_error(res, string("Invalid token: ") + e.what());
+                        return;
+                    }
 
                     const char* deleteSQL = R"(
                         DELETE FROM users WHERE name = $1 AND email = $2 AND nickname = $3
@@ -279,8 +284,6 @@ int main() {
                         return;
                     }
 
-                    cout << user_id << endl;
-
                     if (load_env()) {return;};
                     const char* jwt_secret = std::getenv("JWT_SECRET");
                     if (!jwt_secret) {
@@ -332,8 +335,14 @@ int main() {
                 }
 
                 std::string token = authHeader.substr(7);
-                verify_token(token);
 
+                try {
+                    verify_token(token);
+                } catch (const std::exception& e) {
+                    respond_json_error(res, string("Invalid token: ") + e.what());
+                    return;
+                }
+                
                 std::optional<json> userData = get_user_by_id(user_id);
 
                 if (!userData.has_value()) {
@@ -373,7 +382,12 @@ int main() {
 
                     std::string token = authHeader.substr(7);
 
-                    verify_token(token);
+                    try {
+                        verify_token(token);
+                    } catch (const std::exception& e) {
+                        respond_json_error(res, string("Invalid token: ") + e.what());
+                        return;
+                    }
 
                     if (email.empty() || photo_data.empty()) {
                         throw std::runtime_error("Missing email or photo");
@@ -423,8 +437,13 @@ int main() {
 
                     std::string token = authHeader.substr(7);
 
-                    verify_token(token);
-                    
+                    try {
+                        verify_token(token);
+                    } catch (const std::exception& e) {
+                        respond_json_error(res, string("Invalid token: ") + e.what());
+                        return;
+                    }
+
                     auto photoOpt = get_photo(email);
                     if (!photoOpt.has_value()) {
                         respond_row_not_found(res, "User not found or no photo");
