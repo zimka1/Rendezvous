@@ -199,10 +199,10 @@ int main() {
 
 
         // === HTTP /unregister ===
-        .del("/unregister", [conn](auto* res, auto* /*req*/) {
+        .del("/unregister", [conn](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
 
-            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+            res->onData([res, req, conn, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
@@ -213,11 +213,16 @@ int main() {
                     string email      = parsed["email"];
                     string nickname   = parsed["nickname"];
 
-                    if (!parsed.contains("token")) {
-                        cerr << "Missing token" << endl;
+                    std::string authHeader = std::string(req->getHeader("authorization"));
+
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
+                        if (!res->hasResponded())
+                            respond_json_error(res, "Invalid or missing Authorization header");
                         return;
                     }
-                    string token = parsed["token"];
+
+                    std::string token = authHeader.substr(7);
+
                     verify_token(token);
 
                     const char* deleteSQL = R"(
@@ -309,10 +314,10 @@ int main() {
             });
         })
 
-        .post("/get_user", [conn](auto* res, auto* /*req*/) {
+        .post("/get_user", [conn](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
 
-            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+            res->onData([res, req, conn, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
@@ -320,13 +325,16 @@ int main() {
                     json parsed = json::parse(*body);
                     int user_id = parsed["user_id"];
 
-                    if (!parsed.contains("token")) {
+                    std::string authHeader = std::string(req->getHeader("authorization"));
+
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
                         if (!res->hasResponded())
-                            respond_json_error(res, "Missing token");
+                            respond_json_error(res, "Invalid or missing Authorization header");
                         return;
                     }
 
-                    string token = parsed["token"];
+                    std::string token = authHeader.substr(7);
+
                     verify_token(token);
 
                     const char* query = R"(
@@ -356,7 +364,7 @@ int main() {
                     };
 
                     PQclear(result);
-                    respond_ok(res, response.dump());
+                    respond_ok(res, "text/plain", response.dump());
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
@@ -375,7 +383,7 @@ int main() {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             string contentType = std::string(req->getHeader("content-type"));
 
-            res->onData([res, body, conn, contentType](std::string_view data, bool last) mutable {
+            res->onData([res, req, body, conn, contentType](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
                 try {
@@ -384,12 +392,16 @@ int main() {
                     string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
                     const auto& photo_data = parsed.fields["photo"].data;
 
+                    std::string authHeader = std::string(req->getHeader("authorization"));
 
-                    if (!parsed.fields.contains("token")) {
-                        cerr << "Missing token" << endl;
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
+                        if (!res->hasResponded())
+                            respond_json_error(res, "Invalid or missing Authorization header");
                         return;
                     }
-                    string token = parsed.fields["token"].data.empty() ? "" : std::string(parsed.fields["token"].data.begin(), parsed.fields["token"].data.end());
+
+                    std::string token = authHeader.substr(7);
+
                     verify_token(token);
 
                     if (email.empty() || photo_data.empty()) {
@@ -419,21 +431,26 @@ int main() {
         })
 
 
-        .get("/get_photo", [conn](auto* res, auto* /*req*/) {
+        .get("/get_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
 
-            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+            res->onData([res, req, conn, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     json parsed = json::parse(*body);
                     string email = parsed["email"];
-                    if (!parsed.contains("token")) {
-                        cerr << "Missing token" << endl;
+
+                    std::string authHeader = std::string(req->getHeader("authorization"));
+
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
+                        if (!res->hasResponded())
+                            respond_json_error(res, "Invalid or missing Authorization header");
                         return;
                     }
-                    string token = parsed["token"];
+
+                    std::string token = authHeader.substr(7);
 
                     verify_token(token);
                     

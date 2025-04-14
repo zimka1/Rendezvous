@@ -16,8 +16,7 @@ import { SERVER_IP } from './config';
 import { useUser } from './context/UserContext'; // предполагается, что ты хранишь user_id
 
 export default function ProfileScreen() {
-  const { userId } = useUser();
-  const { token } = useUser();
+  const { userId, token } = useUser();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -29,15 +28,18 @@ export default function ProfileScreen() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            "Authorization": "Bearer " + token,
           },
-          body: JSON.stringify({ user_id: userId, token: token }),
+          body: JSON.stringify({ user_id: userId }),
         });
 
         if (!response.ok) {
           throw new Error('Failed to fetch user data');
         }
 
-        const data = await response.json();
+        const text = await response.text();
+        console.log("Server raw response:", text);
+        const data = JSON.parse(text); // вручную
         setUser(data);
       } catch (error: any) {
         Alert.alert('Error', error.message);
