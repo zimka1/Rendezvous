@@ -189,7 +189,7 @@ int main() {
                     respond_db_error(res, dbError.value());
                     return;
                 }
-                respond_ok(res, "Registered");
+                respond_ok(res, "text/plain", "Registered");
             });
 
             res->onAborted([]() {
@@ -238,7 +238,7 @@ int main() {
                     }
 
                     PQclear(result);
-                    respond_ok(res, "User deleted");
+                    respond_ok(res, "text/plain", "User deleted");
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
@@ -294,7 +294,7 @@ int main() {
                             {"user_id", user_id},
                             {"token", token}
                     };
-                    respond_ok(res, response.dump());
+                    respond_ok(res, "text/plain", response.dump());
 
 
                 } catch (const std::exception& e) {
@@ -407,16 +407,14 @@ int main() {
                         return;
                     }
 
-                    respond_ok(res, "Photo updated");
+                    respond_ok(res, "text/plain", "Photo updated");
 
                 } catch (const std::exception& e) {
-                    res->writeStatus("400 Bad Request")
-                        ->writeHeader("Content-Type", "text/plain")
-                        ->end("Parse error: " + std::string(e.what()));
+                    respond_parse_error(res, std::string(e.what()));
                 }
             });
             res->onAborted([]() {
-                cout << "Login aborted by client" << endl;
+                cout << "Post photo aborted by client" << endl;
             });
         })
 
@@ -438,47 +436,14 @@ int main() {
                     string token = parsed["token"];
 
                     verify_token(token);
-
-                    const char* selectSQL = R"(
-                        SELECT photo FROM users WHERE email = $1
-                    )";
-                    const char* params[1] = { email.c_str() };
-                    int paramLengths[1] = { static_cast<int>(email.length()) };
-                    int paramFormats[1] = { 0 }; // 0 = text, 1 = binary
-
-                    PGresult* result = PQexecParams(
-                        conn,
-                        selectSQL,
-                        1,
-                        nullptr,
-                        params,
-                        paramLengths,
-                        paramFormats,
-                        1 // Expect binary result
-                    );
-
-                    if (PQresultStatus(result) != PGRES_TUPLES_OK) {
-                        string err = PQerrorMessage(conn);
-                        PQclear(result);
-                        respond_db_error(res, err);
+                    
+                    auto photoOpt = get_photo(email);
+                    if (!photoOpt.has_value()) {
+                        respond_row_not_found(res, "User not found or no photo");
                         return;
                     }
-                    int rows = PQntuples(result);
-
-                    if (rows == 0) {
-                        respond_row_not_found(res, "User not found");
-                        return;
-                    }
-
-                            // Extract binary photo data
-                    int length = PQgetlength(result, 0, 0);
-                    const unsigned char* binaryPhoto = reinterpret_cast<const unsigned char*>(PQgetvalue(result, 0, 0));
-
-                    PQclear(result);
-
-                    res->writeStatus("200 OK")
-                    ->writeHeader("Content-Type", "image/jpeg")
-                    ->end(std::string(reinterpret_cast<const char*>(binaryPhoto), length));
+                    auto& photo = photoOpt.value();
+                    respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
@@ -487,9 +452,8 @@ int main() {
                 }
 
             });
-
             res->onAborted([]() {
-                cout << "Login aborted by client" << endl;
+                cout << "Get photo aborted by client" << endl;
             });
         })
 

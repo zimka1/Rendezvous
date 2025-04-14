@@ -34,6 +34,45 @@ bool load_env(){
     return 0;
 }
 
+std::optional<vector<uint8_t>> get_photo(string& email) {
+    const char* selectSQL = R"(
+        SELECT photo FROM users WHERE email = $1
+    )";
+    const char* params[1] = { email.c_str() };
+    int paramLengths[1] = { static_cast<int>(email.length()) };
+    int paramFormats[1] = { 0 }; // 0 = text, 1 = binary
+
+    PGresult* result = PQexecParams(
+        conn,
+        selectSQL,
+        1,
+        nullptr,
+        params,
+        paramLengths,
+        paramFormats,
+        1 // Expect binary result
+    );
+
+    if (PQresultStatus(result) != PGRES_TUPLES_OK) {
+        string err = PQerrorMessage(conn);
+        PQclear(result);
+        return std::nullopt;
+    }
+    int rows = PQntuples(result);
+
+    if (rows == 0) {
+        return std::nullopt;
+    }
+
+            // Extract binary photo data
+    int length = PQgetlength(result, 0, 0);
+    const char* binaryPhoto = PQgetvalue(result, 0, 0);
+    std::vector<uint8_t> photo(binaryPhoto, binaryPhoto+length);
+    PQclear(result);
+    return photo;
+}
+
+
 std::optional<string> update_photo(string& email, std::vector<uint8_t> photo_data) {
     const char* paramValues[2] = {
         reinterpret_cast<const char*>(photo_data.data()),
@@ -228,7 +267,43 @@ bool initDatabase() {
 
     // Clean up the result object
     PQclear(res);
-    return 0;
+
+
+    //  // Clean up the result object
+    //  PQclear(res);
+
+    //  // SQL query to create the 'messages' table if it doesn't already exist
+    //  const char* createMatchesTable = R"(
+    //      CREATE TABLE IF NOT EXISTS messages (
+    //          id SERIAL PRIMARY KEY,              -- Unique ID for each message (auto-incremented)
+    //          user_from INT REFERENCES users(id),  -- ID of the user who sent the message
+    //          user_to INT REFERENCES users(id),    -- ID of the user who received the message
+    //          hasBeenRead BOOLEAN DEFAULT FALSE,  -- Flag to indicate if the message has been read
+    //          message TEXT NOT NULL               -- The content of the message (required)
+    //      );
+    //  )";
+ 
+    //  // Execute the SQL query to create the 'messages' table
+    //  res = PQexec(db, createMatchesTable);
+ 
+    //  // Check if the query execution was successful
+    //  if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+    //      // Print an error message if the query failed
+    //      std::cerr << "Error creating messages table: " << PQerrorMessage(db) << std::endl;
+ 
+    //      // Clean up the result object
+    //      PQclear(res);
+ 
+    //      // Close the database connection
+    //      PQfinish(db);
+ 
+    //      // Exit the program with an error code
+    //      return 1;
+    //  }
+ 
+    //  // Clean up the result object
+    //  PQclear(res);
+    // return 0;
 }
 
 

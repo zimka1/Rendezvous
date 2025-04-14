@@ -18,6 +18,7 @@ std::optional<std::string> register_user(string& name, string& email, string& ni
 std::optional<std::string> login(string& email, string& password, int &user_id);
 
 std::optional<string> update_photo(string& email, std::vector<uint8_t> photo_data);
+std::optional<std::vector<uint8_t>> get_photo(string& email);
 
 std::optional<std::string> save_message_in_db(int user_from, int user_to, int hasBeenRead, string& message);
 
