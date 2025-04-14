@@ -334,32 +334,14 @@ int main() {
                 std::string token = authHeader.substr(7);
                 verify_token(token);
 
-                const char* query = R"(
-                    SELECT name, email, nickname, sex, birthday, gender, preference, bio
-                    FROM users WHERE id = $1
-                )";
-                const char* params[1] = { std::to_string(user_id).c_str() };
-                PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+                std::optional<json> userData = get_user_by_id(user_id);
 
-                if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
-                    PQclear(result);
+                if (!userData.has_value()) {
                     respond_row_not_found(res, "User not found");
                     return;
                 }
 
-                json response = {
-                        {"name", PQgetvalue(result, 0, 0)},
-                        {"email", PQgetvalue(result, 0, 1)},
-                        {"nickname", PQgetvalue(result, 0, 2)},
-                        {"sex", PQgetvalue(result, 0, 3)},
-                        {"birthday", PQgetvalue(result, 0, 4)},
-                        {"gender", PQgetvalue(result, 0, 5)},
-                        {"preference", PQgetvalue(result, 0, 6)},
-                        {"bio", PQgetvalue(result, 0, 7)}
-                };
-
-                PQclear(result);
-                respond_ok(res, "text/plain", response.dump());
+                respond_ok(res, "text/plain", userData->dump());
 
             } catch (const std::exception& e) {
                 respond_json_error(res, std::string("Exception: ") + e.what());

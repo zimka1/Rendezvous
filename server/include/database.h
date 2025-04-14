@@ -6,13 +6,16 @@
 #include <cstring>
 #include <fstream>
 #include <optional>
+#include <nlohmann/json.hpp>
 
+using json = nlohmann::json;
 using std::string;
 // Initialize the database
 bool load_env();
 
 bool initDatabase();
 
+std::optional<json> get_user_by_id(int user_id);
 std::optional<std::string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference, string& bio);
 
 std::optional<std::string> login(string& email, string& password, int &user_id);

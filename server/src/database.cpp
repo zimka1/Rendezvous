@@ -171,6 +171,37 @@ std::optional<std::string> login(string& email, string& password, int &user_id) 
     return std::nullopt;
 }
 
+std::optional<json> get_user_by_id(int user_id) {
+    const char* query = R"(
+        SELECT name, email, nickname, sex, birthday, gender, preference, bio
+        FROM users WHERE id = $1
+    )";
+
+    const char* params[1] = { std::to_string(user_id).c_str() };
+    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
+        PQclear(result);
+        return std::nullopt;
+    }
+
+    json user = {
+            {"name", PQgetvalue(result, 0, 0)},
+            {"email", PQgetvalue(result, 0, 1)},
+            {"nickname", PQgetvalue(result, 0, 2)},
+            {"sex", PQgetvalue(result, 0, 3)},
+            {"birthday", PQgetvalue(result, 0, 4)},
+            {"gender", PQgetvalue(result, 0, 5)},
+            {"preference", PQgetvalue(result, 0, 6)},
+            {"bio", PQgetvalue(result, 0, 7)}
+    };
+
+    PQclear(result);
+    return user;
+}
+
+
+
 
 // Initialize the database and create tables if they don't exist
 bool initDatabase() {
