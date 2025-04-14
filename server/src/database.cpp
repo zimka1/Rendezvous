@@ -303,7 +303,7 @@ bool initDatabase() {
  
     //  // Clean up the result object
     //  PQclear(res);
-    // return 0;
+    return 0;
 }
 
 
