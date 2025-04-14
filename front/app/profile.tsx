@@ -24,14 +24,12 @@ export default function ProfileScreen() {
     const fetchUserData = async () => {
       try {
         console.log(userId)
-        const response = await fetch(`${SERVER_IP}/get_user`, {
-          method: 'POST',
+        const response = await fetch(`${SERVER_IP}/get_user?id=${userId}`, {
+          method: "GET",
           headers: {
-            'Content-Type': 'application/json',
-            "Authorization": "Bearer " + token,
+            Authorization: "Bearer " + token,
           },
-          body: JSON.stringify({ user_id: userId }),
-        });
+        });        
 
         if (!response.ok) {
           throw new Error('Failed to fetch user data');

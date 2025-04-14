@@ -314,69 +314,58 @@ int main() {
             });
         })
 
-        .post("/get_user", [conn](auto* res, auto* req) {
-            std::shared_ptr<string> body = std::make_shared<string>();
+        .get("/get_user", [conn](auto* res, auto* req) {
+            try {
+                std::string_view idParam = req->getQuery("id");
 
-            res->onData([res, req, conn, body](std::string_view data, bool last) mutable {
-                body->append(data);
-                if (!last) return;
-
-                try {
-                    json parsed = json::parse(*body);
-                    int user_id = parsed["user_id"];
-
-                    std::string authHeader = std::string(req->getHeader("authorization"));
-
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        if (!res->hasResponded())
-                            respond_json_error(res, "Invalid or missing Authorization header");
-                        return;
-                    }
-
-                    std::string token = authHeader.substr(7);
-
-                    verify_token(token);
-
-                    const char* query = R"(
-                        SELECT name, email, nickname, sex, birthday, gender, preference, bio
-                        FROM users WHERE id = $1
-                    )";
-
-                    const char* params[1] = { std::to_string(user_id).c_str() };
-                    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
-
-                    if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
-                        PQclear(result);
-                        if (!res->hasResponded())
-                            respond_row_not_found(res, "User not found");
-                        return;
-                    }
-
-                    json response = {
-                            {"name", PQgetvalue(result, 0, 0)},
-                            {"email", PQgetvalue(result, 0, 1)},
-                            {"nickname", PQgetvalue(result, 0, 2)},
-                            {"sex", PQgetvalue(result, 0, 3)},
-                            {"birthday", PQgetvalue(result, 0, 4)},
-                            {"gender", PQgetvalue(result, 0, 5)},
-                            {"preference", PQgetvalue(result, 0, 6)},
-                            {"bio", PQgetvalue(result, 0, 7)}
-                    };
-
-                    PQclear(result);
-                    respond_ok(res, "text/plain", response.dump());
-
-                } catch (const std::exception& e) {
-                    if (!res->hasResponded()) {
-                        respond_json_error(res, e.what());
-                    }
+                if (idParam.empty()) {
+                    respond_json_error(res, "Missing user ID in query");
+                    return;
                 }
-            });
 
-            res->onAborted([]() {
-                std::cout << "Request aborted by client" << std::endl;
-            });
+                int user_id = std::stoi(std::string(idParam));
+
+                std::string authHeader = std::string(req->getHeader("authorization"));
+                if (authHeader.rfind("Bearer ", 0) != 0) {
+                    respond_json_error(res, "Invalid or missing Authorization header");
+                    return;
+                }
+
+                std::string token = authHeader.substr(7);
+                verify_token(token);
+
+                const char* query = R"(
+                    SELECT name, email, nickname, sex, birthday, gender, preference, bio
+                    FROM users WHERE id = $1
+                )";
+                const char* params[1] = { std::to_string(user_id).c_str() };
+                PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+
+                if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
+                    PQclear(result);
+                    respond_row_not_found(res, "User not found");
+                    return;
+                }
+
+                json response = {
+                        {"name", PQgetvalue(result, 0, 0)},
+                        {"email", PQgetvalue(result, 0, 1)},
+                        {"nickname", PQgetvalue(result, 0, 2)},
+                        {"sex", PQgetvalue(result, 0, 3)},
+                        {"birthday", PQgetvalue(result, 0, 4)},
+                        {"gender", PQgetvalue(result, 0, 5)},
+                        {"preference", PQgetvalue(result, 0, 6)},
+                        {"bio", PQgetvalue(result, 0, 7)}
+                };
+
+                PQclear(result);
+                respond_ok(res, "text/plain", response.dump());
+
+            } catch (const std::exception& e) {
+                respond_json_error(res, std::string("Exception: ") + e.what());
+            }
         })
+
 
 
         .put("/post_photo", [conn](auto* res, auto* req) {
