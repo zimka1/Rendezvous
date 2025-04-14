@@ -55,7 +55,6 @@ MultipartForm parse_multipart_form(const string& body, const string& header) {
 
         if (body.compare(headers_start, 2, "\r\n") == 0) {
             headers_start += 2;
-            cout << "Headers off" << endl; 
         }
 
         size_t headers_end = body.find("\r\n\r\n", headers_start);
@@ -124,7 +123,7 @@ void verify_token(const string& token) {
         return;
     }
 
-    try {
+
         auto decoded = jwt::decode(token);
 
         auto verifier = jwt::verify()
@@ -135,9 +134,7 @@ void verify_token(const string& token) {
 
         string user_id = decoded.get_payload_claim("user_id").as_string();
 
-    } catch (const std::exception& e) {
-        cerr << "Token invalid: " << e.what() << std::endl;
-    }
+   
 }
 
 
@@ -361,12 +358,12 @@ int main() {
 
         .put("/post_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
-            string contentType = std::string(req->getHeader("content-type"));
 
-            res->onData([res, req, body, conn, contentType](std::string_view data, bool last) mutable {
+            res->onData([res, req, body, conn](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
                 try {
+                    string contentType = std::string(req->getHeader("content-type"));
                     MultipartForm parsed = parse_multipart_form(*body, contentType);
 
                     string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
@@ -376,7 +373,7 @@ int main() {
 
                     if (authHeader.rfind("Bearer ", 0) != 0) {
                         if (!res->hasResponded())
-                            respond_json_error(res, "Invalid or missing Authorization header");
+                            respond_parse_error(res, "Invalid or missing Authorization header");
                         return;
                     }
 
@@ -385,7 +382,7 @@ int main() {
                     try {
                         verify_token(token);
                     } catch (const std::exception& e) {
-                        respond_json_error(res, string("Invalid token: ") + e.what());
+                        respond_parse_error(res, string("Invalid token: ") + e.what());
                         return;
                     }
 
@@ -417,34 +414,33 @@ int main() {
 
 
         .get("/get_photo", [conn](auto* res, auto* req) {
-            std::shared_ptr<string> body = std::make_shared<string>();
+            try {
+                std::string_view idParam = req->getQuery("id");
+                if (idParam.empty()) {
+                    respond_json_error(res, "Missing user ID in query");
+                    return;
+                }
 
-            res->onData([res, req, conn, body](std::string_view data, bool last) mutable {
-                body->append(data);
-                if (!last) return;
+                int user_id = std::stoi(std::string(idParam));
+
+                std::string authHeader = std::string(req->getHeader("authorization"));
+
+                if (authHeader.rfind("Bearer ", 0) != 0) {
+                    if (!res->hasResponded())
+                        respond_json_error(res, "Invalid or missing Authorization header");
+                    return;
+                }
+
+                std::string token = authHeader.substr(7);
 
                 try {
-                    json parsed = json::parse(*body);
-                    string email = parsed["email"];
+                    verify_token(token);
+                } catch (const std::exception& e) {
+                    respond_json_error(res, string("Invalid token: ") + e.what());
+                    return;
+                }
 
-                    std::string authHeader = std::string(req->getHeader("authorization"));
-
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        if (!res->hasResponded())
-                            respond_json_error(res, "Invalid or missing Authorization header");
-                        return;
-                    }
-
-                    std::string token = authHeader.substr(7);
-
-                    try {
-                        verify_token(token);
-                    } catch (const std::exception& e) {
-                        respond_json_error(res, string("Invalid token: ") + e.what());
-                        return;
-                    }
-
-                    auto photoOpt = get_photo(email);
+                    auto photoOpt = get_photo_by_id(user_id);
                     if (!photoOpt.has_value()) {
                         respond_row_not_found(res, "User not found or no photo");
                         return;
@@ -452,13 +448,12 @@ int main() {
                     auto& photo = photoOpt.value();
                     respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
 
-                } catch (const std::exception& e) {
-                    if (!res->hasResponded()) {
-                        respond_json_error(res, string(e.what()));
-                    }
+            } catch (const std::exception& e) {
+                if (!res->hasResponded()) {
+                    respond_json_error(res, string(e.what()));
                 }
+            }
 
-            });
             res->onAborted([]() {
                 cout << "Get photo aborted by client" << endl;
             });

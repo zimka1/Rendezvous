@@ -34,13 +34,13 @@ bool load_env(){
     return 0;
 }
 
-std::optional<vector<uint8_t>> get_photo(string& email) {
+std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
+
     const char* selectSQL = R"(
-        SELECT photo FROM users WHERE email = $1
+        SELECT photo FROM users WHERE id = $1
     )";
-    const char* params[1] = { email.c_str() };
-    int paramLengths[1] = { static_cast<int>(email.length()) };
-    int paramFormats[1] = { 0 }; // 0 = text, 1 = binary
+    std::string user_id_str = std::to_string(user_id);
+    const char* params[1] = { user_id_str.c_str() };
 
     PGresult* result = PQexecParams(
         conn,
@@ -48,8 +48,8 @@ std::optional<vector<uint8_t>> get_photo(string& email) {
         1,
         nullptr,
         params,
-        paramLengths,
-        paramFormats,
+        nullptr,
+        nullptr,
         1 // Expect binary result
     );
 
@@ -176,8 +176,8 @@ std::optional<json> get_user_by_id(int user_id) {
         SELECT name, email, nickname, sex, birthday, gender, preference, bio
         FROM users WHERE id = $1
     )";
-
-    const char* params[1] = { std::to_string(user_id).c_str() };
+    std::string user_id_str = std::to_string(user_id);
+    const char* params[1] = { user_id_str.c_str() };
     PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
