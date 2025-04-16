@@ -198,8 +198,8 @@ int main() {
         // === HTTP /unregister ===
         .del("/unregister", [conn](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
-
-            res->onData([res, req, conn, body](std::string_view data, bool last) mutable {
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, conn, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
@@ -210,7 +210,7 @@ int main() {
                     string email      = parsed["email"];
                     string nickname   = parsed["nickname"];
 
-                    std::string authHeader = std::string(req->getHeader("authorization"));
+                    string authHeader = *authHeader_ptr;
 
                     if (authHeader.rfind("Bearer ", 0) != 0) {
                         if (!res->hasResponded())
@@ -357,13 +357,13 @@ int main() {
 
         .put("/update_user", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
-
-            res->onData([res, req, body, conn](std::string_view data, bool last) mutable {
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, conn, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
-                    std::string authHeader = std::string(req->getHeader("authorization"));
+                    string authHeader = *authHeader_ptr;
                     if (authHeader.rfind("Bearer ", 0) != 0) {
                         respond_json_error(res, "Invalid or missing Authorization header");
                         return;
@@ -427,7 +427,7 @@ int main() {
 
 
 
-        .post("/post_photo", [conn](auto* res, auto* req) {
+        .put("/post_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> contentType = std::make_shared<std::string>(req->getHeader("content-type"));
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
