@@ -46,8 +46,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     avatar: {
-      width: 120,
-      height: 120,
+      width: 150,
+      height: 150,
       borderRadius: 60,
       marginBottom: 16,
     },

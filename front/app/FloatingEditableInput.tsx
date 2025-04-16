@@ -1,0 +1,73 @@
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  TextInput,
+  Animated,
+  StyleSheet,
+  TextInputProps,
+} from "react-native";
+
+const FloatingInput = ({ label, value, onChangeText, ...props }: any) => {
+  const [isFocused, setIsFocused] = useState(false);
+  const animatedLabel = useState(new Animated.Value(value ? 1 : 0))[0];
+
+  useEffect(() => {
+    Animated.timing(animatedLabel, {
+      toValue: isFocused || value ? 1 : 0,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, [isFocused, value]);
+
+  const labelStyle = {
+    position: "absolute",
+    left: 16,
+    top: animatedLabel.interpolate({
+      inputRange: [0, 1],
+      outputRange: [18, 6],
+    }),
+    fontSize: animatedLabel.interpolate({
+      inputRange: [0, 1],
+      outputRange: [16, 12],
+    }),
+    color: "#888",
+  };
+
+  return (
+    <View style={styles.inputWrapper}>
+      <Animated.Text style={labelStyle} pointerEvents="none">
+        {label}
+      </Animated.Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        style={styles.input}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        {...props}
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  inputWrapper: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: "#444",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 8,
+    marginBottom: 16,
+    backgroundColor: "#111",
+    position: "relative",
+  },
+  input: {
+    fontSize: 16,
+    color: "#fff",
+    padding: 0,
+  },
+});
+
+export default FloatingInput;

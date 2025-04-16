@@ -24,6 +24,7 @@ import {
 
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const { userId, token } = useUser();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -127,7 +128,7 @@ export default function ProfileScreen() {
                 end={{ x: 1, y: 1 }}
                 style={styles.buttonWrapper}
               >
-                <TouchableOpacity style={styles.button}>
+                <TouchableOpacity style={styles.button} onPress={() => router.replace("/editProfile")}>
                   <Text style={styles.buttonText}>Change</Text>
                 </TouchableOpacity>
               </LinearGradient>
