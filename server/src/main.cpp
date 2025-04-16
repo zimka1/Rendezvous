@@ -427,14 +427,15 @@ int main() {
 
 
 
-        .put("/post_photo", [conn](auto* res, auto* req) {
-        std::shared_ptr<std::string> body = std::make_shared<std::string>();
-
-            res->onData([res, req, body, conn](std::string_view data, bool last) mutable {
+        .post("/post_photo", [conn](auto* res, auto* req) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+            std::shared_ptr<std::string> contentType = std::make_shared<std::string>(req->getHeader("content-type"));
+            res->onData([res, req, body, conn, contentType](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
+
                 try {
-                    string contentType = std::string(req->getHeader("content-type"));
+                    
                     MultipartForm parsed = parse_multipart_form(*body, contentType);
 
                     string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
