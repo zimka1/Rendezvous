@@ -430,18 +430,19 @@ int main() {
         .post("/post_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> contentType = std::make_shared<std::string>(req->getHeader("content-type"));
-            res->onData([res, req, body, conn, contentType](std::string_view data, bool last) mutable {
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, conn, contentType, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     
-                    MultipartForm parsed = parse_multipart_form(*body, contentType);
+                    MultipartForm parsed = parse_multipart_form(*body, *contentType);
 
                     string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
                     const auto& photo_data = parsed.fields["photo"].data;
 
-                    std::string authHeader = std::string(req->getHeader("authorization"));
+                    string authHeader = *authHeader_ptr;
 
                     if (authHeader.rfind("Bearer ", 0) != 0) {
                         if (!res->hasResponded())
