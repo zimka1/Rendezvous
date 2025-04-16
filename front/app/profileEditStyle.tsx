@@ -64,6 +64,17 @@ const styles = StyleSheet.create({
         color: "white",
         fontSize: 16,
     },
+    dateInput: {
+        width: "100%",
+        borderWidth: 1,
+        borderColor: "#444",
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        paddingVertical: 18,
+        marginBottom: 16,
+        backgroundColor: "#111",
+      },
+      
   });
   
 

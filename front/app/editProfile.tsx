@@ -13,18 +13,28 @@ import { useUser } from "./context/UserContext";
 import { Stack, useRouter } from "expo-router";
 import { SERVER_IP } from "./config";
 import styles from "./profileEditStyle";
+import { Keyboard, TouchableWithoutFeedback } from "react-native";
 
-import FloatingInput from "./FloatingEditableInput"
+import { Platform } from "react-native";
+import FloatingInput from "./FloatingEditableInput";
+import FloatingDatePicker from "./FloatingDatePicker";
+
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 
 export default function EditProfileScreen() {
     const { userId, token } = useUser();
     const router = useRouter();
+    
 
     const [name, setName] = useState("");
     const [nickname, setNickname] = useState("");
     const [birthday, setBirthday] = useState("");
     const [bio, setBio] = useState("");
+
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [birthdayDate, setBirthdayDate] = useState(new Date());
+
 
     useEffect(() => {
         const fetchUser = async () => {
@@ -77,52 +87,83 @@ export default function EditProfileScreen() {
             Alert.alert("Error", e.message);
         }
     };
+    const onChangeDate = (event, selectedDate) => {
+        const currentDate = selectedDate || birthdayDate;
+        setShowDatePicker(Platform.OS === "ios"); // iOS: оставляем открыт, Android — закрываем
+        setBirthdayDate(currentDate);
+        const formatted = currentDate.toISOString().split("T")[0]; // YYYY-MM-DD
+        setBirthday(formatted);
+    };
+
 
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
-            <SafeAreaView style={styles.container}>
-                <ScrollView contentContainerStyle={styles.scroll}>
-                    <Text style={[styles.headerText, { alignSelf: "center", marginBottom: 16 }]}>
-                        Change info
-                    </Text>
-                    <View style={[styles.photoEdit]}>
-                        <Text style={[styles.avatarInitialEdit]}>
-                            {name.charAt(0).toUpperCase()}
-                        </Text>
-                    </View>
+            <TouchableWithoutFeedback
+                onPress={() => {
+                    Keyboard.dismiss();
+                    setShowDatePicker(false);
+                }}
+            >
 
-                    <TouchableOpacity
-                        onPress={() => router.replace()}
-                        style={styles.changePhotoLink}
-                    >
-                        <Text style={styles.changePhotoText}>Change photo</Text>
-                    </TouchableOpacity>
+                    <SafeAreaView style={styles.container}>
+                        <KeyboardAwareScrollView
+                            contentContainerStyle={styles.scroll}
+                            enableOnAndroid
+                            extraScrollHeight={40}
+                            keyboardShouldPersistTaps="handled"
+                        >
 
-                    <FloatingInput label="Name" value={name} onChangeText={setName} />
-                    <FloatingInput label="Nick" value={nickname} onChangeText={setNickname} />
-                    <FloatingInput label="Date of birth" value={birthday} onChangeText={setBirthday} />
-                    <FloatingInput
-                        label="About you"
-                        value={bio}
-                        onChangeText={setBio}
-                        multiline
-                        numberOfLines={3}
-                    />
+                            <Text style={[styles.headerText, { alignSelf: "center", marginBottom: 16 }]}>
+                                Change info
+                            </Text>
+                            <View style={[styles.photoEdit]}>
+                                <Text style={[styles.avatarInitialEdit]}>
+                                    {name.charAt(0).toUpperCase()}
+                                </Text>
+                            </View>
+
+                            <TouchableOpacity
+                                onPress={() => router.replace()}
+                                style={styles.changePhotoLink}
+                            >
+                                <Text style={styles.changePhotoText}>Change photo</Text>
+                            </TouchableOpacity>
+
+                            <FloatingInput label="Name" value={name} onChangeText={setName} />
+                            <FloatingInput label="Nick" value={nickname} onChangeText={setNickname} />
+                            <FloatingDatePicker
+                                label="Date of birth"
+                                value={birthday}
+                                onChange={(formattedDate, rawDate) => {
+                                    setBirthday(formattedDate);
+                                    setBirthdayDate(rawDate);
+                                }}
+                            />
+
+                            <FloatingInput
+                                label="About you"
+                                value={bio}
+                                onChangeText={setBio}
+                                multiline
+                                numberOfLines={3}
+                            />
 
 
-                    <LinearGradient
-                        colors={["#F77F00", "#FF4081"]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        style={styles.buttonWrapper}
-                    >
-                        <TouchableOpacity style={styles.button} onPress={handleSave}>
-                            <Text style={styles.buttonText}>Save</Text>
-                        </TouchableOpacity>
-                    </LinearGradient>
-                </ScrollView>
-            </SafeAreaView>
+                            <LinearGradient
+                                colors={["#F77F00", "#FF4081"]}
+                                start={{ x: 0, y: 0 }}
+                                end={{ x: 1, y: 1 }}
+                                style={styles.buttonWrapper}
+                            >
+                                <TouchableOpacity style={styles.button} onPress={handleSave}>
+                                    <Text style={styles.buttonText}>Save</Text>
+                                </TouchableOpacity>
+                            </LinearGradient>
+                        </KeyboardAwareScrollView>
+                    </SafeAreaView>
+
+            </TouchableWithoutFeedback>
         </>
     );
 }

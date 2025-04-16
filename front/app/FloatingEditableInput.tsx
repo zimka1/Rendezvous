@@ -28,7 +28,7 @@ const FloatingInput = ({ label, value, onChangeText, ...props }: any) => {
     }),
     fontSize: animatedLabel.interpolate({
       inputRange: [0, 1],
-      outputRange: [16, 12],
+      outputRange: [20, 16],
     }),
     color: "#888",
   };
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   input: {
-    fontSize: 16,
+    fontSize: 24,
     color: "#fff",
     padding: 0,
   },
