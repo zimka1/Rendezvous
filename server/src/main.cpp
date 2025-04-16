@@ -355,9 +355,80 @@ int main() {
         })
 
 
+        .put("/update_user", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+
+            res->onData([res, req, body, conn](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    std::string authHeader = std::string(req->getHeader("authorization"));
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
+                        respond_json_error(res, "Invalid or missing Authorization header");
+                        return;
+                    }
+
+                    std::string token = authHeader.substr(7);
+                    try {
+                        verify_token(token);
+                    } catch (const std::exception& e) {
+                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        return;
+                    }
+
+                    json parsed = json::parse(*body);
+
+                    int id             = parsed["id"];
+                    string name        = parsed["name"];
+                    string nickname    = parsed["nickname"];
+                    string birthday    = parsed["birthday"];
+                    string bio         = parsed["bio"];
+
+                    const char* sql = R"(
+                        UPDATE users
+                        SET name = $1,
+                            nickname = $2,
+                            birthday = $3,
+                            bio = $4
+                        WHERE id = $5
+                    )";
+
+                    string id_str = std::to_string(id);
+
+                    const char* params[5] = {
+                            name.c_str(), nickname.c_str(), birthday.c_str(), bio.c_str(),
+                            id_str.c_str()
+                    };
+
+                    PGresult* result = PQexecParams(conn, sql, 5, nullptr, params, nullptr, nullptr, 0);
+
+                    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+                        string err = PQerrorMessage(conn);
+                        PQclear(result);
+                        respond_db_error(res, err);
+                        return;
+                    }
+
+                    PQclear(result);
+                    respond_ok(res, "text/plain", "User updated");
+
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, std::string("Exception: ") + e.what());
+                    }
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Update aborted by client" << std::endl;
+            });
+        })
+
+
 
         .put("/post_photo", [conn](auto* res, auto* req) {
-            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+        std::shared_ptr<std::string> body = std::make_shared<std::string>();
 
             res->onData([res, req, body, conn](std::string_view data, bool last) mutable {
                 body->append(data);

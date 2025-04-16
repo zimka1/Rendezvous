@@ -25,15 +25,14 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 export default function EditProfileScreen() {
     const { userId, token } = useUser();
     const router = useRouter();
-    
 
     const [name, setName] = useState("");
     const [nickname, setNickname] = useState("");
     const [birthday, setBirthday] = useState("");
     const [bio, setBio] = useState("");
+    const [birthdayDate, setBirthdayDate] = useState(new Date());
 
     const [showDatePicker, setShowDatePicker] = useState(false);
-    const [birthdayDate, setBirthdayDate] = useState(new Date());
 
 
     useEffect(() => {
@@ -89,9 +88,9 @@ export default function EditProfileScreen() {
     };
     const onChangeDate = (event, selectedDate) => {
         const currentDate = selectedDate || birthdayDate;
-        setShowDatePicker(Platform.OS === "ios"); // iOS: оставляем открыт, Android — закрываем
+        setShowDatePicker(Platform.OS === "ios");
         setBirthdayDate(currentDate);
-        const formatted = currentDate.toISOString().split("T")[0]; // YYYY-MM-DD
+        const formatted = currentDate.toISOString().split("T")[0];
         setBirthday(formatted);
     };
 
