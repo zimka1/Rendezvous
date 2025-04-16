@@ -134,7 +134,6 @@ export default function ChatListScreen() {
                 )
             }
         >
-            {/* User avatar placeholder */}
             <View style={styles.placeholderAvatar}>
                 <Text style={styles.avatarInitial}>
                     {item.name.charAt(0).toUpperCase()}

@@ -13,7 +13,15 @@ import styles from "./profileStyle";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SERVER_IP } from './config';
-import { useUser } from './context/UserContext'; // предполагается, что ты хранишь user_id
+import { Stack, useRouter } from "expo-router";
+import { useUser } from './context/UserContext';
+import {
+  SettingsIcon,
+  ProfileIcon,
+  HeartIcon,
+  ChatIcon,
+} from "./chatListIcons";
+
 
 export default function ProfileScreen() {
   const { userId, token } = useUser();
@@ -29,7 +37,7 @@ export default function ProfileScreen() {
           headers: {
             Authorization: "Bearer " + token,
           },
-        });        
+        });
 
         if (!response.ok) {
           throw new Error('Failed to fetch user data');
@@ -66,46 +74,85 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.profileSection}>
-          <Image source={{ uri: `${SERVER_IP}/get_photo` }} style={styles.avatar} />
-
-          <View style={styles.infoBlock}>
-            <Text style={styles.label}>Name:</Text>
-            <Text style={styles.value}>{user.name}</Text>
-
-            <Text style={styles.label}>Sex:</Text>
-            <Text style={styles.value}>{user.sex}</Text>
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#111" }}>
+        <View style={styles.container}>
+          <View style={styles.header}>
+            <View style={styles.header_container}>
+              <Text style={styles.headerText}>Profile</Text>
+              <Text style={styles.settingsIcon}>
+                <SettingsIcon size={30} color="#B3B3B3" />
+              </Text>
+            </View>
           </View>
+          <ScrollView contentContainerStyle={styles.scroll}>
+            <View style={styles.profileSection}>
+              {/* <Image source={{ uri: `${SERVER_IP}/get_photo` }} style={styles.avatar} /> */}
 
-          <View style={styles.card}>
-            <Text style={styles.cardLabel}>Nick:</Text>
-            <Text style={styles.cardValue}>{user.nickname}</Text>
+              <View style={styles.mainInfo}>
+                <View style={styles.photo}>
+                  <Text style={styles.avatarInitial}>
+                    {user.name.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
 
-            <View style={styles.divider} />
+                <View style={styles.infoBlock}>
+                  <Text style={styles.label}>Name:</Text>
+                  <Text style={[styles.value, {marginBottom: 30,}]}>{user.name}</Text>
 
-            <Text style={styles.cardLabel}>Date of birth:</Text>
-            <Text style={styles.cardValue}>{user.birthday}</Text>
+                  <Text style={styles.label}>Sex:</Text>
+                  <Text style={styles.value}>{user.sex}</Text>
+                </View>
+              </View>
 
-            <View style={styles.divider} />
+              <View style={styles.card}>
+                <Text style={styles.cardLabel}>Nick:</Text>
+                <Text style={styles.cardValue}>{user.nickname}</Text>
 
-            <Text style={styles.cardLabel}>About yourself:</Text>
-            <Text style={styles.cardBio}>{user.bio}</Text>
-          </View>
+                <View style={styles.divider} />
 
-          <LinearGradient
-            colors={["#F77F00", "#FF4081"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.buttonWrapper}
-          >
-            <TouchableOpacity style={styles.button}>
-              <Text style={styles.buttonText}>Change</Text>
-            </TouchableOpacity>
-          </LinearGradient>
+                <Text style={styles.cardLabel}>Date of birth:</Text>
+                <Text style={styles.cardValue}>{user.birthday}</Text>
+
+                <View style={styles.divider} />
+
+                <Text style={styles.cardLabel}>About yourself:</Text>
+                <Text style={styles.cardBio}>{user.bio}</Text>
+              </View>
+
+              <LinearGradient
+                colors={["#F77F00", "#FF4081"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.buttonWrapper}
+              >
+                <TouchableOpacity style={styles.button}>
+                  <Text style={styles.buttonText}>Change</Text>
+                </TouchableOpacity>
+              </LinearGradient>
+            </View>
+          </ScrollView>
+          <View style={styles.footer}>
+                <TouchableOpacity>
+                  <Text style={styles.footerIcon}>
+                    <ChatIcon size={40} color="#B3B3B3" />
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity>
+                  <Text style={styles.footerIcon}>
+                    <HeartIcon size={40} color="#B3B3B3" />
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() =>
+                  router.replace('/profile')}>
+                  <Text style={styles.footerIcon}>
+                    <ProfileIcon size={40} color="#F77F00" />
+                  </Text>
+                </TouchableOpacity>
+              </View>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </>
   );
 }
