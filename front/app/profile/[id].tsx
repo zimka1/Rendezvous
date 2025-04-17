@@ -152,7 +152,7 @@ export default function ProfileScreen() {
                     </ScrollView>
                     <View style={styles.footer}>
                         <TouchableOpacity onPress={() =>
-                            router.replace("../ChatList")}>
+                            router.replace("../chatList")}>
                             <Text style={styles.footerIcon}>
                                 <ChatIcon size={40} color="#B3B3B3" />
                             </Text>

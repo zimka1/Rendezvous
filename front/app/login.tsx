@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import styles from "./LoginStyles";
+import styles from "./loginStyles";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -10,7 +10,7 @@ import {
     Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { GoogleIcon } from "./LoginIcon";
+import { GoogleIcon } from "./loginIcon";
 import { Stack, useRouter } from "expo-router";
 import { useUser } from "./context/UserContext";
 import { useWebSocket } from "./context/WebSocketContext";
@@ -57,7 +57,7 @@ export default function LoginScreen() {
                 });
 
                 // Redirect to chat list screen
-                router.replace("./ChatList");
+                router.replace("./chatList");
             }
         } catch (error: any) {
             Alert.alert("Network Error", error.message);

@@ -247,7 +247,7 @@ export default function ChatScreen() {
                     <View style={{ flex: 1 }}>
                         {/* Header with back button, name, and avatar */}
                         <View style={styles.header}>
-                            <TouchableOpacity onPress={() => router.replace("../ChatList")}>
+                            <TouchableOpacity onPress={() => router.replace("../chatList")}>
                                 <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
                             </TouchableOpacity>
                                 <Text style={styles.headerTitle}>{name}</Text>
