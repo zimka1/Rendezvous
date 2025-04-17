@@ -250,7 +250,8 @@ export default function ChatScreen() {
                             <TouchableOpacity onPress={() => router.replace("../ChatList")}>
                                 <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
                             </TouchableOpacity>
-                            <Text style={styles.headerTitle}>{name}</Text>
+                                <Text style={styles.headerTitle}>{name}</Text>
+                            <TouchableOpacity onPress={() => router.replace(`../profile/${id}`)}>
                             {avatar ? (
                                 <Image source={{ uri: avatar }} style={styles.headerAvatar} />
                             ) : (
@@ -260,6 +261,8 @@ export default function ChatScreen() {
                                     </Text>
                                 </View>
                             )}
+                            </TouchableOpacity>
+
                         </View>
 
                         {/* Message list */}

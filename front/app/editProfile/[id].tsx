@@ -9,17 +9,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useUser } from "./context/UserContext";
+import { useUser } from "../context/UserContext";
 import { Stack, useRouter } from "expo-router";
-import { SERVER_IP } from "./config";
-import styles from "./profileEditStyle";
+import { SERVER_IP } from "../config";
+import styles from "../profileEditStyle";
 import { Keyboard, TouchableWithoutFeedback } from "react-native";
 
 import { Platform } from "react-native";
-import FloatingInput from "./FloatingEditableInput";
-import FloatingDatePicker from "./FloatingDatePicker";
+import FloatingInput from "../FloatingEditableInput";
+import FloatingDatePicker from "../FloatingDatePicker";
 
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { useLocalSearchParams } from "expo-router";
 
 
 export default function EditProfileScreen() {
@@ -34,11 +35,14 @@ export default function EditProfileScreen() {
 
     const [showDatePicker, setShowDatePicker] = useState(false);
 
+    const { id } = useLocalSearchParams();
+
+
 
     useEffect(() => {
         const fetchUser = async () => {
             try {
-                const res = await fetch(`${SERVER_IP}/get_user?id=${userId}`, {
+                const res = await fetch(`${SERVER_IP}/get_user?id=${id}`, {
                     headers: {
                         Authorization: "Bearer " + token,
                     },
@@ -68,7 +72,7 @@ export default function EditProfileScreen() {
                     Authorization: "Bearer " + token,
                 },
                 body: JSON.stringify({
-                    id: userId,
+                    id: Array.isArray(id) ? parseInt(id[0]) : parseInt(id),
                     name,
                     nickname,
                     birthday,
@@ -81,7 +85,7 @@ export default function EditProfileScreen() {
                 throw new Error(err);
             }
 
-            router.replace("/profile");
+            router.replace(`../profile/${id}`);
         } catch (e: any) {
             Alert.alert("Error", e.message);
         }

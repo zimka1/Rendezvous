@@ -30,7 +30,7 @@ interface ChatItem {
 export default function ChatListScreen() {
     const router = useRouter();
     const [users, setUsers] = useState<ChatItem[]>([]);
-    const { token } = useUser();
+    const {userId, token } = useUser();
     const [loading, setLoading] = useState(true);
     const { socket, sendJson } = useWebSocket();
 
@@ -211,7 +211,7 @@ export default function ChatListScreen() {
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() =>
-                            router.replace('/profile')}>
+                            router.replace(`../profile/${userId}`)}>
                             <Text style={styles.footerIcon}>
                                 <ProfileIcon size={40} color="#B3B3B3" />
                             </Text>
