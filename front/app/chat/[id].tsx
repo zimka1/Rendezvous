@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -24,7 +24,6 @@ export default function ChatScreen() {
     const { socket, sendJson } = useWebSocket();
     const router = useRouter();
     const { token } = useUser();
-
 
     // Extract parameters passed from chat list
     const { id, name, avatar, unread_count } = useLocalSearchParams<{
@@ -107,7 +106,6 @@ export default function ChatScreen() {
                         sendJson({
                             command: "get_messages",
                             user_id: targetUserId,
-                            markMessagesAsRead: 0,
                             token: token
                         });
                     } else {
@@ -128,7 +126,6 @@ export default function ChatScreen() {
                         sendJson({
                             command: "get_messages",
                             user_id: targetUserId,
-                            markMessagesAsRead: 0,
                             token: token
                         });
                     }
@@ -145,7 +142,6 @@ export default function ChatScreen() {
             sendJson({
                 command: "get_messages",
                 user_id: targetUserId,
-                markMessagesAsRead: unreadMessagesCount !== 0 ? 1 : 0,
                 token: token
             });
         }
@@ -186,51 +182,57 @@ export default function ChatScreen() {
         }, 100);
     };
 
-    // Find index of the first unread message to visually separate it
-    const firstUnreadIndex = messages.findIndex((msg) => msg.hasBeenRead === false);
+    // Split messages into read and unread
+    const readMessages = messages.filter((msg) => msg.hasBeenRead);
+    const unreadMessages = messages.filter((msg) => !msg.hasBeenRead);
 
-    // Renders each message bubble, and inserts a divider before unread messages
-    const renderItem = ({ item, index }: { item: any; index: number }) => {
-        const isFirstUnread = index === firstUnreadIndex;
+    const displayMessages = [
+        ...readMessages,
+        ...(unreadMessages.length > 0
+            ? [{ id: "divider", type: "divider" }, ...unreadMessages]
+            : []),
+    ];
 
-        return (
-            <>
-                {isFirstUnread && (
-                    <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
-                        <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
-                        <View
+    // Render each message bubble, and insert divider before unread messages
+    const renderItem = ({ item }: { item: any }) => {
+        if (item.type === "divider") {
+            return (
+                <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
+                    <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
+                    <View
+                        style={{
+                            paddingHorizontal: 12,
+                            paddingVertical: 2,
+                            backgroundColor: "#3a3a3a",
+                            borderRadius: 6,
+                            marginHorizontal: 8,
+                        }}
+                    >
+                        <Text
                             style={{
-                                paddingHorizontal: 12,
-                                paddingVertical: 2,
-                                backgroundColor: "#3a3a3a",
-                                borderRadius: 6,
-                                marginHorizontal: 8,
+                                color: "#eee",
+                                fontSize: 12,
+                                fontFamily: "monospace",
+                                letterSpacing: 0.5,
                             }}
                         >
-                            <Text
-                                style={{
-                                    color: "#eee",
-                                    fontSize: 12,
-                                    fontFamily: "monospace",
-                                    letterSpacing: 0.5,
-                                }}
-                            >
-                                Unread messages
-                            </Text>
-                        </View>
-                        <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
+                            Unread messages
+                        </Text>
                     </View>
-                )}
-
-                <View
-                    style={[
-                        styles.messageBubble,
-                        item.fromMe ? styles.myMessage : styles.theirMessage,
-                    ]}
-                >
-                    <Text style={styles.messageText}>{item.text}</Text>
+                    <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
                 </View>
-            </>
+            );
+        }
+
+        return (
+            <View
+                style={[
+                    styles.messageBubble,
+                    item.fromMe ? styles.myMessage : styles.theirMessage,
+                ]}
+            >
+                <Text style={styles.messageText}>{item.text}</Text>
+            </View>
         );
     };
 
@@ -250,25 +252,24 @@ export default function ChatScreen() {
                             <TouchableOpacity onPress={() => router.replace("../chatList")}>
                                 <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
                             </TouchableOpacity>
-                                <Text style={styles.headerTitle}>{name}</Text>
+                            <Text style={styles.headerTitle}>{name}</Text>
                             <TouchableOpacity onPress={() => router.replace(`../profile/${id}`)}>
-                            {avatar ? (
-                                <Image source={{ uri: avatar }} style={styles.headerAvatar} />
-                            ) : (
-                                <View style={styles.avatarPlaceholder}>
-                                    <Text style={styles.avatarInitial}>
-                                        {name?.charAt(0).toUpperCase()}
-                                    </Text>
-                                </View>
-                            )}
+                                {avatar ? (
+                                    <Image source={{ uri: avatar }} style={styles.headerAvatar} />
+                                ) : (
+                                    <View style={styles.avatarPlaceholder}>
+                                        <Text style={styles.avatarInitial}>
+                                            {name?.charAt(0).toUpperCase()}
+                                        </Text>
+                                    </View>
+                                )}
                             </TouchableOpacity>
-
                         </View>
 
                         {/* Message list */}
                         <FlatList
                             ref={flatListRef}
-                            data={messages}
+                            data={displayMessages}
                             renderItem={renderItem}
                             keyExtractor={(item) => item.id}
                             style={styles.messageContainer}
