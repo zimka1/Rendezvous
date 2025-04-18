@@ -129,7 +129,7 @@ export default function ChatListScreen() {
         const lastMessageText =
             item.last_message && item.last_message_sender
                 ? `${item.last_message_sender === userId ? "You" : item.name}: ${item.last_message}`
-                : "No messages yet";
+                : "No messages";
 
         return (
             <TouchableOpacity
@@ -155,7 +155,7 @@ export default function ChatListScreen() {
                 </View>
 
                 {/* Unread message badge */}
-                {item.unread_count && item.unread_count > 0 && (
+                {item.unread_count && item.unread_count > 0 ? (
                     <View
                         style={{
                             backgroundColor: "#6C63FF",
@@ -172,7 +172,7 @@ export default function ChatListScreen() {
                             {item.unread_count}
                         </Text>
                     </View>
-                )}
+                ) : null}
             </TouchableOpacity>
         );
     };
