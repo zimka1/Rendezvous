@@ -201,9 +201,6 @@ export default function ChatScreen() {
             message: input,
             token: token
         };
-
-        sendJson(message);
-
         // Add message locally
         setMessages((prev) => [
             ...prev,
@@ -214,6 +211,9 @@ export default function ChatScreen() {
                 hasBeenRead: false,
             },
         ]);
+        
+        sendJson(message);
+
         setInput("");
 
         setTimeout(() => {
