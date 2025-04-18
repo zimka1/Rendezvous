@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -76,8 +76,13 @@ export default function ChatScreen() {
 
     // Scroll to bottom when messages update
     useEffect(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-    }, [messages]);
+        setTimeout(() => {
+            if (flatListRef.current) {
+                flatListRef.current.scrollToEnd({ animated: true });
+            }
+        }, 100);
+    }, [messages]); // Прокрутка при изменении сообщений
+    
 
     // Scroll to bottom when keyboard appears
     useEffect(() => {

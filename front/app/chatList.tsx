@@ -146,10 +146,13 @@ export default function ChatListScreen() {
                     </Text>
                 </View>
 
-                {/* User name and last message */}
                 <View style={styles.chatTextContainer}>
                     <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.message}>
+                    <Text
+                        style={styles.message}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                    >
                         {lastMessageText}
                     </Text>
                 </View>
