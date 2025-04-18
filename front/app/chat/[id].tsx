@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -10,6 +10,8 @@ import {
     Image,
     KeyboardAvoidingView,
     Platform,
+    ActivityIndicator,
+    Alert,
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,6 +20,7 @@ import { useUser } from "../context/UserContext";
 import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { SERVER_IP } from "../config";
 
 export default function ChatScreen() {
     const { userId } = useUser();
@@ -33,12 +36,43 @@ export default function ChatScreen() {
         unread_count: string;
     }>();
 
+    const [userInfo, setUserInfo] = useState<any>(null);
+    const [loadingUser, setLoadingUser] = useState(true);
+
     const flatListRef = useRef<FlatList>(null);
     const [messages, setMessages] = useState<any[]>([]);
     const [input, setInput] = useState("");
 
     const targetUserId = parseInt(id);
     const unreadMessagesCount = parseInt(unread_count);
+
+    // Fetch user data for header
+    useEffect(() => {
+        const fetchUserData = async () => {
+            try {
+                const response = await fetch(`${SERVER_IP}/get_user?id=${id}`, {
+                    method: "GET",
+                    headers: {
+                        Authorization: "Bearer " + token,
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch user data');
+                }
+
+                const text = await response.text();
+                const data = JSON.parse(text);
+                setUserInfo(data);
+            } catch (error) {
+                Alert.alert('Error', error.message);
+            } finally {
+                setLoadingUser(false);
+            }
+        };
+
+        fetchUserData();
+    }, [id, token]);
 
     // Scroll to bottom when messages update
     useEffect(() => {
@@ -236,6 +270,14 @@ export default function ChatScreen() {
         );
     };
 
+    if (loadingUser) {
+        return (
+            <SafeAreaView style={styles.container}>
+                <ActivityIndicator size="large" color="#FF4081" />
+            </SafeAreaView>
+        );
+    }
+
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
@@ -252,14 +294,14 @@ export default function ChatScreen() {
                             <TouchableOpacity onPress={() => router.replace("../chatList")}>
                                 <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
                             </TouchableOpacity>
-                            <Text style={styles.headerTitle}>{name}</Text>
+                            <Text style={styles.headerTitle}>{userInfo?.name || name}</Text>
                             <TouchableOpacity onPress={() => router.replace(`../profile/${id}`)}>
-                                {avatar ? (
-                                    <Image source={{ uri: avatar }} style={styles.headerAvatar} />
+                                {userInfo?.avatar ? (
+                                    <Image source={{ uri: userInfo.avatar }} style={styles.headerAvatar} />
                                 ) : (
                                     <View style={styles.avatarPlaceholder}>
                                         <Text style={styles.avatarInitial}>
-                                            {name?.charAt(0).toUpperCase()}
+                                            {userInfo?.name?.charAt(0).toUpperCase()}
                                         </Text>
                                     </View>
                                 )}

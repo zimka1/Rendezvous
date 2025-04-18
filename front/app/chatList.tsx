@@ -18,19 +18,19 @@ import { useWebSocket } from "./context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUser } from "./context/UserContext";
 
-
 // Define the shape of each user/chat item
 interface ChatItem {
     id: number;
     name: string;
     last_message?: string;
     unread_count?: number;
+    last_message_sender?: string;  // Add field for sender's name
 }
 
 export default function ChatListScreen() {
     const router = useRouter();
     const [users, setUsers] = useState<ChatItem[]>([]);
-    const {userId, token } = useUser();
+    const { userId, token } = useUser();
     const [loading, setLoading] = useState(true);
     const { socket, sendJson } = useWebSocket();
 
@@ -94,7 +94,7 @@ export default function ChatListScreen() {
                     setUsers((prevUsers) =>
                         prevUsers.map((user) =>
                             user.id === data.user_to || user.id === data.user_from
-                                ? { ...user, last_message: data.message }
+                                ? { ...user, last_message: data.message, last_message_sender: data.user_from }
                                 : user
                         )
                     );
@@ -125,50 +125,57 @@ export default function ChatListScreen() {
     }, [socket]);
 
     // Render each chat item in the list
-    const renderItem = ({ item }: { item: ChatItem }) => (
-        <TouchableOpacity
-            style={styles.chatItem}
-            onPress={() =>
-                router.replace(
-                    `/chat/${item.id}?name=${encodeURIComponent(item.name)}&unread_count=${item.unread_count || 0}`
-                )
-            }
-        >
-            <View style={styles.placeholderAvatar}>
-                <Text style={styles.avatarInitial}>
-                    {item.name.charAt(0).toUpperCase()}
-                </Text>
-            </View>
+    const renderItem = ({ item }: { item: ChatItem }) => {
+        const lastMessageText =
+            item.last_message && item.last_message_sender
+                ? `${item.last_message_sender === userId ? "You" : item.name}: ${item.last_message}`
+                : "No messages yet";
 
-            {/* User name and last message */}
-            <View style={styles.chatTextContainer}>
-                <Text style={styles.name}>{item.name}</Text>
-                <Text style={styles.message}>
-                    {item.last_message || "No messages yet"}
-                </Text>
-            </View>
-
-            {/* Unread message badge */}
-            {item.unread_count && item.unread_count > 0 && (
-                <View
-                    style={{
-                        backgroundColor: "#6C63FF",
-                        borderRadius: 12,
-                        paddingHorizontal: 8,
-                        paddingVertical: 4,
-                        marginLeft: "auto",
-                        alignSelf: "center",
-                        minWidth: 24,
-                        alignItems: "center",
-                    }}
-                >
-                    <Text style={{ color: "white", fontWeight: "bold", fontSize: 12 }}>
-                        {item.unread_count}
+        return (
+            <TouchableOpacity
+                style={styles.chatItem}
+                onPress={() =>
+                    router.replace(
+                        `/chat/${item.id}?name=${encodeURIComponent(item.name)}&unread_count=${item.unread_count || 0}`
+                    )
+                }
+            >
+                <View style={styles.placeholderAvatar}>
+                    <Text style={styles.avatarInitial}>
+                        {item.name.charAt(0).toUpperCase()}
                     </Text>
                 </View>
-            )}
-        </TouchableOpacity>
-    );
+
+                {/* User name and last message */}
+                <View style={styles.chatTextContainer}>
+                    <Text style={styles.name}>{item.name}</Text>
+                    <Text style={styles.message}>
+                        {lastMessageText}
+                    </Text>
+                </View>
+
+                {/* Unread message badge */}
+                {item.unread_count && item.unread_count > 0 && (
+                    <View
+                        style={{
+                            backgroundColor: "#6C63FF",
+                            borderRadius: 12,
+                            paddingHorizontal: 8,
+                            paddingVertical: 4,
+                            marginLeft: "auto",
+                            alignSelf: "center",
+                            minWidth: 24,
+                            alignItems: "center",
+                        }}
+                    >
+                        <Text style={{ color: "white", fontWeight: "bold", fontSize: 12 }}>
+                            {item.unread_count}
+                        </Text>
+                    </View>
+                )}
+            </TouchableOpacity>
+        );
+    };
 
     return (
         <>
