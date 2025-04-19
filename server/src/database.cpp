@@ -201,6 +201,34 @@ std::optional<json> get_user_by_id(int user_id) {
 }
 
 
+bool update_user_in_db(int id, const std::string& name, const std::string& nickname, const std::string& birthday, const std::string& bio, std::string& error_message) {
+    const char* sql = R"(
+        UPDATE users
+        SET name = $1,
+            nickname = $2,
+            birthday = $3,
+            bio = $4
+        WHERE id = $5
+    )";
+
+    std::string id_str = std::to_string(id);
+
+    const char* params[5] = {
+            name.c_str(), nickname.c_str(), birthday.c_str(), bio.c_str(),
+            id_str.c_str()
+    };
+
+    PGresult* result = PQexecParams(conn, sql, 5, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        error_message = PQerrorMessage(conn);
+        PQclear(result);
+        return false;
+    }
+
+    PQclear(result);
+    return true;
+}
 
 
 // Initialize the database and create tables if they don't exist

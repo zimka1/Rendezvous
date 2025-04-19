@@ -379,38 +379,18 @@ int main() {
 
                     json parsed = json::parse(*body);
 
-                    int id             = parsed["id"];
-                    string name        = parsed["name"];
-                    string nickname    = parsed["nickname"];
-                    string birthday    = parsed["birthday"];
-                    string bio         = parsed["bio"];
+                    int id = parsed["id"];
+                    string name = parsed["name"];
+                    string nickname = parsed["nickname"];
+                    string birthday = parsed["birthday"];
+                    string bio = parsed["bio"];
 
-                    const char* sql = R"(
-                        UPDATE users
-                        SET name = $1,
-                            nickname = $2,
-                            birthday = $3,
-                            bio = $4
-                        WHERE id = $5
-                    )";
-
-                    string id_str = std::to_string(id);
-
-                    const char* params[5] = {
-                            name.c_str(), nickname.c_str(), birthday.c_str(), bio.c_str(),
-                            id_str.c_str()
-                    };
-
-                    PGresult* result = PQexecParams(conn, sql, 5, nullptr, params, nullptr, nullptr, 0);
-
-                    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-                        string err = PQerrorMessage(conn);
-                        PQclear(result);
-                        respond_db_error(res, err);
+                    std::string error_message;
+                    if (!update_user_in_db(id, name, nickname, birthday, bio, error_message)) {
+                        respond_db_error(res, error_message);
                         return;
                     }
 
-                    PQclear(result);
                     respond_ok(res, "text/plain", "User updated");
 
                 } catch (const std::exception& e) {

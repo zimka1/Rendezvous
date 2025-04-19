@@ -107,29 +107,26 @@ void process_user_list_from_db(uWS::WebSocket<false, true, UserData> *ws) {\
 void process_get_messages(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     // Get user data from the WebSocket connection
     auto* udata = ws->getUserData();
-    int user_from = udata->id;
-    int user_to = parsed_data["user_id"];
-    cout << user_from << ' ' << user_to << endl;
-    int flagMarkMessagesAsRead = parsed_data["markMessagesAsRead"];
+    int cur_user = udata->id;
+    int target_user = parsed_data["user_id"];
+    cout << cur_user << ' ' << target_user << endl;
 
-    // If the flag is set, fetch read and unread messages separately
-    if (flagMarkMessagesAsRead) {
-        json readMessages = getOnlyReadMessages(user_from, user_to);
-        json unreadMessages = getOnlyUnreadMessages(user_from, user_to);
-        markMessagesAsRead(user_from, user_to);
+    if (getUnreadMessagesCount(target_user, cur_user)) {
+        json readMessages = getOnlyReadMessages(cur_user, target_user);
+        json unreadMessages = getOnlyUnreadMessages(cur_user, target_user);
+        markMessagesAsRead(target_user, cur_user);
 
         // Send read messages to the client
         json readMessagesResponse = {
                 {"command", "onlyReadMessages"},
-                {"user_id", user_to},
+                {"user_id", target_user},
                 {"messages", readMessages}
         };
         ws->send(readMessagesResponse.dump(), uWS::OpCode::TEXT);
-
         // Send unread messages to the client
         json unreadMessagesResponse = {
                 {"command", "onlyUnreadMessages"},
-                {"user_id", user_to},
+                {"user_id", target_user},
                 {"messages", unreadMessages}
         };
         ws->send(unreadMessagesResponse.dump(), uWS::OpCode::TEXT);
@@ -137,12 +134,12 @@ void process_get_messages(json parsed_data, uWS::WebSocket<false, true, UserData
     }
 
     // Fetch all messages between the users
-    json messages = getAllMessages(udata->id, user_to);
+    json messages = getAllMessages(cur_user, target_user);
 
     // Send the messages to the client
     json response = {
             {"command", "onlyReadMessages"},
-            {"user_id", user_to},
+            {"user_id", target_user},
             {"messages", messages}
     };
     ws->send(response.dump(), uWS::OpCode::TEXT);
