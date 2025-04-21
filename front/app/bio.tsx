@@ -42,7 +42,7 @@ export default function BioScreen() {
                 const resText = await response.text();
                 console.log("Success:", resText);
                 Alert.alert("Success", "Registration completed!");
-                router.replace("/login");
+                router.push("/updatePhoto");
             }
         } catch (error: any) {
             console.error("Network error:", error);

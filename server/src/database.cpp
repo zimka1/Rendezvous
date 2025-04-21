@@ -73,21 +73,23 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
 }
 
 
-std::optional<string> update_photo(string& email, std::vector<uint8_t> photo_data) {
+std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data) {
     const char* paramValues[2] = {
         reinterpret_cast<const char*>(photo_data.data()),
-        email.c_str()
+        reinterpret_cast<const char*>(&user_id) 
     };
+
+    std::string user_id_str = std::to_string(user_id);
+    paramValues[1] = user_id_str.c_str();
     int paramLengths[2] = {
         static_cast<int>(photo_data.size()),
-        static_cast<int>(email.size())
+        static_cast<int>(user_id_str.size())
     };
     int paramFormats[2] = {1, 0};
 
-
     PGresult* result = PQexecParams(
         conn,
-        "UPDATE users SET photo = $1 WHERE email = $2",
+        "UPDATE users SET photo = $1 WHERE id = $2",
         2,
         nullptr,
         paramValues,

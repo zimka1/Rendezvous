@@ -8,6 +8,9 @@ include_directories("$ENV{HOME}/vcpkg/installed/arm64-osx/include")
 link_directories("$ENV{HOME}/vcpkg/installed/arm64-osx/lib")
 
 find_package(PostgreSQL REQUIRED)
+find_path(CPP_HTTPLIB_INCLUDE_DIR httplib.h
+    PATHS "$ENV{HOME}/vcpkg/installed/arm64-osx/include"
+    REQUIRED)
 
 set(OPENSSL_ROOT_DIR /opt/homebrew/opt/openssl@3)
 find_package(OpenSSL REQUIRED)
@@ -24,6 +27,10 @@ add_executable(MTAA
         server/src/messagedb.cpp
         server/src/passwordHash.cpp
         server/src/passwordHash.cpp
+)
+
+target_include_directories(MTAA PRIVATE
+        $ENV{HOME}/vcpkg/installed/arm64-osx/include/httplib.h
 )
 
 # Свяжите с libpq (PostgreSQL)

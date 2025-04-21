@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <cppcodec/base64_rfc4648.hpp>
 #include <fstream>
+//#include <httplib.h>
 #include <cstdlib>
 #include <jwt-cpp/jwt.h>
 
@@ -20,81 +21,56 @@ using std::unordered_map;
 using std::getenv;
 using std::cerr;
 
-struct ParsedFormPart {
-    string name;
-    string filename;
-    string content_type;
-    vector<uint8_t> data;
+
+
+struct MultipartFile {
+    std::string content;
+    std::string filename;
+    std::string content_type;
 };
 
-struct MultipartForm {  /* Structure for holding parsed data */
-    unordered_map<std::string, ParsedFormPart> fields;
-};
+std::map<std::string, MultipartFile> parse_multipart(
+    const std::string& body,
+    const std::string& boundary
+) {
+    std::map<std::string, MultipartFile> result;
+    const std::string delimiter = "--" + boundary;
+    size_t pos = 0;
 
-static std::string trim(const std::string& str) {
-    auto start = str.find_first_not_of("\r\n ");
-    auto end = str.find_last_not_of("\r\n ");
-    return (start == std::string::npos) ? "" : str.substr(start, end - start + 1);
-}
+    while ((pos = body.find(delimiter, pos)) != std::string::npos) {
+        pos += delimiter.length();
+        if (body.substr(pos, 2) == "--") break; // Конец данных
 
-MultipartForm parse_multipart_form(const string& body, const string& header) {
-    MultipartForm result;
+        // Парсим заголовки
+        size_t headers_end = body.find("\r\n\r\n", pos);
+        if (headers_end == std::string::npos) break;
 
-    string boundary_prefix = "boundary=";
-    auto pos = header.find(boundary_prefix);
-    if (pos == string::npos) { // If there was no boundary then the HTTP request is corrupted or its not multipart
-        throw std::runtime_error("Not a multipart/form-data");
-    }
+        std::string headers = body.substr(pos, headers_end - pos);
+        size_t name_pos = headers.find("name=\"");
+        if (name_pos == std::string::npos) continue;
 
-    string boundary = "--" + header.substr(pos + boundary_prefix.length()); // Setting boundary string to parse the multipart
+        // Извлекаем имя поля (например, "uid" или "photo")
+        size_t name_start = name_pos + 6;
+        size_t name_end = headers.find("\"", name_start);
+        std::string name = headers.substr(name_start, name_end - name_start);
 
-    size_t part_start = 0;
-    while ((part_start = body.find(boundary, part_start)) != string::npos) {
-        size_t headers_start = part_start + boundary.length();
-        if (body.compare(headers_start, 2, "--") == 0) break; // Check last two symbols after boundary, if they are -- then it is end of multipart
-
-        if (body.compare(headers_start, 2, "\r\n") == 0) {
-            headers_start += 2;
+        // Извлекаем filename (если есть)
+        size_t file_pos = headers.find("filename=\"");
+        std::string filename;
+        if (file_pos != std::string::npos) {
+            size_t file_start = file_pos + 10;
+            size_t file_end = headers.find("\"", file_start);
+            filename = headers.substr(file_start, file_end - file_start);
         }
 
-        size_t headers_end = body.find("\r\n\r\n", headers_start);
-        if (headers_end == string::npos) break;
+        // Извлекаем данные
+        size_t data_start = headers_end + 4;
+        size_t data_end = body.find("\r\n" + delimiter, data_start);
+        std::string content = body.substr(data_start, data_end - data_start);
 
-        string header_block = body.substr(headers_start, headers_end - headers_start);
-        size_t content_start = headers_end + 4;
-        size_t next_boundary = body.find(boundary, content_start);
-        if (next_boundary == string::npos) break;
-
-        string content = body.substr(content_start, next_boundary - content_start);
-        ParsedFormPart part;
-
-        std::istringstream header_stream(header_block);
-        string line;
-        while (std::getline(header_stream, line)) {
-            line = trim(line);
-            if (line.find("Content-Disposition:") == 0) {
-                auto name_pos = line.find("name=\"");
-                if (name_pos != std::string::npos) {
-                    size_t start = name_pos + 6;
-                    size_t end = line.find("\"", start);
-                    part.name = line.substr(start, end - start);
-                }
-
-                auto file_pos = line.find("filename=\"");
-                if (file_pos != std::string::npos) {
-                    size_t start = file_pos + 10;
-                    size_t end = line.find("\"", start);
-                    part.filename = line.substr(start, end - start);
-                }
-            }
-            if (line.find("Content-Type:") == 0) {
-                part.content_type = trim(line.substr(13));
-            }
-        }
-
-        part.data.assign(content.begin(), content.end());
-        result.fields[part.name] = part;
-        part_start = next_boundary;
+        // Сохраняем
+        result[name] = MultipartFile{content, filename, ""};
+        pos = data_end;
     }
 
     return result;
@@ -407,61 +383,75 @@ int main() {
 
 
 
-        .put("/post_photo", [conn](auto* res, auto* req) {
+        .post("/post_photo", [conn](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
-            std::shared_ptr<std::string> contentType = std::make_shared<std::string>(req->getHeader("content-type"));
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-            res->onData([res, req, body, conn, contentType, authHeader_ptr](std::string_view data, bool last) mutable {
+            std::string content_type(req->getHeader("content-type"));
+        
+            // Извлекаем boundary
+            size_t boundary_pos = content_type.find("boundary=");
+            if (boundary_pos == std::string::npos) {
+                respond_parse_error(res, "Missing boundary in Content-Type");
+                return;
+            }
+            std::string boundary = content_type.substr(boundary_pos + 9);
+        
+            res->onData([res, req, body, boundary, conn, authHeader_ptr](std::string_view data, bool last) {
                 body->append(data);
                 if (!last) return;
-
+        
                 try {
-                    
-                    MultipartForm parsed = parse_multipart_form(*body, *contentType);
-
-                    string email = parsed.fields["email"].data.empty() ? "" : std::string(parsed.fields["email"].data.begin(), parsed.fields["email"].data.end());
-                    const auto& photo_data = parsed.fields["photo"].data;
-
-                    string authHeader = *authHeader_ptr;
-
+                    // Отладочный вывод
+                    std::cout << "=== Raw Multipart Data ===" << std::endl;
+                    std::cout << "Size: " << body->size() << " bytes" << std::endl;
+                    std::cout << "Boundary: " << boundary << std::endl;
+        
+                    // Парсим multipart
+                    auto parts = parse_multipart(*body, boundary);
+        
+                    // Проверяем обязательные поля
+                    if (parts.count("uid") == 0 || parts.count("photo") == 0) {
+                        throw std::runtime_error("Missing required fields (uid or photo)");
+                    }
+        
+                    // Получаем данные
+                    std::string uid_str = parts["uid"].content;
+                    int user_id = std::stoi(uid_str);
+                    const auto& photo_data = parts["photo"].content;
+        
+                    // Проверяем авторизацию
+                    std::string authHeader = *authHeader_ptr;
                     if (authHeader.rfind("Bearer ", 0) != 0) {
-                        if (!res->hasResponded())
-                            respond_parse_error(res, "Invalid or missing Authorization header");
+                        respond_parse_error(res, "Invalid or missing Authorization header");
                         return;
                     }
-
+        
                     std::string token = authHeader.substr(7);
-
-                    try {
-                        verify_token(token);
-                    } catch (const std::exception& e) {
-                        respond_parse_error(res, string("Invalid token: ") + e.what());
-                        return;
+                    verify_token(token); // Бросает исключение при ошибке
+        
+                    // Проверяем фото
+                    if (photo_data.empty()) {
+                        throw std::runtime_error("Photo data is empty");
                     }
-
-                    if (email.empty() || photo_data.empty()) {
-                        throw std::runtime_error("Missing email or photo");
-                    }
-
-                    while (!email.empty() && (email.back() == '\n' || email.back() == '\r' || email.back() == ' ')) {
-                        email.pop_back();
-                    }
-
-                    std::optional<string> dbError = update_photo(email, photo_data);
-
+        
+                    // Обновляем фото в БД
+                    std::optional<string> dbError = update_photo(user_id, 
+                        std::vector<uint8_t>(photo_data.begin(), photo_data.end()));
                     if (dbError.has_value()) {
                         respond_db_error(res, dbError.value());
                         return;
                     }
-
+        
                     respond_ok(res, "text/plain", "Photo updated");
-
+        
                 } catch (const std::exception& e) {
+                    std::cerr << "Error processing photo upload: " << e.what() << std::endl;
                     respond_parse_error(res, std::string(e.what()));
                 }
             });
+        
             res->onAborted([]() {
-                cout << "Post photo aborted by client" << endl;
+                std::cout << "Photo upload aborted by client" << std::endl;
             });
         })
 
@@ -557,7 +547,7 @@ int main() {
                 }
         })
 
-        .listen(8080, [](auto* token) {
+        .listen("0.0.0.0", 8080, [](auto* token) {
             if (token) cout << "Unified server on http://localhost:8080\n";
         })
 

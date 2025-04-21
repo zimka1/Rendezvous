@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import styles from "./loginStyles";
+import styles from "./LoginStyles";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -10,7 +10,7 @@ import {
     Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { GoogleIcon } from "./loginIcon";
+import { GoogleIcon } from "./LoginIcon";
 import { Stack, useRouter } from "expo-router";
 import { useUser } from "./context/UserContext";
 import { useWebSocket } from "./context/WebSocketContext";
