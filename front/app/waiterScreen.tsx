@@ -5,7 +5,6 @@ import {
     TouchableOpacity,
     FlatList,
     StyleSheet,
-    Alert,
     LayoutAnimation,
     Platform,
     UIManager,
@@ -13,6 +12,7 @@ import {
 import { useWebSocket } from "./context/WebSocketContext";
 import { Stack } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import CustomAlert from "./customAlert";
 
 // Enable animation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -23,6 +23,8 @@ export default function WaiterScreen() {
     const { sendJson, addMessageListener, removeMessageListener } = useWebSocket();
     const [pendingUsers, setPendingUsers] = useState<any[]>([]);
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
+    const [showModal, setShowModal] = useState(false);
+    const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
 
     useEffect(() => {
         sendJson({ command: "get_pending_users" });
@@ -43,21 +45,11 @@ export default function WaiterScreen() {
         sendJson({ command: "verify_user", user_id: id });
         setPendingUsers((prev) => prev.filter((user) => user.id !== id));
     };
-    
+
     const handleReject = (id: number) => {
-        Alert.alert("Confirm rejection", "Are you sure you want to reject this user?", [
-            { text: "Cancel", style: "cancel" },
-            {
-                text: "Reject",
-                style: "destructive",
-                onPress: () => {
-                    sendJson({ command: "reject_user", user_id: id });
-                    setPendingUsers((prev) => prev.filter((user) => user.id !== id));
-                },
-            },
-        ]);
+        setSelectedUserId(id);
+        setShowModal(true);
     };
-    
 
     const handleExpandToggle = (id: number) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -68,7 +60,7 @@ export default function WaiterScreen() {
         const isExpanded = item.id === expandedUserId;
 
         return (
-            <TouchableOpacity onPress={() => setExpandedUserId(isExpanded ? null : item.id)}>
+            <TouchableOpacity onPress={() => handleExpandToggle(item.id)} activeOpacity={1}>
                 <View style={styles.card}>
                     <View style={styles.info}>
                         <Text style={styles.name}>{item.name}</Text>
@@ -103,8 +95,6 @@ export default function WaiterScreen() {
         );
     };
 
-
-
     return (
         <>
             <Stack.Screen options={{ title: "Requests for consideration" }} />
@@ -116,6 +106,21 @@ export default function WaiterScreen() {
                     contentContainerStyle={styles.container}
                     ListEmptyComponent={<Text style={styles.empty}>No pending users</Text>}
                 />
+                {showModal && selectedUserId !== null && (
+                    <CustomAlert
+                        visible={showModal}
+                        onClose={() => {
+                            setShowModal(false);
+                            setSelectedUserId(null);
+                        }}
+                        onConfirm={() => {
+                            sendJson({ command: "reject_user", user_id: selectedUserId });
+                            setPendingUsers((prev) => prev.filter((user) => user.id !== selectedUserId));
+                            setShowModal(false);
+                            setSelectedUserId(null);
+                        }}
+                    />
+                )}
             </SafeAreaView>
         </>
     );
@@ -144,9 +149,9 @@ const styles = StyleSheet.create({
     },
     divider: {
         height: 2,
-        backgroundColor: "#444", // или любой другой цвет
+        backgroundColor: "#444",
         marginVertical: 8,
-    },      
+    },
     que: {
         width: "100%",
         display: "flex",
