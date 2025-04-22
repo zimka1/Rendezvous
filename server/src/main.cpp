@@ -86,7 +86,11 @@ const unordered_map<string, int> COMMAND_MAP = {
         {"get_messages", 5},      // Command for retrieving messages between users
         {"get_last_message", 6},  // Command for fetching the last message between users
         {"save_read_private_msg", 7}, // Command for saving a private message and marking it as read
-        {"get_unread_messages_count", 8} // Command for getting the count of unread messages
+        {"get_unread_messages_count", 8}, // Command for getting the count of unread messages
+        {"get_pending_users", 9},
+        {"verify_user", 10},
+        {"reject_user", 11}
+
 };
 
 
@@ -112,7 +116,6 @@ void verify_token(const string& token) {
 
    
 }
-
 
 
 // === Main ===
@@ -249,15 +252,16 @@ int main() {
                     string email = parsed["email"];
                     string password = parsed["password"];
                     int user_id;
+                    string role;
 
-                    std::optional<string> dbError = login(email, password, user_id);
+                    std::optional<string> dbError = login(email, password, user_id, role);
 
                     if (dbError.has_value()) {
                         respond_db_error(res, dbError.value());
                         return;
                     }
 
-                    if (load_env()) {return;};
+                    if (load_env()) { return; }
                     const char* jwt_secret = std::getenv("JWT_SECRET");
                     if (!jwt_secret) {
                         std::cerr << "JWT_SECRET not set in environment!" << std::endl;
@@ -273,10 +277,11 @@ int main() {
 
                     json response = {
                             {"user_id", user_id},
-                            {"token", token}
+                            {"token", token},
+                            {"role", role}
                     };
-                    respond_ok(res, "text/plain", response.dump());
 
+                    respond_ok(res, "text/plain", response.dump());
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
@@ -289,6 +294,7 @@ int main() {
                 cout << "Login aborted by client" << endl;
             });
         })
+
 
         .get("/get_user", [conn](auto* res, auto* req) {
             try {
@@ -515,14 +521,15 @@ int main() {
                         json parsed = json::parse(message);
                         string command = parsed["command"];
 
-                        if (!parsed.contains("token")) {
-                            ws->send("Missing token", uWS::OpCode::TEXT);
-                            ws->close();
-                            return;
-                        }
-                        string token = parsed["token"];
-                        verify_token(token);
+//                        if (!parsed.contains("token")) {
+//                            ws->send("Missing token", uWS::OpCode::TEXT);
+//                            ws->close();
+//                            return;
+//                        }
+//                        string token = parsed["token"];
+//                        verify_token(token);
 
+                        cout << command << endl;
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;
 
@@ -535,6 +542,9 @@ int main() {
                             case 6: process_get_last_message(parsed, ws); break;
                             case 7: saveMessage(parsed, ws); break;
                             case 8: process_get_unreadMessagesCount(parsed, ws); break;
+                            case 9: process_get_pending_users(ws); break;
+                            case 10: process_verify_user(parsed, ws); break;
+                            case 11: process_reject_user(parsed, ws); break;
                         }
                     } catch (...) {
                         ws->send("Invalid JSON", uWS::OpCode::TEXT);

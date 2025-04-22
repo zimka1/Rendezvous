@@ -4,6 +4,60 @@
 
 using namespace std;
 
+
+void process_get_pending_users(uWS::WebSocket<false, true, UserData>* ws) {
+    const char* sql = "SELECT id, name, nickname, sex FROM users WHERE reviewed = FALSE";
+    PGresult* res = PQexec(db, sql);
+
+    json users = json::array();
+
+    if (PQresultStatus(res) == PGRES_TUPLES_OK) {
+        int rows = PQntuples(res);
+        for (int i = 0; i < rows; ++i) {
+            users.push_back({
+                {"id", std::stoi(PQgetvalue(res, i, 0))},
+                {"name", PQgetvalue(res, i, 1)},
+                {"nickname", PQgetvalue(res, i, 2)},
+                {"sex", PQgetvalue(res, i, 3)}
+            });
+        }
+    }
+    PQclear(res);
+
+    json response = {
+            {"command", "pending_users"},
+            {"users", users}
+    };
+    ws->send(response.dump(), uWS::OpCode::TEXT);
+}
+
+
+void process_verify_user(json parsed, uWS::WebSocket<false, true, UserData>* ws) {
+    int user_id = parsed["user_id"];
+    const char* sql = "UPDATE users SET reviewed = TRUE WHERE id = $1";
+    std::string id_str = std::to_string(user_id);
+    const char* params[1] = { id_str.c_str() };
+
+    PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
+    PQclear(res);
+
+    ws->send(json({{"command", "user_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+}
+
+void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws) {
+    int user_id = parsed["user_id"];
+    const char* sql = "DELETE FROM users WHERE id = $1";
+    std::string id_str = std::to_string(user_id);
+    const char* params[1] = { id_str.c_str() };
+
+    PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
+    PQclear(res);
+
+    ws->send(json({{"command", "user_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+}
+
+
+
 // Process private message
 void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     // Extract sender, recipient, and message from the parsed JSON data

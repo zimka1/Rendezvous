@@ -11,12 +11,15 @@ import React, {
 type WebSocketContextType = {
   socket: WebSocket | null;
   sendJson: (data: any) => void;
+  addMessageListener: (cb: (msg: any) => void) => void;
+  removeMessageListener: (cb: (msg: any) => void) => void;
 };
 
-// Create a context with default values
 const WebSocketContext = createContext<WebSocketContextType>({
   socket: null,
   sendJson: () => {},
+  addMessageListener: () => {},
+  removeMessageListener: () => {},
 });
 
 // Provider component that manages WebSocket connection
@@ -27,6 +30,8 @@ export const WebSocketProvider = ({
 }) => {
   const socketRef = useRef<WebSocket | null>(null); // Keeps a reference to the WebSocket instance
   const [socket, setSocket] = useState<WebSocket | null>(null); // Stores socket in state for possible UI updates
+
+  const listenersRef = useRef<((msg: any) => void)[]>([]);
 
   useEffect(() => {
     // Create a new WebSocket connection
@@ -40,8 +45,29 @@ export const WebSocketProvider = ({
     };
 
     ws.onmessage = (event) => {
-      console.log("Message from server:", event.data);
+      try {
+        const raw = event.data;
+    
+        if (typeof raw !== "string") {
+          console.warn("Non-string message received:", raw);
+          return;
+        }
+    
+        const trimmed = raw.trim();
+    
+        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+          console.warn("Skipped non-JSON message:", trimmed);
+          return;
+        }
+    
+        const data = JSON.parse(trimmed);
+        listenersRef.current.forEach((cb) => cb(data));
+      } catch (e) {
+        console.error("Invalid WebSocket message", e);
+      }
     };
+    
+    
 
     ws.onerror = (error) => {
       console.error("WebSocket error:", error);
@@ -67,8 +93,17 @@ export const WebSocketProvider = ({
     }
   };
 
+  const addMessageListener = (cb: (msg: any) => void) => {
+    listenersRef.current.push(cb);
+  };
+
+  const removeMessageListener = (cb: (msg: any) => void) => {
+    listenersRef.current = listenersRef.current.filter((fn) => fn !== cb);
+  };
+
+
   return (
-    <WebSocketContext.Provider value={{ socket, sendJson }}>
+    <WebSocketContext.Provider value={{ socket, sendJson, addMessageListener, removeMessageListener }}>
       {children}
     </WebSocketContext.Provider>
   );

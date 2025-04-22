@@ -110,9 +110,10 @@ std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data)
 
 std::optional<string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference, string& bio) {
     const char* insertSQL = R"(
-        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, reviewed)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false)
     )";
+
 
     const char* genderParam = gender.empty() ? nullptr : gender.c_str();
 
@@ -134,12 +135,12 @@ std::optional<string> register_user(string& name, string& email, string& nicknam
 }
 
 
-std::optional<std::string> login(string& email, string& password, int &user_id) {
+std::optional<std::string> login(string& email, string& password, int& user_id, std::string& role) {
     if (email.empty() || password.empty()) {
         return std::make_optional<std::string>("Email and password are required");
     }
 
-    const char* query = "SELECT id, password_salt, password_hash FROM users WHERE email = $1";
+    const char* query = "SELECT id, password_salt, password_hash, role, reviewed FROM users WHERE email = $1";
     const char* params[1] = { email.c_str() };
 
     PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
@@ -159,15 +160,25 @@ std::optional<std::string> login(string& email, string& password, int &user_id) 
         user_id = std::stoi(PQgetvalue(result, 0, 0));
         string salt_hex = PQgetvalue(result, 0, 1);
         string hash_hex = PQgetvalue(result, 0, 2);
+        role = PQgetvalue(result, 0, 3);
+        bool reviewed = std::string(PQgetvalue(result, 0, 4)) == "t";
 
         if (!verify_password(password, salt_hex, hash_hex)) {
             PQclear(result);
             return std::make_optional<std::string>("Invalid email or password");
         }
+
+        if (!reviewed) {
+            PQclear(result);
+            return std::make_optional<std::string>("Your account is awaiting review.");
+        }
+
     } catch (const std::exception& e) {
         PQclear(result);
         return std::make_optional<std::string>("Error processing user data");
     }
+
+
 
     PQclear(result);
     return std::nullopt;

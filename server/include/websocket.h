@@ -6,7 +6,9 @@
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
-
+void process_get_pending_users(uWS::WebSocket<false, true, UserData>* ws);
+void process_verify_user(json parsed, uWS::WebSocket<false, true, UserData>* ws);
+void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws);
 void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData> *ws);
 void process_registration(json parsed_data, uWS::WebSocket<false, true, UserData> *ws);
 void process_login(json parsed_data, uWS::WebSocket<false, true, UserData> *ws);
