@@ -108,18 +108,17 @@ export default function WaiterScreen() {
                 />
                 {showModal && selectedUserId !== null && (
                     <CustomAlert
-                        visible={showModal}
-                        onClose={() => {
-                            setShowModal(false);
-                            setSelectedUserId(null);
-                        }}
-                        onConfirm={() => {
-                            sendJson({ command: "reject_user", user_id: selectedUserId });
-                            setPendingUsers((prev) => prev.filter((user) => user.id !== selectedUserId));
-                            setShowModal(false);
-                            setSelectedUserId(null);
-                        }}
-                    />
+                    visible={showModal}
+                    onClose={() => setShowModal(false)}
+                    onConfirm={() => {
+                      sendJson({ command: "reject_user", user_id: selectedUserId });
+                      setShowModal(false);
+                    }}
+                    title="Confirm rejection"
+                    message="Do you really want to reject this person?"
+                    cancelText="Cancel"
+                    confirmText="Reject"
+                  />
                 )}
             </SafeAreaView>
         </>
@@ -150,16 +149,17 @@ const styles = StyleSheet.create({
     divider: {
         height: 2,
         backgroundColor: "#444",
-        marginVertical: 8,
+        marginTop: 8,
+        marginBottom: 15,
     },
     que: {
         width: "100%",
         display: "flex",
         justifyContent: "center",
-        marginBottom: 10,
+        marginBottom: 20,
     },
     sex: {
-        fontSize: 20,
+        fontSize: 22,
         textAlign: "center",
         color: "#fff",
     },

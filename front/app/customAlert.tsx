@@ -1,41 +1,54 @@
 import React from "react";
 import {
-    Modal,
-    View,
-    Text,
-    TouchableOpacity,
-    StyleSheet,
-    Dimensions,
-    Pressable,
+  Modal,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Dimensions,
+  Pressable,
 } from "react-native";
 
-export default function CustomAlert({ visible, onClose, onConfirm }: any) {
-    return (
-        <Modal
-            visible={visible}
-            transparent
-            animationType="fade"
-            onRequestClose={onClose}
-        >
-            <Pressable style={styles.backdrop} onPress={onClose}>
-                <View style={styles.modalContent}>
-                    <Text style={styles.title}>Confirm rejection</Text>
-                    <Text style={styles.message}>
-                        Are you sure you want to reject this user?
-                    </Text>
-                    <View style={styles.buttons}>
-                        <TouchableOpacity style={styles.cancel} onPress={onClose}>
-                            <Text style={styles.btnText}>Cancel</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity style={styles.reject} onPress={onConfirm}>
-                            <Text style={styles.btnText}>Reject</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            </Pressable>
-        </Modal>
-    );
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title?: string;
+  message?: string;
+  cancelText?: string;
+  confirmText?: string;
+};
+
+export default function CustomAlert({
+  visible,
+  onClose,
+  onConfirm,
+  title = "Confirm action",
+  message = "Are you sure you want to proceed?",
+  cancelText = "Cancel",
+  confirmText = "OK",
+}: Props) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <View style={styles.modalContent}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
+          <View style={styles.buttons}>
+            <TouchableOpacity style={styles.cancel} onPress={onClose}>
+              <Text style={styles.btnText}>{cancelText}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.confirm} onPress={onConfirm}>
+              <Text style={styles.btnText}>{confirmText}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Pressable>
+    </Modal>
+  );
 }
+
+const { width } = Dimensions.get("window");
 
 const styles = StyleSheet.create({
     backdrop: {
@@ -82,7 +95,7 @@ const styles = StyleSheet.create({
         backgroundColor: "#444",
         borderRadius: 6,
     },
-    reject: {
+    confirm: {
         width: 90,
         height: 45,
         backgroundColor: "#FF5252",
