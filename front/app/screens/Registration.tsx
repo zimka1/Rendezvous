@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import styles from "./RegistrationStyles";
+import styles from "../styles/RegistrationStyles";
 import {
   Keyboard,
   TouchableWithoutFeedback,
@@ -10,7 +10,7 @@ import {
   Animated,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { MaleIcon, FemaleIcon } from "./ReloadIcon";
+import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 import { Stack, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -157,7 +157,7 @@ export default function RegistrationScreen() {
             >
               <TouchableOpacity style={styles.button} onPress={() => {
                 router.push({
-                  pathname: "/bio",
+                  pathname: "./bio",
                   params: {
                     name,
                     email,
@@ -176,7 +176,7 @@ export default function RegistrationScreen() {
             </LinearGradient>
 
             {/* Navigation to login screen */}
-            <TouchableOpacity onPress={() => router.push("/login")}>
+            <TouchableOpacity onPress={() => router.push("./login")}>
               <Text style={styles.footer}>Already have account</Text>
             </TouchableOpacity>
 

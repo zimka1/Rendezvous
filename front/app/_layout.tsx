@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { UserProvider } from "./context/UserContext";
 import { WebSocketProvider } from "./context/WebSocketContext";
-import GlobalAlertRenderer from "./globalAlertRenderer";
+import GlobalAlertRenderer from "./components/globalAlertRenderer";
 
 export default function RootLayout() {
   return (

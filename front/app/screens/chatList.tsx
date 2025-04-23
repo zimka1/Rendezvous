@@ -12,11 +12,11 @@ import {
     ProfileIcon,
     HeartIcon,
     ChatIcon,
-} from "./chatListIcons";
-import styles from "./chatListStyles";
-import { useWebSocket } from "./context/WebSocketContext";
+} from "../components/chatListIcons";
+import styles from "../styles/chatListStyles";
+import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useUser } from "./context/UserContext";
+import { useUser } from "../context/UserContext";
 
 // Define the shape of each user/chat item
 interface ChatItem {
@@ -136,7 +136,7 @@ export default function ChatListScreen() {
                 style={styles.chatItem}
                 onPress={() =>
                     router.replace(
-                        `/chat/${item.id}?name=${encodeURIComponent(item.name)}&unread_count=${item.unread_count || 0}`
+                        `./chat/${item.id}?name=${encodeURIComponent(item.name)}&unread_count=${item.unread_count || 0}`
                     )
                 }
             >
@@ -221,7 +221,7 @@ export default function ChatListScreen() {
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() =>
-                            router.replace(`../profile/${userId}`)}>
+                            router.replace(`./profile/${userId}`)}>
                             <Text style={styles.footerIcon}>
                                 <ProfileIcon size={40} color="#B3B3B3" />
                             </Text>

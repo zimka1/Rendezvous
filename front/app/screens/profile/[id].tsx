@@ -9,18 +9,18 @@ import {
     ActivityIndicator,
     Alert,
 } from 'react-native';
-import styles from "../profileStyle";
+import styles from "../../styles/profileStyle";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SERVER_IP } from '../config';
+import { SERVER_IP } from '../../config';
 import { Stack, useRouter } from "expo-router";
-import { useUser } from '../context/UserContext';
+import { useUser } from '../../context/UserContext';
 import {
     SettingsIcon,
     ProfileIcon,
     HeartIcon,
     ChatIcon,
-} from "../chatListIcons";
+} from "../../components/chatListIcons";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 

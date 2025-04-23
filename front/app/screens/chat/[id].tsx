@@ -1,0 +1,355 @@
+import React, { useEffect, useRef, useState, useLayoutEffect } from "react";
+import {
+    Keyboard,
+    TouchableWithoutFeedback,
+    View,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    FlatList,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    ActivityIndicator,
+    Alert,
+} from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import styles from "../../styles/chatStyles";
+import { useUser } from "../../context/UserContext";
+import { useWebSocket } from "../../context/WebSocketContext";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { SERVER_IP } from "../../config";
+
+export default function ChatScreen() {
+    const { userId } = useUser();
+    const { socket, sendJson } = useWebSocket();
+    const router = useRouter();
+    const { token } = useUser();
+
+    // Extract parameters passed from chat list
+    const { id, name, avatar, unread_count } = useLocalSearchParams<{
+        id: string;
+        name: string;
+        avatar?: string;
+        unread_count: string;
+    }>();
+
+    const [userInfo, setUserInfo] = useState<any>(null);
+    const [loadingUser, setLoadingUser] = useState(true);
+
+    const flatListRef = useRef<FlatList>(null);
+    const [messages, setMessages] = useState<any[]>([]);
+    const [input, setInput] = useState("");
+
+    const targetUserId = parseInt(id);
+    const unreadMessagesCount = parseInt(unread_count);
+
+    // Fetch user data for header
+    useEffect(() => {
+        const fetchUserData = async () => {
+            try {
+                const response = await fetch(`${SERVER_IP}/get_user?id=${id}`, {
+                    method: "GET",
+                    headers: {
+                        Authorization: "Bearer " + token,
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch user data');
+                }
+
+                const text = await response.text();
+                const data = JSON.parse(text);
+                setUserInfo(data);
+            } catch (error) {
+                Alert.alert('Error', error.message);
+            } finally {
+                setLoadingUser(false);
+            }
+        };
+
+        fetchUserData();
+    }, [id, token]);
+
+    // Scroll to bottom when messages update
+    useEffect(() => {
+        setTimeout(() => {
+            if (flatListRef.current) {
+                flatListRef.current.scrollToEnd({ animated: true });
+            }
+        }, 100);
+    }, [messages]); // Прокрутка при изменении сообщений
+    
+
+    // Scroll to bottom when keyboard appears
+    useEffect(() => {
+        const keyboardListener = Keyboard.addListener("keyboardDidShow", () => {
+            setTimeout(() => {
+                flatListRef.current?.scrollToEnd({ animated: true });
+            }, 50);
+        });
+
+        return () => keyboardListener.remove();
+    }, []);
+
+    // WebSocket message listener
+    useEffect(() => {
+        if (!socket || !userId) return;
+
+        const handleMessage = (event: MessageEvent) => {
+            const raw = event.data?.trim();
+            if (!raw.startsWith("{") && !raw.startsWith("[")) return;
+
+            try {
+                const data = JSON.parse(raw);
+
+                // Handle previously read messages
+                if (data.command === "onlyReadMessages") {
+                    const adapted = data.messages.map((msg: any) => ({
+                        id: `srv-${msg.id}-${Math.random()}`,
+                        text: msg.message,
+                        fromMe: msg.from === userId,
+                        hasBeenRead: true,
+                    }));
+                    setMessages(adapted);
+                }
+
+                // Handle unread messages
+                if (data.command === "onlyUnreadMessages") {
+                    const adapted = data.messages.map((msg: any) => ({
+                        id: msg.id.toString(),
+                        text: msg.message,
+                        fromMe: msg.from === userId,
+                        hasBeenRead: false,
+                    }));
+                    setMessages((prev) => [...prev, ...adapted]);
+                }
+
+                // Handle new incoming private message
+                if (data.command === "private_msg") {
+                    if (data.user_from === targetUserId) {
+                        // Mark message as read
+                        sendJson({
+                            command: "save_read_private_msg",
+                            user_to: data.user_to,
+                            user_from: data.user_from,
+                            message: data.message,
+                            hasBeenRead: 1,
+                            token: token
+                        });
+
+                        // Refresh message list
+                        sendJson({
+                            command: "get_messages",
+                            user_id: targetUserId,
+                            token: token
+                        });
+                    } else {
+                        sendJson({
+                            command: "save_read_private_msg",
+                            user_to: data.user_to,
+                            user_from: data.user_from,
+                            message: data.message,
+                            hasBeenRead: 0,
+                            token: token
+                        });
+                    }
+                }
+
+                // Server confirms a message was sent
+                if (data.command === "sentAcknowledgement") {
+                    if (data.user_to === targetUserId) {
+                        sendJson({
+                            command: "get_messages",
+                            user_id: targetUserId,
+                            token: token
+                        });
+                    }
+                }
+            } catch (err) {
+                console.warn("Invalid WebSocket message:", raw);
+            }
+        };
+
+        socket.addEventListener("message", handleMessage);
+
+        // On initial connect, load messages
+        if (socket.readyState === WebSocket.OPEN) {
+            sendJson({
+                command: "get_messages",
+                user_id: targetUserId,
+                token: token
+            });
+        }
+
+        return () => {
+            socket.removeEventListener("message", handleMessage);
+        };
+    }, [socket, userId]);
+
+    // Send message logic
+    const handleSend = () => {
+        if (!input.trim() || !socket || !userId) return;
+
+        const message = {
+            command: "private_msg",
+            user_from: userId,
+            user_to: targetUserId,
+            message: input,
+            token: token
+        };
+        // Add message locally
+        setMessages((prev) => [
+            ...prev,
+            {
+                id: `local-${Date.now()}`,
+                text: input,
+                fromMe: true,
+                hasBeenRead: false,
+            },
+        ]);
+
+        sendJson(message);
+
+        setInput("");
+
+        setTimeout(() => {
+            flatListRef.current?.scrollToEnd({ animated: true });
+        }, 100);
+    };
+
+    // Split messages into read and unread
+    const readMessages = messages.filter((msg) => msg.hasBeenRead);
+    const unreadMessages = messages.filter((msg) => !msg.hasBeenRead);
+
+    const displayMessages = [
+        ...readMessages,
+        ...(unreadMessages.length > 0
+            ? [{ id: "divider", type: "divider" }, ...unreadMessages]
+            : []),
+    ];
+
+    // Render each message bubble, and insert divider before unread messages
+    const renderItem = ({ item }: { item: any }) => {
+        if (item.type === "divider") {
+            return (
+                <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
+                    <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
+                    <View
+                        style={{
+                            paddingHorizontal: 12,
+                            paddingVertical: 2,
+                            backgroundColor: "#3a3a3a",
+                            borderRadius: 6,
+                            marginHorizontal: 8,
+                        }}
+                    >
+                        <Text
+                            style={{
+                                color: "#eee",
+                                fontSize: 12,
+                                fontFamily: "monospace",
+                                letterSpacing: 0.5,
+                            }}
+                        >
+                            Unread messages
+                        </Text>
+                    </View>
+                    <View style={{ flex: 1, height: 1, backgroundColor: "#555" }} />
+                </View>
+            );
+        }
+
+        return (
+            <View
+                style={[
+                    styles.messageBubble,
+                    item.fromMe ? styles.myMessage : styles.theirMessage,
+                ]}
+            >
+                <Text style={styles.messageText}>{item.text}</Text>
+            </View>
+        );
+    };
+
+    if (loadingUser) {
+        return (
+            <SafeAreaView style={styles.container}>
+                <ActivityIndicator size="large" color="#FF4081" />
+            </SafeAreaView>
+        );
+    }
+
+    return (
+        <>
+            <Stack.Screen options={{ headerShown: false }} />
+            <StatusBar style="light" backgroundColor="#121212" />
+
+            <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
+                <KeyboardAvoidingView
+                    style={{ flex: 1 }}
+                    behavior={Platform.OS === "ios" ? "padding" : undefined}
+                >
+                    <View style={{ flex: 1 }}>
+                        {/* Header with back button, name, and avatar */}
+                        <View style={styles.header}>
+                            <TouchableOpacity onPress={() => router.replace("../chatList")}>
+                                <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
+                            </TouchableOpacity>
+                            <Text style={styles.headerTitle}>{userInfo?.name || name}</Text>
+                            <TouchableOpacity onPress={() => router.replace(`../profile/${id}`)}>
+                                {userInfo?.avatar ? (
+                                    <Image source={{ uri: userInfo.avatar }} style={styles.headerAvatar} />
+                                ) : (
+                                    <View style={styles.avatarPlaceholder}>
+                                        <Text style={styles.avatarInitial}>
+                                            {userInfo?.name?.charAt(0).toUpperCase()}
+                                        </Text>
+                                    </View>
+                                )}
+                            </TouchableOpacity>
+                        </View>
+
+                        {/* Message list */}
+                        <FlatList
+                            ref={flatListRef}
+                            data={displayMessages}
+                            renderItem={renderItem}
+                            keyExtractor={(item) => item.id}
+                            style={styles.messageContainer}
+                            contentContainerStyle={{ paddingVertical: 10 }}
+                            scrollEnabled
+                            keyboardShouldPersistTaps="handled"
+                            keyboardDismissMode="on-drag"
+                            onContentSizeChange={() =>
+                                flatListRef.current?.scrollToEnd({ animated: true })
+                            }
+                            ListFooterComponent={<View style={{ height: 10 }} />}
+                        />
+
+                        {/* Input field and send button */}
+                        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+                            <View style={styles.inputContainer}>
+                                <TextInput
+                                    value={input}
+                                    onChangeText={setInput}
+                                    placeholder="Enter your message..."
+                                    placeholderTextColor="#aaa"
+                                    style={styles.input}
+                                    onSubmitEditing={handleSend}
+                                    returnKeyType="send"
+                                />
+                                <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
+                                    <Ionicons name="send" size={17} color="#fff" />
+                                </TouchableOpacity>
+                            </View>
+                        </TouchableWithoutFeedback>
+                    </View>
+                </KeyboardAvoidingView>
+            </SafeAreaView>
+        </>
+    );
+}

@@ -17,8 +17,8 @@ import {
   CameraType,
 } from 'expo-camera'
 import { useRouter } from 'expo-router'
-import { SERVER_IP } from './config'
-import { useUser } from './context/UserContext'
+import { SERVER_IP } from '../config'
+import { useUser } from '../context/UserContext'
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()

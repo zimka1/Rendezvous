@@ -11,8 +11,8 @@ import {
 import { Stack, useRouter, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import styles from "./bioInputStyle";
-import { SERVER_IP } from "./config";
+import styles from "../styles/bioInputStyle";
+import { SERVER_IP } from "../config";
 
 export default function BioScreen() {
     const [bio, setBio] = useState('');
@@ -42,7 +42,7 @@ export default function BioScreen() {
                 const resText = await response.text();
                 console.log("Success:", resText);
                 Alert.alert("Success", "Registration completed!");
-                router.push("/updatePhoto");
+                router.push("./updatePhoto");
             }
         } catch (error: any) {
             console.error("Network error:", error);

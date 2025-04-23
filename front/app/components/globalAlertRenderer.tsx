@@ -1,5 +1,5 @@
 import React from "react";
-import { useWebSocket } from "./context/WebSocketContext";
+import { useWebSocket } from "../context/WebSocketContext";
 import {CustomAlertWithOneButton} from "./customAlert";
 
 export default function GlobalAlertRenderer() {

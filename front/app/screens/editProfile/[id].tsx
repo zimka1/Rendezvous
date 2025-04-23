@@ -9,15 +9,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { useUser } from "../context/UserContext";
 import { Stack, useRouter } from "expo-router";
-import { SERVER_IP } from "../config";
-import styles from "../profileEditStyle";
+import { SERVER_IP } from "../../config";
+import styles from "../../styles/profileEditStyle";
 import { Keyboard, TouchableWithoutFeedback } from "react-native";
-
+import { useUser } from "../../context/UserContext";
 import { Platform } from "react-native";
-import FloatingInput from "../FloatingEditableInput";
-import FloatingDatePicker from "../FloatingDatePicker";
+import FloatingInput from "../../components/FloatingEditableInput";
+import FloatingDatePicker from "../../components/FloatingDatePicker";
 
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useLocalSearchParams } from "expo-router";

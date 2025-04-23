@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import styles from "../chatStyles";
+import styles from "../styles/chatStyles";
 import { useUser } from "../context/UserContext";
 import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -211,7 +211,7 @@ export default function ChatScreen() {
                 hasBeenRead: false,
             },
         ]);
-        
+
         sendJson(message);
 
         setInput("");

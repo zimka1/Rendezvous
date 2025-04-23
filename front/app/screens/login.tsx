@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import styles from "./loginStyles";
+import styles from "../styles/loginStyles";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -10,13 +10,13 @@ import {
     Alert,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { GoogleIcon } from "./loginIcon";
+import { GoogleIcon } from "../components/loginIcon";
 import { Stack, useRouter } from "expo-router";
-import { useUser } from "./context/UserContext";
-import { useWebSocket } from "./context/WebSocketContext";
+import { useUser } from "../context/UserContext";
+import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { SERVER_IP } from "./config";
-import { CustomAlertWithOneButton } from "./customAlert";
+import { SERVER_IP } from "../config";
+import { CustomAlertWithOneButton } from "../components/customAlert";
 
 
 export default function LoginScreen() {
@@ -73,9 +73,9 @@ export default function LoginScreen() {
 
             // Navigate based on role
             if (json.role === "waiter") {
-                router.replace("./waiterScreen");
+                router.replace("./screens/waiterScreen");
             } else {
-                router.replace("./qrCodeScanner");
+                router.replace("./screens/qrCodeScanner");
             }
         } catch (error: any) {
             showAlert("Connection lost 😔", "Please check your internet connection and try again. If the issue persists, make sure your device is within a stable signal range.", "Refresh");
