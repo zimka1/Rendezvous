@@ -62,7 +62,7 @@ export default function LoginScreen() {
             if (json.role === "waiter") {
                 router.replace("./waiterScreen");
             } else {
-                router.replace("./chatList");
+                router.replace("./qrCodeScanner");
             }
         } catch (error: any) {
             Alert.alert("Network Error", error.message);

@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 #include <cppcodec/base64_rfc4648.hpp>
 #include <fstream>
-//#include <httplib.h>
 #include <cstdlib>
 #include <jwt-cpp/jwt.h>
 
@@ -336,6 +335,53 @@ int main() {
             }
         })
 
+
+        .post("/add_user_to_bar", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, conn, authHeader_ptr](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    string authHeader = *authHeader_ptr;
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
+                        respond_json_error(res, "Invalid or missing Authorization header");
+                        return;
+                    }
+
+                    std::string token = authHeader.substr(7);
+                    try {
+                        verify_token(token);
+                    } catch (const std::exception& e) {
+                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        return;
+                    }
+
+                    json parsed = json::parse(*body);
+
+                    int user_id = parsed["uid"];
+                    int bar_id = parsed["bar_id"];
+                    int table_num = parsed["table_num"];
+                    cout << "USER ID: " << user_id << " BAR ID: " << bar_id << " Table NUM: " << table_num << endl;
+                    std::string error_message;
+                    if (!add_user_to_bar(user_id, bar_id, table_num)) {
+                        respond_db_error(res, error_message);
+                        return;
+                    }
+
+                    respond_ok(res, "application/json", "{\"status\":\"success\",\"bar_id\":" + std::to_string(bar_id) + "}");
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, std::string("Exception: ") + e.what());
+                    }
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Update aborted by client" << std::endl;
+            });
+        })
 
         .put("/update_user", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();

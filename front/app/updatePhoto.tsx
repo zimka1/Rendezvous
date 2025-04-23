@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingVertical: 18,
     paddingHorizontal: 30,
-    backgroundColor: '#FF4081',
+    backgroundColor: '#404040',
     borderRadius: 4,
   },
   rectButtonText: {

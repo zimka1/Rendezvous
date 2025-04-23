@@ -1,0 +1,231 @@
+// app/updatePhoto.tsx
+import React, { useState, useEffect, useRef } from 'react'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  StyleSheet,
+  Button,
+} from 'react-native'
+import {
+  CameraView,
+  useCameraPermissions,
+  PermissionStatus,
+  CameraType,
+  BarcodeScanningResult,
+} from 'expo-camera'
+import { useRouter } from 'expo-router'
+import { SERVER_IP } from './config'
+import { useUser } from './context/UserContext'
+
+export default function UpdatePhoto() {
+  const [permission, requestPermission] = useCameraPermissions()
+  const [facing, setFacing] = useState<CameraType>('back')
+  const [scanning, setScanning] = useState(true)
+  const cameraRef = useRef<any>(null)
+  const router = useRouter()
+  const { userId, token } = useUser()
+  const processingRef = useRef(false) 
+  // ask for permission on mount
+  useEffect(() => {
+    if (!permission) return
+    if (permission.status !== PermissionStatus.GRANTED) {
+      requestPermission()
+    }
+  }, [permission])
+
+  if (!permission) {
+    // still loading
+    return <ActivityIndicator style={styles.loader} size="large" />
+  }
+  if (permission.status !== PermissionStatus.GRANTED) {
+    // not granted yet
+    return (
+      <View style={styles.centered}>
+        <Text style={styles.message}>Camera permission is required.</Text>
+        <Button title="Grant Permission" onPress={requestPermission} />
+      </View>
+    )
+  }
+
+  const uploadBarInfo = async (barId: number, tableId: number) => {
+    console.log(barId, userId, tableId)
+    try {
+      const res = await fetch(`${SERVER_IP}/add_user_to_bar`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ uid: userId, bar_id: barId, table_num: tableId }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const data = await res.json()
+      // handle returned data if needed
+      Alert.alert('Joined bar!', `You’re now at bar ${data}`)
+
+    } catch (e: any) {
+      Alert.alert('Error', e.message || 'Failed to join bar')
+    }
+  }
+
+  const toggleFacing = () => {
+    setFacing((f) => (f === 'back' ? 'front' : 'back'))
+  }
+
+  const handleBarcodeScanned = ({ data }: BarcodeScanningResult) => {
+    if (processingRef.current) return
+    processingRef.current = true  
+    setScanning(false)
+  
+    // Quick parser for "bar_id=1;table_num=9"
+    const parts = data.split(';')
+    const obj: Record<string, number> = {}
+  
+    for (let part of parts) {
+      const [key, val] = part.split('=')
+      if (!key || !val) {
+        processingRef.current = false
+        return Alert.alert('Invalid QR', 'Malformed data', [
+          { text: 'OK', onPress: () => setScanning(true) }
+        ])
+      }
+      obj[key.trim()] = parseInt(val, 10)
+    }
+  
+    const bar_id    = obj['bar_id']
+    const table_num = obj['table_num']
+  
+    if (typeof bar_id !== 'number' || typeof table_num !== 'number') {
+      return Alert.alert('Invalid QR', 'Couldn’t find bar_id or table_num', [
+        { text: 'OK', onPress: () => setScanning(true) }
+      ])
+    }
+    Alert.alert(
+      'Join Bar?',
+      `Bar #${bar_id}, table #${table_num}`,
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => {
+            setTimeout(() => setScanning(true), 1000);
+          } },
+        { text: 'Join', onPress: async () => {
+            await uploadBarInfo(bar_id, table_num)
+            router.replace('./login')
+          }
+        }
+      ],
+      { cancelable: false }
+    )
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.cameraWrapper}>
+        <CameraView
+          ref={cameraRef}
+          style={styles.camera}
+          facing={facing}
+          barcodeScannerSettings={{
+            barcodeTypes: ['qr'],
+          }}
+          onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
+        >
+          <View style={styles.topButtons}>
+            <TouchableOpacity onPress={toggleFacing} style={styles.button}>
+              <Text style={styles.buttonText}>Flip</Text>
+            </TouchableOpacity>
+          </View>
+          
+          <View style={styles.scanOverlay}>
+            <View style={styles.scanFrame} />
+            <Text style={styles.scanText}>Align QR code within the frame</Text>
+          </View>
+        </CameraView>
+      </View>
+      
+      <TouchableOpacity
+        style={styles.rectButton}
+        onPress={() => router.replace("./chatList")}
+      >
+        <Text style={styles.rectButtonText}>Cancel</Text>
+      </TouchableOpacity>
+    </View>
+  )
+}
+
+const WIDTH = 350
+const HEIGHT = 500
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#111',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  loader: { flex: 1, justifyContent: 'center' },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  message: { color: '#fff', marginBottom: 12, textAlign: 'center' },
+  cameraWrapper: {
+    width: WIDTH,
+    height: HEIGHT,
+    borderRadius: 30,
+    overflow: 'hidden',
+    backgroundColor: '#000',
+  },
+  camera: { flex: 1 },
+  topButtons: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+  },
+  button: {
+    padding: 8,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 4,
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 14,
+  },
+  rectButton: {
+    marginTop: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 30,
+    backgroundColor: '#404040',
+    borderRadius: 4,
+  },
+  rectButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  scanOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  scanFrame: {
+    width: 250,
+    height: 250,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.7)',
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  scanText: {
+    color: '#fff',
+    marginTop: 20,
+    fontSize: 16,
+    textAlign: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    padding: 8,
+    borderRadius: 4,
+  },
+})

@@ -43,6 +43,7 @@ export default function EditProfileScreen() {
         const fetchUser = async () => {
             try {
                 const res = await fetch(`${SERVER_IP}/get_user?id=${id}`, {
+                    method: 'GET', 
                     headers: {
                         Authorization: "Bearer " + token,
                     },
