@@ -12,7 +12,7 @@ import {
 import { useWebSocket } from "./context/WebSocketContext";
 import { Stack } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import CustomAlert from "./customAlert";
+import {CustomAlert} from "./customAlert";
 
 // Enable animation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {

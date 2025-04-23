@@ -7,12 +7,13 @@ import React, {
   useState,
 } from "react";
 
-// Define the shape of the context
 type WebSocketContextType = {
   socket: WebSocket | null;
   sendJson: (data: any) => void;
   addMessageListener: (cb: (msg: any) => void) => void;
   removeMessageListener: (cb: (msg: any) => void) => void;
+  showConnectionAlert: boolean;
+  dismissConnectionAlert: () => void;
 };
 
 const WebSocketContext = createContext<WebSocketContextType>({
@@ -20,26 +21,23 @@ const WebSocketContext = createContext<WebSocketContextType>({
   sendJson: () => {},
   addMessageListener: () => {},
   removeMessageListener: () => {},
+  showConnectionAlert: false,
+  dismissConnectionAlert: () => {},
 });
 
-// Provider component that manages WebSocket connection
-export const WebSocketProvider = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
-  const socketRef = useRef<WebSocket | null>(null); // Keeps a reference to the WebSocket instance
-  const [socket, setSocket] = useState<WebSocket | null>(null); // Stores socket in state for possible UI updates
-
+export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
+  const socketRef = useRef<WebSocket | null>(null);
+  const [socket, setSocket] = useState<WebSocket | null>(null);
   const listenersRef = useRef<((msg: any) => void)[]>([]);
+  const [showConnectionAlert, setShowConnectionAlert] = useState(false);
+
+  const dismissConnectionAlert = () => setShowConnectionAlert(false);
 
   useEffect(() => {
-    // Create a new WebSocket connection
     const ws = new WebSocket("ws:" + WEBSOCKET_IP);
     socketRef.current = ws;
-    setSocket(ws); // Trigger re-renders if needed
+    setSocket(ws);
 
-    // WebSocket event listeners
     ws.onopen = () => {
       console.log("WebSocket connected");
     };
@@ -47,27 +45,15 @@ export const WebSocketProvider = ({
     ws.onmessage = (event) => {
       try {
         const raw = event.data;
-    
-        if (typeof raw !== "string") {
-          console.warn("Non-string message received:", raw);
-          return;
-        }
-    
+        if (typeof raw !== "string") return;
         const trimmed = raw.trim();
-    
-        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
-          console.warn("Skipped non-JSON message:", trimmed);
-          return;
-        }
-    
+        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return;
         const data = JSON.parse(trimmed);
         listenersRef.current.forEach((cb) => cb(data));
       } catch (e) {
         console.error("Invalid WebSocket message", e);
       }
     };
-    
-    
 
     ws.onerror = (error) => {
       console.error("WebSocket error:", error);
@@ -75,15 +61,14 @@ export const WebSocketProvider = ({
 
     ws.onclose = () => {
       console.log("WebSocket disconnected");
+      setShowConnectionAlert(true);
     };
 
-    // Cleanup on unmount
     return () => {
       ws.close();
     };
   }, []);
 
-  // Helper function to send JSON data over the socket
   const sendJson = (data: any) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify(data));
@@ -101,13 +86,20 @@ export const WebSocketProvider = ({
     listenersRef.current = listenersRef.current.filter((fn) => fn !== cb);
   };
 
-
   return (
-    <WebSocketContext.Provider value={{ socket, sendJson, addMessageListener, removeMessageListener }}>
+    <WebSocketContext.Provider
+      value={{
+        socket,
+        sendJson,
+        addMessageListener,
+        removeMessageListener,
+        showConnectionAlert,
+        dismissConnectionAlert,
+      }}
+    >
       {children}
     </WebSocketContext.Provider>
   );
 };
 
-// Hook to access the WebSocket context
 export const useWebSocket = () => useContext(WebSocketContext);

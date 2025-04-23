@@ -16,14 +16,27 @@ import { useUser } from "./context/UserContext";
 import { useWebSocket } from "./context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SERVER_IP } from "./config";
+import { CustomAlertWithOneButton } from "./customAlert";
+
 
 export default function LoginScreen() {
     const router = useRouter();
     const { setUserId, setToken } = useUser();
     const { sendJson } = useWebSocket();
-
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [alertVisible, setAlertVisible] = useState(false);
+    const [alertTitle, setAlertTitle] = useState("");
+    const [alertMessage, setAlertMessage] = useState("");
+    const [alertButtonText, setAlertButtonText] = useState("");
+
+    const showAlert = (title: string, message: string, buttonText: string) => {
+        setAlertTitle(title);
+        setAlertMessage(message);
+        setAlertButtonText(buttonText)
+        setAlertVisible(true);
+    };
+
 
     const sendLogin = async () => {
         try {
@@ -37,7 +50,7 @@ export default function LoginScreen() {
 
             if (!response.ok) {
                 const errorText = await response.text();
-                Alert.alert("Login Failed", errorText);
+                showAlert("Login Failed", errorText, "OK");
                 return;
             }
 
@@ -65,17 +78,18 @@ export default function LoginScreen() {
                 router.replace("./qrCodeScanner");
             }
         } catch (error: any) {
-            Alert.alert("Network Error", error.message);
+            showAlert("Connection lost 😔", "Please check your internet connection and try again. If the issue persists, make sure your device is within a stable signal range.", "Refresh");
         }
     };
 
     const handleLogin = () => {
         if (!email || !password) {
-            Alert.alert("Please enter both email and password.");
+            showAlert("Missing Fields", "Please enter both email and password.", "OK");
             return;
         }
         sendLogin();
     };
+
 
     const handleGoogleSignIn = () => {
         console.log("Google sign-in pressed");
@@ -133,6 +147,14 @@ export default function LoginScreen() {
                     </View>
                 </SafeAreaView>
             </TouchableWithoutFeedback>
+            <CustomAlertWithOneButton
+                visible={alertVisible}
+                onClose={() => setAlertVisible(false)}
+                onConfirm={() => setAlertVisible(false)}
+                title={alertTitle}
+                message={alertMessage}
+                confirmText={alertButtonText}
+            />
         </>
     );
 }

@@ -163,7 +163,7 @@ export default function ProfileScreen() {
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() =>
-                            router.replace(`../profile/${id}`)}>
+                            router.replace(`../profile/${userId}`)}>
                             <Text style={styles.footerIcon}>
                                 <ProfileIcon size={40} color="#F77F00" />
                             </Text>
