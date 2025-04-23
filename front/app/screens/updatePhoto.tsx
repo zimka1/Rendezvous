@@ -19,6 +19,8 @@ import {
 import { useRouter } from 'expo-router'
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
+import GradientButton from '../components/gradientButton'
+import { MaterialIcons } from '@expo/vector-icons'
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
@@ -68,6 +70,7 @@ export default function UpdatePhoto() {
   }
 
   const uploadPicture = async () => {
+    if (uploading) return  
     if (!photoUri) {
       return Alert.alert('No photo to upload')
     }
@@ -96,12 +99,11 @@ export default function UpdatePhoto() {
       if (!res.ok) throw new Error(text || 'Upload failed')
   
       Alert.alert('Success', 'Your photo has been uploaded.')
+      setUploading(false)
       router.back()
   
     } catch (err: any) {
-      Alert.alert('Upload error', err.message)
-    } finally {
-      setUploading(false)
+      Alert.alert('Upload error', err.message) // TODO too much of this shit appears on display
     }
   }
 
@@ -109,9 +111,17 @@ export default function UpdatePhoto() {
     <View style={styles.container}>
       {photoUri ? (
         <>
+          <Text style={styles.confirmTitle}>
+            Is this okay for you?
+        </Text>
           <Image source={{ uri: photoUri }} style={styles.preview} />
+        <View style={styles.buttons}>   <GradientButton
+            title="Upload"
+            onPress={uploadPicture}
+            style={styles.buttonWrapper}
+          />
+        </View>
           <Button title="Retake" onPress={() => setPhotoUri(null)} />
-          <Button title="Upload" onPress={uploadPicture} />
         </>
       ) : (
         <>
@@ -121,11 +131,9 @@ export default function UpdatePhoto() {
               style={styles.camera}
               facing={facing}
             >
-              <View style={styles.topButtons}>
-                <TouchableOpacity onPress={toggleFacing} style={styles.flipBtn}>
-                  <Text style={styles.flipText}>Flip</Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity onPress={toggleFacing} style={styles.flipContainer}>
+                <MaterialIcons name="flip-camera-ios" size={45} color="#fff" />
+              </TouchableOpacity>
               <View style={styles.bottomButtons}>
                 <TouchableOpacity onPress={snapPicture} style={styles.snapBtn}>
                   <View style={styles.innerCircle} />
@@ -140,6 +148,12 @@ export default function UpdatePhoto() {
             >
               <Text style={styles.rectButtonText}>Without photo</Text>
             </TouchableOpacity>
+            <View style={styles.buttons}>   <GradientButton
+            title="Without photo"
+            onPress={uploadPicture}
+            style={{width: 150, height: 50}}
+          />
+          </View>
         
         </>
       )}
@@ -154,6 +168,12 @@ const WIDTH = 350
 const HEIGHT = 500
 
 const styles = StyleSheet.create({
+  flipContainer: {
+    position: 'absolute',
+    bottom: 33,
+    right: 70,      
+    zIndex: 10,     
+  },
   container: {
     flex: 1,
     backgroundColor: '#111',
@@ -170,6 +190,21 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     overflow: 'hidden',
     backgroundColor: '#000',
+    position: 'relative',
+  },
+  buttons: {
+    width: "80%",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginLeft: "auto",
+    marginRight: "auto",
+  },
+  buttonWrapper: {
+    width: 130,
+    height: 60,
+    marginLeft: 'auto',
+    marginRight: 'auto',
+    borderRadius: 10,
   },
   camera: { flex: 1 },
   topButtons: {
@@ -224,5 +259,18 @@ const styles = StyleSheet.create({
     height: HEIGHT,
     borderRadius: 20,
     marginBottom: 16,
+  },
+  confirmTitle: {
+    color: '#fff',
+    fontSize: 40,
+    fontWeight: '600',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: WIDTH,      
+    marginTop: 16,
   },
 })

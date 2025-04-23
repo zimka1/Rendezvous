@@ -19,6 +19,7 @@ import {
 import { useRouter } from 'expo-router'
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
+import { LinearGradient } from 'expo-linear-gradient';
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
@@ -68,10 +69,6 @@ export default function UpdatePhoto() {
     } catch (e: any) {
       Alert.alert('Error', e.message || 'Failed to join bar')
     }
-  }
-
-  const toggleFacing = () => {
-    setFacing((f) => (f === 'back' ? 'front' : 'back'))
   }
 
   const handleBarcodeScanned = ({ data }: BarcodeScanningResult) => {
@@ -131,12 +128,6 @@ export default function UpdatePhoto() {
           }}
           onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
         >
-          <View style={styles.topButtons}>
-            <TouchableOpacity onPress={toggleFacing} style={styles.button}>
-              <Text style={styles.buttonText}>Flip</Text>
-            </TouchableOpacity>
-          </View>
-          
           <View style={styles.scanOverlay}>
             <View style={styles.scanFrame} />
             <Text style={styles.scanText}>Align QR code within the frame</Text>
@@ -144,20 +135,31 @@ export default function UpdatePhoto() {
         </CameraView>
       </View>
       
-      <TouchableOpacity
-        style={styles.rectButton}
-        onPress={() => router.replace("./chatList")}
-      >
-        <Text style={styles.rectButtonText}>Cancel</Text>
-      </TouchableOpacity>
+      <View style={styles.buttons}>
+                    <LinearGradient
+                              colors={["#F77F00", "#FF4081"]}
+                              start={{ x: 0, y: 0 }}
+                              end={{ x: 1, y: 1 }}
+                              style={styles.buttonWrapper}
+                      >
+                              <TouchableOpacity style={styles.button} onPress={() => router.replace("./chatList")}>
+                                <Text style={styles.buttonText}>{"Cancel"}</Text>
+                              </TouchableOpacity>
+                    </LinearGradient>
+                </View>
     </View>
   )
 }
 
 const WIDTH = 350
-const HEIGHT = 500
+const HEIGHT = 400
 
 const styles = StyleSheet.create({
+  buttonText: {
+      lineHeight: 60,
+      color: "white",
+      fontSize: 16,
+  },
   container: {
     flex: 1,
     backgroundColor: '#111',
@@ -180,15 +182,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 16,
     right: 16,
-  },
-  button: {
-    padding: 8,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 4,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 14,
   },
   rectButton: {
     marginTop: 16,
