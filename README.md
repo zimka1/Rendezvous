@@ -3,7 +3,7 @@
 - Create display for scanning QR code (Assigned to Kuzin)
 - Swipe and like display (Assigned to Kuzin)
 - Settings display (Assigned to Zinmitski)
-- QR code checker (Assigned to Zinmitski)
+- QR code checker (Assigned to Kuzin)
 - Location service for the phone (Assigned to Kuzin)
 - Notification after 5 mins (Assigned to Zinmitski)
 - Create display for taking photo (Assigned to Kuzin)
