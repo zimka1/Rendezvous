@@ -112,13 +112,15 @@ export default function UpdatePhoto() {
       {photoUri ? (
         <>
           <Text style={styles.confirmTitle}>
-            Is this okay for you?
+            Looking great!
         </Text>
           <Image source={{ uri: photoUri }} style={styles.preview} />
         <View style={styles.buttons}>   <GradientButton
             title="Upload"
             onPress={uploadPicture}
-            style={styles.buttonWrapper}
+            width={190}
+            height={60}
+
           />
         </View>
           <Button title="Retake" onPress={() => setPhotoUri(null)} />
@@ -141,17 +143,12 @@ export default function UpdatePhoto() {
               </View>
             </CameraView>
           </View>
-          
-            <TouchableOpacity
-              style={styles.rectButton}
-              onPress={() => router.replace("./chatList")}
-            >
-              <Text style={styles.rectButtonText}>Without photo</Text>
-            </TouchableOpacity>
             <View style={styles.buttons}>   <GradientButton
             title="Without photo"
             onPress={uploadPicture}
-            style={{width: 150, height: 50}}
+            width={200}
+            height={70}
+
           />
           </View>
         
@@ -195,9 +192,10 @@ const styles = StyleSheet.create({
   buttons: {
     width: "80%",
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "center",
     marginLeft: "auto",
     marginRight: "auto",
+    marginTop: 16,
   },
   buttonWrapper: {
     width: 130,
@@ -262,7 +260,7 @@ const styles = StyleSheet.create({
   },
   confirmTitle: {
     color: '#fff',
-    fontSize: 40,
+    fontSize: 38,
     fontWeight: '600',
     marginBottom: 12,
     textAlign: 'center',

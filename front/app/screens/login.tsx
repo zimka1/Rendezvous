@@ -29,7 +29,6 @@ export default function LoginScreen() {
     const [alertTitle, setAlertTitle] = useState("");
     const [alertMessage, setAlertMessage] = useState("");
     const [alertButtonText, setAlertButtonText] = useState("");
-
     const showAlert = (title: string, message: string, buttonText: string) => {
         setAlertTitle(title);
         setAlertMessage(message);

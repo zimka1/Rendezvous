@@ -8,6 +8,7 @@ import {
   Alert,
   StyleSheet,
   Button,
+  SafeAreaView,
 } from 'react-native'
 import {
   CameraView,
@@ -19,7 +20,10 @@ import {
 import { useRouter } from 'expo-router'
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
-import { LinearGradient } from 'expo-linear-gradient';
+import GradientButton from '../components/gradientButton'
+import { MaterialIcons } from '@expo/vector-icons'
+import { Header, Footer } from '../components/menu'
+import { AppIcon } from '../components/chatListIcons'
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
@@ -29,6 +33,7 @@ export default function UpdatePhoto() {
   const router = useRouter()
   const { userId, token } = useUser()
   const processingRef = useRef(false) 
+  const [scannerEnabled, setScannerEnabled] = useState(false) 
   // ask for permission on mount
   useEffect(() => {
     if (!permission) return
@@ -117,44 +122,88 @@ export default function UpdatePhoto() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.cameraWrapper}>
-        <CameraView
-          ref={cameraRef}
-          style={styles.camera}
-          facing={facing}
-          barcodeScannerSettings={{
-            barcodeTypes: ['qr'],
-          }}
-          onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
-        >
-          <View style={styles.scanOverlay}>
-            <View style={styles.scanFrame} />
-            <Text style={styles.scanText}>Align QR code within the frame</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: '#121212' }]}>
+      <Header LeftIcon={AppIcon} />
+      {scannerEnabled ? (
+        // ── THE REAL SCANNER UI ────────────────────────────────────────────
+        <View style={styles.cameraWrapper}>
+          <CameraView
+            ref={cameraRef}
+            style={styles.camera}
+            facing={facing}
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
+          >
+            <View style={styles.scanOverlay}>
+              <View style={styles.scanFrame} />
+              <Text style={styles.scanText}>Align QR code within the frame</Text>
+            </View>
+          </CameraView>
+        </View>
+      ) : (
+        // ── PLACEHOLDER SCREEN ────────────────────────────────────────────
+        <>
+          <View style={styles.cameraWrapperIdle}>
+            <MaterialIcons name="qr-code" marginTop={25} size={300} color="#000" />
           </View>
-        </CameraView>
-      </View>
-      
-      <View style={styles.buttons}>
-                    <LinearGradient
-                              colors={["#F77F00", "#FF4081"]}
-                              start={{ x: 0, y: 0 }}
-                              end={{ x: 1, y: 1 }}
-                              style={styles.buttonWrapper}
-                      >
-                              <TouchableOpacity style={styles.button} onPress={() => router.replace("./chatList")}>
-                                <Text style={styles.buttonText}>{"Cancel"}</Text>
-                              </TouchableOpacity>
-                    </LinearGradient>
-                </View>
-    </View>
+          <View style={styles.buttons}>
+            <GradientButton
+              title="Scan QR"
+              onPress={() => {
+                setScannerEnabled(true)   // flip to real scanner
+                setScanning(true)         // make sure scanning is un-paused
+              }}
+              width={200}
+              height={60}
+            />
+          </View>
+        </>
+      )}
+
+      {/* cancel/back button if you like */}
+      {scannerEnabled && (
+        <View style={styles.buttons}>
+          <GradientButton
+            title="Cancel"
+            onPress={() => setScannerEnabled(false)}
+            width={200}
+            height={60}
+          />
+        </View>
+      )}
+      <Footer />
+      </SafeAreaView>
   )
 }
 
-const WIDTH = 350
-const HEIGHT = 400
+
+const WIDTH = 300
+const HEIGHT = 350
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#121212',
+  },
+  buttons: {
+    width: "80%",
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 30,    
+    marginLeft: "auto",
+    marginRight: "auto",
+  },
+  buttonWrapper: {
+    width: 130,
+    height: 60,
+    marginLeft: 'auto',
+    marginRight: 'auto',
+    borderRadius: 10,
+  },
+  button: {
+      borderRadius: 12,
+      alignItems: "center",
+  },
   buttonText: {
       lineHeight: 60,
       color: "white",
@@ -176,6 +225,13 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     overflow: 'hidden',
     backgroundColor: '#000',
+  },
+  cameraWrapperIdle: {
+    width: WIDTH,
+    height: HEIGHT,
+    borderRadius: 30,
+    overflow: 'hidden',
+    backgroundColor: '#404040',
   },
   camera: { flex: 1 },
   topButtons: {
