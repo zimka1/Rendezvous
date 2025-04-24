@@ -32,6 +32,11 @@ const styles = StyleSheet.create({
         borderRadius: 120,
         backgroundColor: "#444",
     },
+    photoImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 50,
+    },
     avatarInitialEdit: {
         color: "#ccc",
         fontSize: 50,

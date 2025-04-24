@@ -53,7 +53,10 @@ export default function BioScreen() {
             setUserId(json.user_id);
             setToken(json.token);
     
-            router.replace("./updatePhoto");
+            router.replace({
+                pathname: "./updatePhoto",
+                params: { from: "bio" }
+              });
     
         } catch (error: any) {
             console.error("Network error:", error);

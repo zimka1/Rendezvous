@@ -21,6 +21,8 @@ import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
 import GradientButton from '../components/gradientButton'
 import { MaterialIcons } from '@expo/vector-icons'
+import { useLocalSearchParams } from 'expo-router'
+
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
@@ -30,6 +32,7 @@ export default function UpdatePhoto() {
   const cameraRef = useRef<any>(null)
   const router = useRouter()
   const { userId, token } = useUser()
+  const { from } = useLocalSearchParams<{ from?: string }>();
 
   // ask for permission on mount
   useEffect(() => {
@@ -100,7 +103,11 @@ export default function UpdatePhoto() {
   
       Alert.alert('Success', 'Your photo has been uploaded.')
       setUploading(false)
-      router.back()
+      if (from === 'bio') {
+        router.replace('/')
+      } else {
+        router.replace(`./editProfile/${userId}`)
+      }
   
     } catch (err: any) {
       Alert.alert('Upload error', err.message) // TODO too much of this shit appears on display
