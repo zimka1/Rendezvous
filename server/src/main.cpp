@@ -158,13 +158,35 @@ int main() {
                 }
 
                 auto [salt, hash] = hash_password(password);
-                std::optional<string> dbError = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference, bio);
-                
-                if (dbError.has_value()) {
-                    respond_db_error(res, dbError.value());
+                string dbError;
+                std::optional<int> user_id = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference, bio, dbError);
+
+                if (!user_id.has_value()) {
+                    respond_db_error(res, dbError);
                     return;
                 }
-                respond_ok(res, "text/plain", "Registered");
+
+
+                if (load_env()) { return; }
+                const char* jwt_secret = std::getenv("JWT_SECRET");
+                if (!jwt_secret) {
+                    std::cerr << "JWT_SECRET not set in environment!" << std::endl;
+                    return;
+                }
+
+                std::string token = jwt::create()
+                        .set_issuer("rendezvous-server")
+                        .set_type("JWS")
+                        .set_payload_claim("user_id", jwt::claim(std::to_string(user_id.value())))
+                        .set_expires_at(std::chrono::system_clock::now() + std::chrono::hours(24))
+                        .sign(jwt::algorithm::hs256{jwt_secret});
+
+                json response = {
+                        {"user_id", user_id.value()},
+                        {"token", token}
+                };
+
+                respond_ok(res, "text/plain", response.dump());
             });
 
             res->onAborted([]() {

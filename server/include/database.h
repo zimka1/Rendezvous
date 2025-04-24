@@ -18,8 +18,9 @@ bool initDatabase();
 std::optional<json> get_user_by_id(int user_id);
 bool update_user_in_db(int id, const std::string& name, const std::string& nickname, const std::string& birthday, const std::string& bio, std::string& error_message);
 
-std::optional<std::string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference, string& bio);
-
+std::optional<int> register_user(string& name, string& email, string& nickname, string& sex, string& birthday,
+                                 string& password_salt, string& password_hash, string& gender,
+                                 string& preference, string& bio, string& error_out);
 std::optional<std::string> login(string& email, string& password, int &user_id, string& role);
 
 std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data);
