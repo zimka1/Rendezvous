@@ -29,15 +29,15 @@ export default function ChatScreen() {
     const { token } = useUser();
 
     // Extract parameters passed from chat list
-    const { id, name, avatar, unread_count } = useLocalSearchParams<{
+    const { id, name, unread_count } = useLocalSearchParams<{
         id: string;
         name: string;
-        avatar?: string;
         unread_count: string;
     }>();
 
     const [userInfo, setUserInfo] = useState<any>(null);
     const [loadingUser, setLoadingUser] = useState(true);
+    const [userPhoto, setUserPhoto] = useState<string | null>(null);
 
     const flatListRef = useRef<FlatList>(null);
     const [messages, setMessages] = useState<any[]>([]);
@@ -46,24 +46,58 @@ export default function ChatScreen() {
     const targetUserId = parseInt(id);
     const unreadMessagesCount = parseInt(unread_count);
 
+    const fetchUserPhoto = async (userId: number): Promise<string | null> => {
+        try {
+            const response = await fetch(`${SERVER_IP}/get_photo?id=${userId}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch photo');
+            }
+
+            const blob = await response.blob();
+            return await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const base64data = reader.result as string;
+                    resolve(base64data);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        } catch (error) {
+            console.error('Error fetching photo:', error);
+            return null;
+        }
+    };
+
+
     // Fetch user data for header
     useEffect(() => {
         const fetchUserData = async () => {
             try {
-                const response = await fetch(`${SERVER_IP}/get_user?id=${id}`, {
-                    method: "GET",
-                    headers: {
-                        Authorization: "Bearer " + token,
-                    },
-                });
+                // Fetch user info
+                const [infoResponse, photo] = await Promise.all([
+                    fetch(`${SERVER_IP}/get_user?id=${id}`, {
+                        method: "GET",
+                        headers: {
+                            Authorization: "Bearer " + token,
+                        },
+                    }),
+                    fetchUserPhoto(parseInt(id))
+                ]);
 
-                if (!response.ok) {
+                if (!infoResponse.ok) {
                     throw new Error('Failed to fetch user data');
                 }
 
-                const text = await response.text();
+                const text = await infoResponse.text();
                 const data = JSON.parse(text);
                 setUserInfo(data);
+                setUserPhoto(photo);
             } catch (error) {
                 Alert.alert('Error', error.message);
             } finally {
@@ -82,7 +116,7 @@ export default function ChatScreen() {
             }
         }, 100);
     }, [messages]); // Прокрутка при изменении сообщений
-    
+
 
     // Scroll to bottom when keyboard appears
     useEffect(() => {
@@ -283,6 +317,10 @@ export default function ChatScreen() {
         );
     }
 
+    // Get first letter for placeholder
+    const firstLetter = userInfo?.name?.charAt(0)?.toUpperCase() || '?';
+    const hasPhoto = userPhoto && userPhoto.startsWith('data:image');
+
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
@@ -301,12 +339,16 @@ export default function ChatScreen() {
                             </TouchableOpacity>
                             <Text style={styles.headerTitle}>{userInfo?.name || name}</Text>
                             <TouchableOpacity onPress={() => router.replace(`../profile/${id}`)}>
-                                {userInfo?.avatar ? (
-                                    <Image source={{ uri: userInfo.avatar }} style={styles.headerAvatar} />
+                                {hasPhoto ? (
+                                    <Image
+                                        source={{ uri: userPhoto }}
+                                        style={styles.headerAvatar}
+                                        onError={() => setUserPhoto(null)}
+                                    />
                                 ) : (
                                     <View style={styles.avatarPlaceholder}>
                                         <Text style={styles.avatarInitial}>
-                                            {userInfo?.name?.charAt(0).toUpperCase()}
+                                            {firstLetter}
                                         </Text>
                                     </View>
                                 )}
