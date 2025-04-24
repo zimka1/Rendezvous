@@ -139,7 +139,7 @@ export default function LoginScreen() {
                         </LinearGradient>
 
                         <TouchableOpacity
-                            onPress={() => router.replace("/Registration")}
+                            onPress={() => router.replace("./screens/Registration")}
                             style={styles.createAccountLink}
                         >
                             <Text style={styles.createAccountText}>Create new account</Text>

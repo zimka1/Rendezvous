@@ -154,19 +154,19 @@ std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data)
 
 std::optional<string> register_user(string& name, string& email, string& nickname, string& sex, string& birthday, string& password_salt, string& password_hash, string& gender, string& preference, string& bio) {
     const char* insertSQL = R"(
-        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, reviewed)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false)
+        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, reviewed, role)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11)
     )";
 
-
+    const string role = "user";
     const char* genderParam = gender.empty() ? nullptr : gender.c_str();
 
-    const char* params[10] = {
+    const char* params[11] = {
         name.c_str(), email.c_str(), nickname.c_str(), sex.c_str(), birthday.c_str(),
-        password_salt.c_str(), password_hash.c_str(), genderParam, preference.c_str(), bio.c_str()
+        password_salt.c_str(), password_hash.c_str(), genderParam, preference.c_str(), bio.c_str(), role.c_str()
     };
 
-    PGresult* result = PQexecParams(conn, insertSQL, 10, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(conn, insertSQL, 11, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(conn);
@@ -313,6 +313,37 @@ bool initDatabase() {
 
     db = conn; // Save descriptor on the database
 
+    const char* createBarsTable = R"(
+        CREATE TABLE IF NOT EXISTS bars (
+            id SERIAL PRIMARY KEY,
+            name TEXT,
+            latitude REAL,
+            longitude REAL,
+            address TEXT
+        );
+    )";
+
+    // Execute the SQL query to create the 'users' table
+    PGresult* res = PQexec(db, createBarsTable);
+
+    // Check if the query execution was successful
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        // Print an error message if the query failed
+        std::cerr << "Error creating bars table: " << PQerrorMessage(db) << std::endl;
+
+        // Clean up the result object
+        PQclear(res);
+
+        // Close the database connection
+        PQfinish(db);
+
+        // Exit the program with an error code
+        return 1;
+    }
+
+    // Clean up the result object
+    PQclear(res);
+
     // SQL query to create the 'users' table if it doesn't already exist
     const char* createUsersTable = R"(
             CREATE TABLE IF NOT EXISTS users (
@@ -328,6 +359,8 @@ bool initDatabase() {
                 preference TEXT,
                 photo BYTEA,
                 bio TEXT NULL,
+                reviewed BOOLEAN,
+                role TEXT,
                 bar_id INTEGER NULL DEFAULT NULL,
             
             CONSTRAINT fk_bar
@@ -338,7 +371,7 @@ bool initDatabase() {
     )";
 
     // Execute the SQL query to create the 'users' table
-    PGresult* res = PQexec(db, createUsersTable);
+    res = PQexec(db, createUsersTable);
 
     // Check if the query execution was successful
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
@@ -358,37 +391,6 @@ bool initDatabase() {
     // Clean up the result object
     PQclear(res);
 
-
-    const char* createBarsTable = R"(
-        CREATE TABLE IF NOT EXISTS bars (
-            id SERIAL PRIMARY KEY,
-            name TEXT,
-            latitude REAL,
-            longitude REAL,
-            address TEXT
-        );
-    )";
-
-    // Execute the SQL query to create the 'users' table
-    res = PQexec(db, createBarsTable);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        // Print an error message if the query failed
-        std::cerr << "Error creating bars table: " << PQerrorMessage(db) << std::endl;
-
-        // Clean up the result object
-        PQclear(res);
-
-        // Close the database connection
-        PQfinish(db);
-
-        // Exit the program with an error code
-        return 1;
-    }
-
-    // Clean up the result object
-    PQclear(res);
 
     // SQL query to create the 'messages' table if it doesn't already exist
     const char* createMessagesTable = R"(
