@@ -5,6 +5,7 @@ import {
     FlatList,
     TouchableOpacity,
     ActivityIndicator,
+    Image,
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import {
@@ -17,43 +18,79 @@ import styles from "../styles/chatListStyles";
 import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUser } from "../context/UserContext";
+import { SERVER_IP } from "../config";
 
-// Define the shape of each user/chat item
+// Interface defining the structure of a chat item
 interface ChatItem {
-    id: number;
-    name: string;
-    last_message?: string;
-    unread_count?: number;
-    last_message_sender?: string;  // Add field for sender's name
+    id: number;          // User ID
+    name: string;        // User name
+    last_message?: string;       // Last message in chat (optional)
+    unread_count?: number;       // Count of unread messages (optional)
+    last_message_sender?: string; // Sender of last message (optional)
+    photoBase64?: string;        // Base64 encoded user photo (optional)
 }
 
 export default function ChatListScreen() {
     const router = useRouter();
-    const [users, setUsers] = useState<ChatItem[]>([]);
-    const { userId, token } = useUser();
-    const [loading, setLoading] = useState(true);
-    const { socket, sendJson } = useWebSocket();
+    const [users, setUsers] = useState<ChatItem[]>([]); // State for storing chat users
+    const { userId, token } = useUser(); // Get current user info from context
+    const [loading, setLoading] = useState(true); // Loading state
+    const { socket, sendJson } = useWebSocket(); // WebSocket connection utilities
 
+    // Fetches user photo from server
+    const fetchUserPhoto = async (userId: number): Promise<string | null> => {
+        try {
+            const response = await fetch(`${SERVER_IP}/get_photo?id=${userId}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}` // Send auth token
+                }
+            });
+            
+            if (!response.ok) {
+                throw new Error('Failed to fetch photo');
+            }
+            
+            // Convert response to blob then to base64
+            const blob = await response.blob();
+            return await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const base64data = reader.result as string;
+                    resolve(base64data);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        } catch (error) {
+            console.error('Error fetching photo:', error);
+            return null;
+        }
+    };
+
+    // Main effect for WebSocket communication
     useEffect(() => {
-        // If no WebSocket connection, do nothing
         if (!socket) return;
 
-        // Request user list if the socket is already open
-        if (socket.readyState === WebSocket.OPEN) {
-            sendJson({ command: "user_list_db", token: token });
-        } else {
-            // If not open yet, wait for connection before sending
-            socket.onopen = () => {
-                console.log("WebSocket connected (ChatListScreen)");
+        // Function to load initial data
+        const loadInitialData = async () => {
+            if (socket.readyState === WebSocket.OPEN) {
+                // Request user list if socket is already open
                 sendJson({ command: "user_list_db", token: token });
-            };
-        }
+            } else {
+                // Set up open handler if socket isn't ready
+                socket.onopen = () => {
+                    console.log("WebSocket connected (ChatListScreen)");
+                    sendJson({ command: "user_list_db", token: token });
+                };
+            }
+        };
 
-        // Handle incoming WebSocket messages
-        const handleMessage = (event: MessageEvent) => {
+        // Handler for incoming WebSocket messages
+        const handleMessage = async (event: MessageEvent) => {
             const raw = event.data?.trim();
             console.log("WebSocket received:", raw);
 
+            // Skip non-JSON messages
             const looksLikeJson = raw.startsWith("{") || raw.startsWith("[");
             if (!looksLikeJson) {
                 console.warn("Skipped non-JSON message:", raw);
@@ -63,9 +100,18 @@ export default function ChatListScreen() {
             try {
                 const data = JSON.parse(raw);
 
-                // Handle initial user list
+                // Handle user list response
                 if (data.command === "user_list") {
-                    setUsers(data.users);
+                    // Fetch photos for all users
+                    const usersWithPhotos = await Promise.all(data.users.map(async (user: ChatItem) => {
+                        const photoBase64 = await fetchUserPhoto(user.id);
+                        return {
+                            ...user,
+                            photoBase64: photoBase64 || undefined
+                        };
+                    }));
+                    
+                    setUsers(usersWithPhotos);
                     setLoading(false);
 
                     // Request last message and unread count for each user
@@ -77,6 +123,7 @@ export default function ChatListScreen() {
 
                 // Handle incoming private message
                 if (data.command === "private_msg") {
+                    // Mark message as read and update UI
                     sendJson({
                         command: "save_read_private_msg",
                         user_to: data.user_to,
@@ -89,7 +136,7 @@ export default function ChatListScreen() {
                     sendJson({ command: "get_unread_messages_count", user_id: data.user_from, token: token });
                 }
 
-                // Update last message preview
+                // Update last message display
                 if (data.command === "last_message") {
                     setUsers((prevUsers) =>
                         prevUsers.map((user) =>
@@ -117,20 +164,31 @@ export default function ChatListScreen() {
             }
         };
 
-        // Register and cleanup WebSocket message handler
+        // Initialize and set up listeners
+        loadInitialData();
         socket.addEventListener("message", handleMessage);
         return () => {
+            // Clean up listener
             socket.removeEventListener("message", handleMessage);
         };
     }, [socket]);
 
-    // Render each chat item in the list
+    // Renders individual chat item
     const renderItem = ({ item }: { item: ChatItem }) => {
+        // Format last message text
         const lastMessageText =
             item.last_message && item.last_message_sender
                 ? `${item.last_message_sender === userId ? "You" : item.name}: ${item.last_message}`
                 : "No messages";
-
+    
+        // Check if valid photo exists
+        const hasPhoto = item.photoBase64 && 
+                        item.photoBase64.startsWith('data:image') && 
+                        item.photoBase64.length > 100;
+    
+        // Get first letter of name for placeholder
+        const firstLetter = item.name?.charAt(0)?.toUpperCase() || '?';
+    
         return (
             <TouchableOpacity
                 style={styles.chatItem}
@@ -140,12 +198,22 @@ export default function ChatListScreen() {
                     )
                 }
             >
-                <View style={styles.placeholderAvatar}>
-                    <Text style={styles.avatarInitial}>
-                        {item.name.charAt(0).toUpperCase()}
-                    </Text>
-                </View>
-
+                {/* Show photo if available, otherwise show initial */}
+                {hasPhoto ? (
+                    <Image 
+                        source={{ uri: item.photoBase64 }}
+                        style={styles.userPhoto}
+                        onError={() => console.log(`Failed to load image for user ${item.id}`)}
+                    />
+                ) : (
+                    <View style={styles.placeholderAvatar}>
+                        <Text style={styles.avatarInitial}>
+                            {firstLetter}
+                        </Text>
+                    </View>
+                )}
+    
+                {/* Chat text content */}
                 <View style={styles.chatTextContainer}>
                     <Text style={styles.name}>{item.name}</Text>
                     <Text
@@ -156,7 +224,7 @@ export default function ChatListScreen() {
                         {lastMessageText}
                     </Text>
                 </View>
-
+    
                 {/* Unread message badge */}
                 {item.unread_count && item.unread_count > 0 ? (
                     <View
@@ -180,13 +248,13 @@ export default function ChatListScreen() {
         );
     };
 
+    // Main component render
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
                 <View style={styles.container}>
-
-                    {/* Header */}
+                    {/* Header section */}
                     <View style={styles.header}>
                         <View style={styles.header_container}>
                             <Text style={styles.headerText}>Chat List</Text>
@@ -196,7 +264,7 @@ export default function ChatListScreen() {
                         </View>
                     </View>
 
-                    {/* Chat list or loading spinner */}
+                    {/* Loading indicator or chat list */}
                     {loading ? (
                         <ActivityIndicator size="large" color="#F77F00" />
                     ) : (

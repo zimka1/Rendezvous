@@ -39,6 +39,12 @@ const styles = StyleSheet.create({
         borderBottomWidth: 3,
         borderBottomColor: "#222",
     },
+    userPhoto: {
+        width: 50,
+        height: 50,
+        borderRadius: 25,
+        marginRight: 15,
+    },
     avatar: {
         width: 48,
         height: 48,
