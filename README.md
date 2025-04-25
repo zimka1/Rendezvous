@@ -8,7 +8,7 @@
 - [ ] Notification after 5 mins (Assigned to Zinmitski)
 - [x] Create display for taking photo (Assigned to Kuzin)
 ## Server side:
-- [ ] Create database for bars (Assigned to Kuzin)
-- [ ] Create logic and APIs for bar (Assigned to Kuzin)
+- [x] Create database for bars (Assigned to Kuzin)
+- [x] Create logic and APIs for bar (Assigned to Kuzin)
 - [ ] Swipe and like mechanism via web socket (Assigned to Kuzin)
 - [ ] Firebase for google (Assigned to Both)

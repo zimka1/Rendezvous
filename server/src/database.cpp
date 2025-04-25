@@ -72,6 +72,50 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
     return photo;
 }
 
+std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
+    std::ostringstream sql;
+    sql << "SELECT id FROM bars_users WHERE id <> $1";
+    if (!seen_ids.empty()) {
+        sql << " AND id NOT IN (";
+        for (size_t i = 0; i < seen_ids.size(); ++i) {
+            if (i) sql << ",";
+            sql << seen_ids[i];
+        }
+        sql << ")";
+    }
+    sql << " ORDER BY id LIMIT 1";
+    std::string query = sql.str();
+    std::string uid_str = std::to_string(current_user_id);
+    const char* params[1] = { uid_str.c_str() };
+
+    PGresult* res = PQexecParams(
+        conn,
+        query.c_str(),
+        1,            // one parameter
+        nullptr,      // infer param type
+        params,
+        nullptr,      // default lengths
+        nullptr,      // text format
+        0             // text results
+    );
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        std::cerr << "Error querying unmatched user ID: "
+                  << PQerrorMessage(conn);
+        PQclear(res);
+        return std::nullopt;
+    }
+
+    if (!PQntuples(res)) {
+        // no unseen users left
+        PQclear(res);
+        return std::nullopt;
+    }
+    int found_id = std::stoi(PQgetvalue(res, 0, 0));
+    PQclear(res);
+    return get_user_by_id(found_id);
+}
+
+
 std::optional<vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
     std::ostringstream sql;
     sql << "SELECT id FROM bars_users WHERE id <> $1";

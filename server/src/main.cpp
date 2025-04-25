@@ -351,6 +351,80 @@ int main() {
             }
         })
 
+        .get("/get_unmatched_user_photo", [conn](auto* res, auto* req) {
+            auto body = std::make_shared<std::string>();
+            res->onData([res, conn, body](std::string_view chunk, bool last) mutable {
+                body->append(chunk.data(), chunk.size());
+                if (!last) return;
+        
+                try {
+                    // 1) Parse incoming JSON
+                    json parsed = json::parse(*body);
+                    if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
+                        !parsed.contains("uids_seen") || !parsed["uids_seen"].is_array()) {
+                        respond_json_error(res, "Expected integer 'uid' and array 'uids_seen'");
+                        return;
+                    }
+                    int uid = parsed["uid"].get<int>();
+                    std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
+        
+                    auto result = get_photo_of_unmatched_users(uid, uids_seen);
+                    if (!result.has_value()) {
+                        respond_db_error(res, "Internal server error");
+                        return;
+                    }
+                    auto& photo = result.value();
+                    respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, std::string("Error: ") + e.what());
+                    }
+                }
+            });
+        
+            res->onAborted([]() {
+                std::cout << "get_unmatched_user_info aborted by client\n";
+            });
+        })
+
+        .get("/get_unmatched_user_info", [conn](auto* res, auto* req) {
+            // Accumulate body
+            auto body = std::make_shared<std::string>();
+            res->onData([res, conn, body](std::string_view chunk, bool last) mutable {
+                body->append(chunk.data(), chunk.size());
+                if (!last) return;
+        
+                try {
+                    // 1) Parse incoming JSON
+                    json parsed = json::parse(*body);
+                    if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
+                        !parsed.contains("uids_seen") || !parsed["uids_seen"].is_array()) {
+                        respond_json_error(res, "Expected integer 'uid' and array 'uids_seen'");
+                        return;
+                    }
+                    int uid = parsed["uid"].get<int>();
+                    std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
+        
+                    auto result = get_info_of_unmatched_users(uid, uids_seen);
+                    if (!result.has_value()) {
+                        respond_db_error(res, "Internal server error");
+                        return;
+                    }
+                    respond_ok(res, "application/json", result->dump());
+        
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, std::string("Error: ") + e.what());
+                    }
+                }
+            });
+        
+            res->onAborted([]() {
+                std::cout << "get_unmatched_user_info aborted by client\n";
+            });
+        })
+        
+
 
         .post("/add_user_to_bar", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
@@ -551,13 +625,13 @@ int main() {
                     return;
                 }
 
-                    auto photoOpt = get_photo_by_id(user_id);
-                    if (!photoOpt.has_value()) {
-                        respond_row_not_found(res, "User not found or no photo");
-                        return;
-                    }
-                    auto& photo = photoOpt.value();
-                    respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
+                auto photoOpt = get_photo_by_id(user_id);
+                if (!photoOpt.has_value()) {
+                    respond_row_not_found(res, "User not found or no photo");
+                    return;
+                }
+                auto& photo = photoOpt.value();
+                respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
 
             } catch (const std::exception& e) {
                 if (!res->hasResponded()) {

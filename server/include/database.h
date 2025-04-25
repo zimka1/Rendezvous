@@ -30,6 +30,7 @@ std::optional<std::string> save_message_in_db(int user_from, int user_to, int ha
 std::optional<std::vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids);
 std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id);
 std::optional<std::string> match_users(string& u1, string& u2);
+std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids);
 void markMessagesAsRead(int user_from, int user_to);
 
 // Get the last user ID from the database
