@@ -555,7 +555,10 @@ static bool create_db_matches(){
             user1_id  INTEGER   NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
             user2_id  INTEGER   NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
             active    BOOLEAN
-        )
+        );
+        ALTER TABLE matches
+            ADD CONSTRAINT matches_user_pair_unique
+            UNIQUE (user1_id, user2_id);
     )";
 
     PGresult* res = PQexec(db, createBarsTable);
