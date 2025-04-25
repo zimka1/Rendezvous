@@ -19,6 +19,8 @@ import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUser } from "../context/UserContext";
 import { SERVER_IP } from "../config";
+import { Header, Footer } from '../components/menu'
+
 
 // Interface defining the structure of a chat item
 interface ChatItem {
@@ -254,15 +256,8 @@ export default function ChatListScreen() {
             <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
                 <View style={styles.container}>
-                    {/* Header section */}
-                    <View style={styles.header}>
-                        <View style={styles.header_container}>
-                            <Text style={styles.headerText}>Chat List</Text>
-                            <Text style={styles.settingsIcon}>
-                                <SettingsIcon size={30} color="#B3B3B3" />
-                            </Text>
-                        </View>
-                    </View>
+                    <Header title="Chat List" />
+
 
                     {/* Loading indicator or chat list */}
                     {loading ? (

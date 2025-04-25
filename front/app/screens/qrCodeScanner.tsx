@@ -32,8 +32,8 @@ export default function UpdatePhoto() {
   const cameraRef = useRef<any>(null)
   const router = useRouter()
   const { userId, token } = useUser()
-  const processingRef = useRef(false) 
-  const [scannerEnabled, setScannerEnabled] = useState(false) 
+  const processingRef = useRef(false)
+  const [scannerEnabled, setScannerEnabled] = useState(false)
   // ask for permission on mount
   useEffect(() => {
     if (!permission) return
@@ -78,13 +78,13 @@ export default function UpdatePhoto() {
 
   const handleBarcodeScanned = ({ data }: BarcodeScanningResult) => {
     if (processingRef.current) return
-    processingRef.current = true  
+    processingRef.current = true
     setScanning(false)
-  
+
     // Quick parser for "bar_id=1;table_num=9"
     const parts = data.split(';')
     const obj: Record<string, number> = {}
-  
+
     for (let part of parts) {
       const [key, val] = part.split('=')
       if (!key || !val) {
@@ -95,10 +95,10 @@ export default function UpdatePhoto() {
       }
       obj[key.trim()] = parseInt(val, 10)
     }
-  
-    const bar_id    = obj['bar_id']
+
+    const bar_id = obj['bar_id']
     const table_num = obj['table_num']
-  
+
     if (typeof bar_id !== 'number' || typeof table_num !== 'number') {
       return Alert.alert('Invalid QR', 'Couldn’t find bar_id or table_num', [
         { text: 'OK', onPress: () => setScanning(true) }
@@ -108,10 +108,13 @@ export default function UpdatePhoto() {
       'Join Bar?',
       `Bar #${bar_id}, table #${table_num}`,
       [
-        { text: 'Cancel', style: 'cancel', onPress: () => {
+        {
+          text: 'Cancel', style: 'cancel', onPress: () => {
             setTimeout(() => setScanning(true), 1000);
-          } },
-        { text: 'Join', onPress: async () => {
+          }
+        },
+        {
+          text: 'Join', onPress: async () => {
             await uploadBarInfo(bar_id, table_num)
             router.replace('./login')
           }
@@ -122,8 +125,10 @@ export default function UpdatePhoto() {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: '#121212' }]}>
+    <SafeAreaView style={{flex: 1}} >
+      <View style={[styles.container, { backgroundColor: '#121212' }]}>
       <Header LeftIcon={AppIcon} />
+      <View style={styles.scannerConteiner}>
       {scannerEnabled ? (
         // ── THE REAL SCANNER UI ────────────────────────────────────────────
         <View style={styles.cameraWrapper}>
@@ -146,37 +151,39 @@ export default function UpdatePhoto() {
           <View style={styles.cameraWrapperIdle}>
             <MaterialIcons name="qr-code" marginTop={75} marginLeft={50} size={200} color="#000" />
           </View>
-            <GradientButton
-              title="Scan QR"
-              onPress={() => {
-                setScannerEnabled(true)   // flip to real scanner
-                setScanning(true)         // make sure scanning is un-paused
-              }}
-              width={200}
-              height={60}
-              containerStyle={{
-                marginTop: 25,   
-              }}
-            />
+          <GradientButton
+            title="Scan QR"
+            onPress={() => {
+              setScannerEnabled(true)   // flip to real scanner
+              setScanning(true)         // make sure scanning is un-paused
+            }}
+            width={200}
+            height={60}
+            containerStyle={{
+              marginTop: 25,
+            }}
+          />
         </>
       )}
 
       {/* cancel/back button if you like */}
       {scannerEnabled && (
-          <GradientButton
-            title="Cancel"
-            onPress={() => setScannerEnabled(false)}
-            width={200}
-            height={60}
-            containerStyle={{
-              marginTop: 40,         // push it down 40px
-              // or marginBottom: 20, // pull it up 20px from bottom if your parent is flex-column
-              // paddingHorizontal: 20 // if you wanted extra tappable area inside
-            }}
-          />
+        <GradientButton
+          title="Cancel"
+          onPress={() => setScannerEnabled(false)}
+          width={200}
+          height={60}
+          containerStyle={{
+            marginTop: 40,         // push it down 40px
+            // or marginBottom: 20, // pull it up 20px from bottom if your parent is flex-column
+            // paddingHorizontal: 20 // if you wanted extra tappable area inside
+          }}
+        />
       )}
-      <Footer />
-      </SafeAreaView>
+      </View>
+      <Footer/>
+      </View>
+    </SafeAreaView>
   )
 }
 
@@ -185,15 +192,21 @@ const WIDTH = 300
 const HEIGHT = 350
 
 const styles = StyleSheet.create({
-  root: {
+  container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: '#111',
+    
+  },
+  scannerConteiner: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center"
   },
   buttons: {
     width: "80%",
     flexDirection: "row",
     justifyContent: "center",
-    marginTop: 30,    
+    marginTop: 30,
     marginLeft: "auto",
     marginRight: "auto",
   },
@@ -205,20 +218,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   button: {
-      borderRadius: 12,
-      alignItems: "center",
+    borderRadius: 12,
+    alignItems: "center",
   },
   buttonText: {
-      lineHeight: 60,
-      color: "white",
-      fontSize: 16,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#111',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 16,
+    lineHeight: 60,
+    color: "white",
+    fontSize: 16,
   },
   loader: { flex: 1, justifyContent: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },

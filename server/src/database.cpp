@@ -474,6 +474,8 @@ static bool create_db_users(){
             show_age                BOOLEAN         NOT NULL DEFAULT FALSE,
             show_table_num          BOOLEAN         NOT NULL DEFAULT FALSE,
             show_only_after_match   BOOLEAN         NOT NULL DEFAULT FALSE,
+            min_age                 INTEGER         NOT NULL DEFAULT 18,
+            max_age                 INTEGER         NOT NULL DEFAULT 70,
             online                  BOOLEAN         NOT NULL DEFAULT FALSE
         )
     )";

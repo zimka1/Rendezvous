@@ -5,30 +5,7 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: "#1C1C1E",
     },
-    header: {
-        width: "100%",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 16,
-        backgroundColor: "#111",
-        borderBottomWidth: 1,
-        borderBottomColor: "#333",
-    },
-    header_container: {
-        width: "90%",
-        display: "flex",
-        flexDirection: "row",
-        justifyContent: "space-between",
-    },
-    settingsIcon: {
-
-    },
-    headerText: {
-        color: "#fff",
-        fontSize: 22,
-        fontWeight: "bold",
-    },
+    
     list: {
         paddingBottom: 80,
     },
