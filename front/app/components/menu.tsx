@@ -47,7 +47,7 @@ export function Footer() {
           <ChatIcon size={40} color="#F77F00" />
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => {router.replace(`../screens/mainDisplay`)}}>
         <Text style={styles.footerIcon}>
           <HeartIcon size={40} color="#B3B3B3" />
         </Text>

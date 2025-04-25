@@ -446,7 +446,7 @@ int main() {
             });
         })
 
-        .get("/get_unmatched_user_info", [conn](auto* res, auto* req) {
+        .post("/get_unmatched_user_info", [conn](auto* res, auto* req) {
             // Accumulate body
             auto body = std::make_shared<std::string>();
             res->onData([res, conn, body](std::string_view chunk, bool last) mutable {
@@ -454,6 +454,7 @@ int main() {
                 if (!last) return;
         
                 try {
+                    cout << "ENDPOINT WORKS" << endl;
                     // 1) Parse incoming JSON
                     json parsed = json::parse(*body);
                     if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
@@ -465,12 +466,14 @@ int main() {
                     std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
         
                     auto result = get_info_of_unmatched_users(uid, uids_seen);
+                    cout << "DB WORKS" << endl;
                     if (!result.has_value()) {
                         respond_db_error(res, "Internal server error");
                         return;
                     }
+                    cout << "DB returned: \n" << result->dump(2) << endl;
                     respond_ok(res, "application/json", result->dump());
-        
+                    
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
                         respond_json_error(res, std::string("Error: ") + e.what());
@@ -514,7 +517,9 @@ int main() {
                     int table_num = parsed["table_num"];
                     cout << "USER ID: " << user_id << " BAR ID: " << bar_id << " Table NUM: " << table_num << endl;
                     std::string error_message;
-                    if (!add_user_to_bar(user_id, bar_id, table_num)) {
+                    auto err = add_user_to_bar(user_id, bar_id, table_num);
+                    if (err.has_value()) {
+                        cout << "Something here" << endl;
                         respond_db_error(res, error_message);
                         return;
                     }

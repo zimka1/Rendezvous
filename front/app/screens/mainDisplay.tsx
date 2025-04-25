@@ -1,13 +1,9 @@
-// app/updatePhoto.tsx
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   View,
   Text,
-  TouchableOpacity,
   ActivityIndicator,
-  Alert,
   StyleSheet,
-  Button,
   SafeAreaView,
 } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -15,123 +11,125 @@ import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
 import { Header, Footer } from '../components/menu'
 import { AppIcon } from '../components/chatListIcons'
+import { useWebSocket} from '../context/WebSocketContext'
+import GradientButton from '../components/gradientButton'
 
 export default function UpdatePhoto() {
-  const [scanning, setScanning] = useState(true)
-  const cameraRef = useRef<any>(null)
-  const router = useRouter()
   const { userId, token } = useUser()
-  const processingRef = useRef(false) 
-  const [scannerEnabled, setScannerEnabled] = useState(false) 
-  // ask for permission on mount
+  const [userInfo, setUserInfo] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const { socket, sendJson } = useWebSocket();
+
+  useEffect(() => {
+    async function fetchUnmatchedUser() {
+      try {
+        const response = await fetch(`${SERVER_IP}/get_unmatched_user_info`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ uid: userId, uids_seen: [] }),
+        })
+        if (!response.ok) {
+          throw new Error(`Server error: ${response.status}`)
+        }
+        const json = await response.json()
+        setUserInfo(json)
+      } catch (e) {
+        setError(e.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchUnmatchedUser()
+  }, [userId, token])
+
+  const handleMatch = () => {
+    if (userInfo) {
+      sendJson({
+        command: 'match',
+        uid1: userId.toString(),
+        uid2: userInfo.id.toString(),
+        token,
+      })
+    }
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ActivityIndicator />
+      </SafeAreaView>
+    )
+  }
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text>Error: {error}</Text>
+      </SafeAreaView>
+    )
+  }
+  if (!userInfo) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text>No user found</Text>
+      </SafeAreaView>
+    )
+  }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: '#121212' }]}>
+    <SafeAreaView style={styles.container}>
       <Header LeftIcon={AppIcon} />
+      <View style={styles.infoContainer}>
+        <Text style={styles.label}>ID: <Text style={styles.value}>{userInfo.id}</Text></Text>
+        <Text style={styles.label}>Name: <Text style={styles.value}>{userInfo.name}</Text></Text>
+        <Text style={styles.label}>Nickname: <Text style={styles.value}>{userInfo.nickname}</Text></Text>
+        <Text style={styles.label}>Sex: <Text style={styles.value}>{userInfo.sex}</Text></Text>
+        <Text style={styles.label}>Birthday: <Text style={styles.value}>{userInfo.birthday}</Text></Text>
+      </View>
+      <GradientButton
+                  title="Scan QR"
+                  onPress={() => {
+                    handleMatch()
+                  }}
+                  width={200}
+                  height={60}
+                  containerStyle={{
+                    marginTop: 25,
+                  }}
+                />
       <Footer />
+
     </SafeAreaView>
   )
 }
 
 
-const WIDTH = 300
-const HEIGHT = 350
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#121212',
-  },
-  buttons: {
-    width: "80%",
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 30,    
-    marginLeft: "auto",
-    marginRight: "auto",
-  },
-  buttonWrapper: {
-    width: 130,
-    height: 60,
-    marginLeft: 'auto',
-    marginRight: 'auto',
-    borderRadius: 10,
-  },
-  button: {
-      borderRadius: 12,
-      alignItems: "center",
-  },
-  buttonText: {
-      lineHeight: 60,
-      color: "white",
-      fontSize: 16,
-  },
   container: {
     flex: 1,
     backgroundColor: '#111',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'space-between',   // ← push first child to top, last to bottom
+    alignItems: 'center',              // ← center them horizontally
     padding: 16,
+  },  
+  infoContainer: {
+    width: '80%',
+    padding: 16,
+    backgroundColor: '#222',
+    borderRadius: 8,
+    marginVertical: 16,
   },
-  loader: { flex: 1, justifyContent: 'center' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  message: { color: '#fff', marginBottom: 12, textAlign: 'center' },
-  cameraWrapper: {
-    width: WIDTH,
-    height: HEIGHT,
-    borderRadius: 30,
-    overflow: 'hidden',
-    backgroundColor: '#000',
+  label: {
+    color: '#888',
+    fontSize: 14,
+    marginBottom: 4,
   },
-  cameraWrapperIdle: {
-    width: WIDTH,
-    height: HEIGHT,
-    borderRadius: 30,
-    overflow: 'hidden',
-    backgroundColor: '#404040',
-  },
-  camera: { flex: 1 },
-  topButtons: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-  },
-  rectButton: {
-    marginTop: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 30,
-    backgroundColor: '#404040',
-    borderRadius: 4,
-  },
-  rectButtonText: {
+  value: {
     color: '#fff',
     fontSize: 16,
-    textAlign: 'center',
-  },
-  scanOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scanFrame: {
-    width: 250,
-    height: 250,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.7)',
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  scanText: {
-    color: '#fff',
-    marginTop: 20,
-    fontSize: 16,
-    textAlign: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    padding: 8,
-    borderRadius: 4,
   },
 })

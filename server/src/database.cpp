@@ -74,7 +74,7 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
 
 std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
     std::ostringstream sql;
-    sql << "SELECT id FROM bars_users WHERE id <> $1";
+    sql << "SELECT bars_users.user_id FROM bars_users WHERE user_id <> $1";
     if (!seen_ids.empty()) {
         sql << " AND id NOT IN (";
         for (size_t i = 0; i < seen_ids.size(); ++i) {
@@ -83,8 +83,9 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
         }
         sql << ")";
     }
-    sql << " ORDER BY id LIMIT 1";
+    sql << " ORDER BY user_id LIMIT 1";
     std::string query = sql.str();
+    std::cout << "SQL STRING: " << query << endl;
     std::string uid_str = std::to_string(current_user_id);
     const char* params[1] = { uid_str.c_str() };
 
@@ -106,11 +107,13 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     }
 
     if (!PQntuples(res)) {
+        std::cout << "HHHHM" << endl;
         // no unseen users left
         PQclear(res);
         return std::nullopt;
     }
     int found_id = std::stoi(PQgetvalue(res, 0, 0));
+    std::cout << "FOUND ID: " << found_id << endl;
     PQclear(res);
     return get_user_by_id(found_id);
 }
@@ -188,6 +191,7 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
 
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(conn);
+        std::cout << err << endl;
         PQclear(res);
         return err; //Didn't return any error
     }
@@ -196,19 +200,19 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
     return std::nullopt;
 }
 
-/* When call this function pass user1_id < user2_id or may be an error*/
+
 std::optional<std::string> match_users(string& u1, string& u2)
 {
+    std::cout << "Running match from DB" << endl;
     const char* match_users = R"(
         INSERT INTO matches (user1_id, user2_id, active)
         VALUES (
-          LEAST($1, $2),
-          GREATEST($1, $2),
+          LEAST($1::int, $2::int),
+          GREATEST($1::int, $2::int),
           FALSE
         )
         ON CONFLICT (user1_id, user2_id)
-          DO UPDATE
-            SET active = TRUE;
+          DO UPDATE SET active = TRUE;
     )";
     
 
@@ -230,13 +234,20 @@ std::optional<std::string> match_users(string& u1, string& u2)
 
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(conn);
+        std::cout << err << endl;
         PQclear(res);
         return err; //Didn't return any error
     }
     
+    const char* cmdTag = PQcmdStatus(res);        // e.g. "INSERT 0 1" or "UPDATE 1"
+    const char* tuples = PQcmdTuples(res);        // e.g. "1"
+    std::cerr << "match_users: " << cmdTag
+              << ", rows affected = " << tuples << "\n";
+
     long affected = std::stol(PQcmdTuples(res));
     if(!affected){
         std::string err = "No rows were affected";
+        std::cout << err << endl;
         return err;
     }
 
@@ -464,6 +475,7 @@ std::optional<json> get_user_by_id(int user_id) {
     }
 
     json user = {
+            {"id", user_id},
             {"name", PQgetvalue(result, 0, 0)},
             {"email", PQgetvalue(result, 0, 1)},
             {"nickname", PQgetvalue(result, 0, 2)},
@@ -516,8 +528,7 @@ static bool create_db_bars(){
             name       TEXT     NOT NULL,
             latitude   REAL     NOT NULL,
             longitude  REAL     NOT NULL,
-            address    TEXT     NOT NULL,
-            is_active  BOOLEAN
+            address    TEXT     NOT NULL
         )
     )";
 
@@ -567,7 +578,8 @@ static bool create_db_bar_users(){
             id         SERIAL    PRIMARY KEY,
             user_id    INTEGER   NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             bar_id     INTEGER   NOT NULL REFERENCES bars(id)  ON DELETE CASCADE,
-            table_num  INTEGER   NOT NULL
+            table_num  INTEGER   NOT NULL,
+            is_active  BOOLEAN
         )
     )";
 

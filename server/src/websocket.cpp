@@ -1,7 +1,6 @@
 #include "../include/globals.h"
 #include "../include/websocket.h"
 #include "../include/messagedb.h"
-#include "../include/database.h"
 
 using namespace std;
 // …
@@ -9,6 +8,7 @@ using namespace std;
 void process_match_two_users(nlohmann::json parsed_data,
                              uWS::WebSocket<false, true, UserData>* ws) {
     try {
+        cout << "PRocess match started"<< endl;
         // Check that both keys are present and are strings
         if (!parsed_data.contains("uid1") || !parsed_data["uid1"].is_string() ||
             !parsed_data.contains("uid2") || !parsed_data["uid2"].is_string()) {
@@ -16,14 +16,18 @@ void process_match_two_users(nlohmann::json parsed_data,
             nlohmann::json err = {
                 { "error", "Expected string fields 'uid1' and 'uid2'." }
             };
+            std::cout << "Something went wrong" << std::endl;
             ws->send(err.dump(), uWS::OpCode::TEXT);
             return;
         }
-
+        std::cout << "MAybe here" << endl;
         // Extract the IDs
         std::string uid1_str = parsed_data["uid1"].get<std::string>();
         std::string uid2_str = parsed_data["uid2"].get<std::string>();
-        match_users(uid1_str, uid2_str);
+        auto result = match_users(uid1_str, uid2_str);
+        if(result.has_value()){
+            ws->send(R"({"error":"Internal server error"})", uWS::OpCode::TEXT);
+        }
         int uid1, uid2;
         try {
             uid1 = std::stoi(uid1_str);
@@ -39,9 +43,8 @@ void process_match_two_users(nlohmann::json parsed_data,
         nlohmann::json response = {
             { "action", "matched_two_users1" }
         };
-        connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
-        connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
-        ws->send(response.dump(), uWS::OpCode::TEXT);
+        if(connectedUsers[uid1] != NULL) connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
+        if(connectedUsers[uid2] != NULL) connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
         
     } catch (const std::exception& e) {
         
