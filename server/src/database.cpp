@@ -72,16 +72,56 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
     return photo;
 }
 
+std::optional<vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
+    std::ostringstream sql;
+    sql << "SELECT id FROM bars_users WHERE id <> $1";
+    if (!seen_ids.empty()) {
+        sql << " AND id NOT IN (";
+        for (size_t i = 0; i < seen_ids.size(); ++i) {
+            if (i) sql << ",";
+            sql << seen_ids[i];
+        }
+        sql << ")";
+    }
+    sql << " ORDER BY id LIMIT 1";
+    std::string query = sql.str();
+    std::string uid_str = std::to_string(current_user_id);
+    const char* params[1] = { uid_str.c_str() };
+
+    PGresult* res = PQexecParams(
+        conn,
+        query.c_str(),
+        1,            // one parameter
+        nullptr,      // infer param type
+        params,
+        nullptr,      // default lengths
+        nullptr,      // text format
+        0             // text results
+    );
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        std::cerr << "Error querying unmatched user ID: "
+                  << PQerrorMessage(conn);
+        PQclear(res);
+        return std::nullopt;
+    }
+
+    if (!PQntuples(res)) {
+        // no unseen users left
+        PQclear(res);
+        return std::nullopt;
+    }
+    int found_id = std::stoi(PQgetvalue(res, 0, 0));
+    PQclear(res);
+    return get_photo_by_id(found_id);
+}
+
 std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id)
 {
-    const char* sql = R"(
-        UPDATE users
-        SET bar_id   = $2,
-            table_number = $3
-        WHERE id     = $1
-      )";
+    const char* add_user = R"(
+        INSERT INTO bars_users (user_id, bar_id, table_num)
+        VALUES ($1, $2, $3)
+    )";
 
-    // We’ll pass all params as text
     std::string u1 = std::to_string(user_id);
     std::string u2 = std::to_string(bar_id);
     std::string u3 = std::to_string(table_id);
@@ -92,29 +132,71 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
     };
 
     PGresult* res = PQexecParams(
-    conn,
-    sql,
-    3,          // number of params
-    nullptr,    // let the backend infer param types
-    params,
-    nullptr,    // default lengths
-    nullptr,    // all text
-    0           // text results
+        conn,
+        add_user,
+        3,          
+        nullptr,    // let the backend infer param types
+        params,
+        nullptr,    // default lengths
+        nullptr,    // all text
+        0           // text results
     );
-    std::cout << res << endl;
+
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(conn);
         PQclear(res);
         return err; //Didn't return any error
     }
-    if (PQntuples(res) == 0) {
+
+    PQclear(res);
+    return std::nullopt;
+}
+
+/* When call this function pass user1_id < user2_id or may be an error*/
+std::optional<std::string> match_users(int user1_id, int user2_id)
+{
+    const char* match_users = R"(
+        INSERT INTO matches (user1_id, user2_id, active)
+        VALUES ($1, $2, FALSE)
+        ON CONFLICT (user1_id, user2_id)
+            DO UPDATE
+                SET active = TRUE;
+    )";
+
+    std::string u1 = std::to_string(user1_id);
+    std::string u2 = std::to_string(user2_id);
+    const char* params[2] = {
+        u1.c_str(),
+        u2.c_str()
+    };
+
+    PGresult* res = PQexecParams(
+        conn,
+        match_users,
+        2,          
+        nullptr,    // let the backend infer param types
+        params,
+        nullptr,    // default lengths
+        nullptr,    // all text
+        0           // text results
+    );
+
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(conn);
         PQclear(res);
-        return "No user found with ID " + std::to_string(user_id);
+        return err; //Didn't return any error
+    }
+    
+    long affected = std::stol(PQcmdTuples(res));
+    if(!affected){
+        std::string err = "No rows were affected";
+        return err;
     }
 
     PQclear(res);
     return std::nullopt;
 }
+
 
 
 std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data) {
@@ -292,6 +374,149 @@ bool update_user_in_db(int id, const std::string& name, const std::string& nickn
 }
 
 
+static bool create_db_bars(){
+    const char* createBarsTable = R"(
+        CREATE TABLE IF NOT EXISTS bars (
+            id         SERIAL   PRIMARY KEY,
+            name       TEXT     NOT NULL,
+            latitude   REAL     NOT NULL,
+            longitude  REAL     NOT NULL,
+            address    TEXT     NOT NULL,
+            is_active  BOOLEAN
+        )
+    )";
+
+    PGresult* res = PQexec(db, createBarsTable);
+    // Check if the query execution was successful
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::cerr << "Error creating bars table: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        // Close the database connection
+        PQfinish(db);
+        // Exit the program with an error code
+        return 1;
+    }
+    PQclear(res);
+    return 0;
+}
+
+
+
+static bool create_db_matches(){
+    const char* createBarsTable = R"(
+        CREATE TABLE IF NOT EXISTS matches (
+            id        SERIAL    PRIMARY KEY,
+            user1_id  INTEGER   NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
+            user2_id  INTEGER   NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
+            active    BOOLEAN
+        )
+    )";
+
+    PGresult* res = PQexec(db, createBarsTable);
+    // Check if the query execution was successful
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::cerr << "Error creating matches table: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        // Close the database connection
+        PQfinish(db);
+        // Exit the program with an error code
+        return 1;
+    }
+    PQclear(res);
+    return 0;
+}
+
+static bool create_db_bar_users(){
+    const char* createBarsTable = R"(
+        CREATE TABLE IF NOT EXISTS bars_users (
+            id         SERIAL    PRIMARY KEY,
+            user_id    INTEGER   NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            bar_id     INTEGER   NOT NULL REFERENCES bars(id)  ON DELETE CASCADE,
+            table_num  INTEGER   NOT NULL
+        )
+    )";
+
+    PGresult* res = PQexec(db, createBarsTable);
+    // Check if the query execution was successful
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::cerr << "Error creating bars_users table: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        // Close the database connection
+        PQfinish(db);
+        // Exit the program with an error code
+        return 1;
+    }
+    PQclear(res);
+    return 0;
+}
+
+static bool create_db_users(){
+    // SQL query to create the 'users' table if it doesn't already exist
+    const char* createUsersTable = R"(
+        CREATE TABLE IF NOT EXISTS users (
+            id                      SERIAL          PRIMARY KEY,
+            name                    TEXT            NOT NULL,
+            email                   TEXT            UNIQUE,
+            nickname                TEXT            NOT NULL,
+            sex                     TEXT            NOT NULL,
+            birthday                DATE            NOT NULL,
+            password_salt           TEXT            NOT NULL,
+            password_hash           TEXT            NOT NULL,
+            gender                  TEXT,
+            preference              TEXT            NOT NULL,
+            photo                   BYTEA,
+            bio                     TEXT            NOT NULL,
+            role                    VARCHAR,
+            reviewed                BOOLEAN         NOT NULL DEFAULT FALSE,
+            show_age                BOOLEAN         NOT NULL DEFAULT FALSE,
+            show_table_num          BOOLEAN         NOT NULL DEFAULT FALSE,
+            show_only_after_match   BOOLEAN         NOT NULL DEFAULT FALSE,
+            online                  BOOLEAN         NOT NULL DEFAULT FALSE
+        )
+    )";
+
+    PGresult* res = PQexec(db, createUsersTable);
+    // Check if the query execution was successful
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::cerr << "Error creating users table: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        // Close the database connection
+        PQfinish(db);
+        // Exit the program with an error code
+        return 1;
+    }
+    PQclear(res);
+    return 0;
+}
+
+
+static bool create_db_messages(){
+    // SQL query to create the 'messages' table if it doesn't already exist
+    const char* createMessagesTable = R"(
+        CREATE TABLE IF NOT EXISTS messages (
+            id SERIAL PRIMARY KEY,              -- Unique ID for each message (auto-incremented)
+            user_from INT REFERENCES users(id),  -- ID of the user who sent the message
+            user_to INT REFERENCES users(id),    -- ID of the user who received the message
+            hasBeenRead BOOLEAN DEFAULT FALSE,  -- Flag to indicate if the message has been read
+            message TEXT NOT NULL               -- The content of the message (required)
+        )
+    )";
+
+    PGresult* res = PQexec(db, createMessagesTable);
+    // Check if the query execution was successful
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::cerr << "Error creating messages table: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        // Close the database connection
+        PQfinish(db);
+        // Exit the program with an error code
+        return 1;
+    }
+    PQclear(res);
+    return 0;
+}
+
+
 // Initialize the database and create tables if they don't exist
 bool initDatabase() {
     if (load_env()) return 1; // Will load .env file which contains all neccessary information for Postgress connection
@@ -317,116 +542,13 @@ bool initDatabase() {
 
     db = conn; // Save descriptor on the database
 
-    const char* createBarsTable = R"(
-        CREATE TABLE IF NOT EXISTS bars (
-            id SERIAL PRIMARY KEY,
-            name TEXT,
-            latitude REAL,
-            longitude REAL,
-            address TEXT
-        );
-    )";
-
-    // Execute the SQL query to create the 'users' table
-    PGresult* res = PQexec(db, createBarsTable);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        // Print an error message if the query failed
-        std::cerr << "Error creating bars table: " << PQerrorMessage(db) << std::endl;
-
-        // Clean up the result object
-        PQclear(res);
-
-        // Close the database connection
-        PQfinish(db);
-
-        // Exit the program with an error code
-        return 1;
-    }
-
-    // Clean up the result object
-    PQclear(res);
-
-    // SQL query to create the 'users' table if it doesn't already exist
-    const char* createUsersTable = R"(
-            CREATE TABLE IF NOT EXISTS users (
-                id SERIAL PRIMARY KEY,
-                name TEXT,
-                email TEXT UNIQUE,
-                nickname TEXT,
-                sex TEXT,
-                birthday DATE,
-                password_salt TEXT,
-                password_hash TEXT,
-                gender TEXT NULL,
-                preference TEXT,
-                photo BYTEA,
-                bio TEXT NULL,
-                reviewed BOOLEAN,
-                role TEXT,
-                bar_id INTEGER NULL DEFAULT NULL,
-            
-            CONSTRAINT fk_bar
-            FOREIGN KEY (bar_id)
-            REFERENCES bars(id)
-            ON DELETE SET NULL     
-            ON UPDATE CASCADE );
-    )";
-
-    // Execute the SQL query to create the 'users' table
-    res = PQexec(db, createUsersTable);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        // Print an error message if the query failed
-        std::cerr << "Error creating users table: " << PQerrorMessage(db) << std::endl;
-
-        // Clean up the result object
-        PQclear(res);
-
-        // Close the database connection
-        PQfinish(db);
-
-        // Exit the program with an error code
-        return 1;
-    }
-
-    // Clean up the result object
-    PQclear(res);
+    if(create_db_bars()) return 1;
+    if(create_db_users()) return 1;
+    if(create_db_messages()) return 1;
+    if(create_db_bar_users()) return 1;
+    if(create_db_matches()) return 1;
 
 
-    // SQL query to create the 'messages' table if it doesn't already exist
-    const char* createMessagesTable = R"(
-        CREATE TABLE IF NOT EXISTS messages (
-            id SERIAL PRIMARY KEY,              -- Unique ID for each message (auto-incremented)
-            user_from INT REFERENCES users(id),  -- ID of the user who sent the message
-            user_to INT REFERENCES users(id),    -- ID of the user who received the message
-            hasBeenRead BOOLEAN DEFAULT FALSE,  -- Flag to indicate if the message has been read
-            message TEXT NOT NULL               -- The content of the message (required)
-        );
-    )";
-
-    // Execute the SQL query to create the 'messages' table
-    res = PQexec(db, createMessagesTable);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        // Print an error message if the query failed
-        std::cerr << "Error creating messages table: " << PQerrorMessage(db) << std::endl;
-
-        // Clean up the result object
-        PQclear(res);
-
-        // Close the database connection
-        PQfinish(db);
-
-        // Exit the program with an error code
-        return 1;
-    }
-
-    // Clean up the result object
-    PQclear(res);
     return 0;
 }
 

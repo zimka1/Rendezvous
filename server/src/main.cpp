@@ -38,9 +38,8 @@ std::map<std::string, MultipartFile> parse_multipart(
 
     while ((pos = body.find(delimiter, pos)) != std::string::npos) {
         pos += delimiter.length();
-        if (body.substr(pos, 2) == "--") break; // Конец данных
+        if (body.substr(pos, 2) == "--") break; 
 
-        // Парсим заголовки
         size_t headers_end = body.find("\r\n\r\n", pos);
         if (headers_end == std::string::npos) break;
 
@@ -48,12 +47,11 @@ std::map<std::string, MultipartFile> parse_multipart(
         size_t name_pos = headers.find("name=\"");
         if (name_pos == std::string::npos) continue;
 
-        // Извлекаем имя поля (например, "uid" или "photo")
         size_t name_start = name_pos + 6;
         size_t name_end = headers.find("\"", name_start);
         std::string name = headers.substr(name_start, name_end - name_start);
 
-        // Извлекаем filename (если есть)
+
         size_t file_pos = headers.find("filename=\"");
         std::string filename;
         if (file_pos != std::string::npos) {
@@ -62,12 +60,12 @@ std::map<std::string, MultipartFile> parse_multipart(
             filename = headers.substr(file_start, file_end - file_start);
         }
 
-        // Извлекаем данные
+     
         size_t data_start = headers_end + 4;
         size_t data_end = body.find("\r\n" + delimiter, data_start);
         std::string content = body.substr(data_start, data_end - data_start);
 
-        // Сохраняем
+
         result[name] = MultipartFile{content, filename, ""};
         pos = data_end;
     }
@@ -88,7 +86,8 @@ const unordered_map<string, int> COMMAND_MAP = {
         {"get_unread_messages_count", 8}, // Command for getting the count of unread messages
         {"get_pending_users", 9},
         {"verify_user", 10},
-        {"reject_user", 11}
+        {"reject_user", 11},
+        {"match", 12}
 
 };
 
@@ -101,19 +100,14 @@ void verify_token(const string& token) {
         cerr << "JWT_SECRET not set in environment!" << std::endl;
         return;
     }
+    auto decoded = jwt::decode(token);
+    auto verifier = jwt::verify()
+            .allow_algorithm(jwt::algorithm::hs256{jwt_secret})
+            .with_issuer("rendezvous-server");
 
+    verifier.verify(decoded);
+    string user_id = decoded.get_payload_claim("user_id").as_string();
 
-        auto decoded = jwt::decode(token);
-
-        auto verifier = jwt::verify()
-                .allow_algorithm(jwt::algorithm::hs256{jwt_secret})
-                .with_issuer("rendezvous-server");
-
-        verifier.verify(decoded);
-
-        string user_id = decoded.get_payload_claim("user_id").as_string();
-
-   
 }
 
 
@@ -613,6 +607,7 @@ int main() {
                             case 9: process_get_pending_users(ws); break;
                             case 10: process_verify_user(parsed, ws); break;
                             case 11: process_reject_user(parsed, ws); break;
+                            case 12: process_match_two_users(parsed, ws); break;
                         }
                     } catch (...) {
                         ws->send("Invalid JSON", uWS::OpCode::TEXT);

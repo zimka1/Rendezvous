@@ -4,6 +4,9 @@
 
 using namespace std;
 
+void process_match_two_users(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
+
+}
 
 void process_get_pending_users(uWS::WebSocket<false, true, UserData>* ws) {
     const char* sql = "SELECT id, name, nickname, sex FROM users WHERE reviewed = FALSE";
