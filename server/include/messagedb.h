@@ -1,5 +1,4 @@
-#ifndef MESSAGE_H
-#define MESSAGE_H
+#pragma once
 
 #include "../include/user.h"
 #include <nlohmann/json.hpp>
@@ -17,5 +16,3 @@ json getOnlyUnreadMessages(int user_from, int user_to);
 int getUnreadMessagesCount(int user_from, int user_to);
 json getUserInfo(int user_id);
 json getLastMessage(int user_from, int user_to);
-
-#endif

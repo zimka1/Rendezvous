@@ -25,7 +25,7 @@ export function Header({
           <Text style={styles.headerText}>{title}</Text>
         ) : LeftIcon ? (
           <TouchableOpacity>
-            <LeftIcon size={50} color="#fff" />
+            <LeftIcon size={55} color="#fff" />
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity onPress={() => {/* open settings */}}>
@@ -44,13 +44,13 @@ export function Footer() {
     <SafeAreaView style={styles.footerContainer} edges={['bottom']}>
       <View style={styles.footerInner}>
         <TouchableOpacity onPress={() => router.replace('./chatList')}>
-          <ChatIcon size={44} color="#fff" />
+          <ChatIcon size={40} color="#fff" />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => router.replace('./favorites')}>
-          <HeartIcon size={44} color="#fff" />
+          <HeartIcon size={40} color="#fff" />
         </TouchableOpacity>
         <TouchableOpacity onPress={() => router.replace(`./profile/${userId}`)}>
-          <ProfileIcon size={44} color="#fff" />
+          <ProfileIcon size={40} color="#fff" />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -63,18 +63,20 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
+    borderBottomWidth: 1,
     backgroundColor: '#000',
     borderBottomColor: '#333',
     zIndex: 100,
-    paddingVertical: -18,
+    paddingVertical: -20,
   },
   headerInner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    padding: 10,
+    paddingTop: 22,
     paddingLeft: 10,
     paddingRight: 20,
+    marginBottom: -4,
   },
   headerText: {
     color: '#fff',
@@ -87,10 +89,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: '#000',
+    borderTopWidth: 1,
     borderTopColor: '#333',
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingVertical: 7,
+    paddingVertical: 0,
     zIndex: 100,
   },
   footerInner: {

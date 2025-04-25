@@ -144,9 +144,8 @@ export default function UpdatePhoto() {
         // ── PLACEHOLDER SCREEN ────────────────────────────────────────────
         <>
           <View style={styles.cameraWrapperIdle}>
-            <MaterialIcons name="qr-code" marginTop={25} size={300} color="#000" />
+            <MaterialIcons name="qr-code" marginTop={75} marginLeft={50} size={200} color="#000" />
           </View>
-          <View style={styles.buttons}>
             <GradientButton
               title="Scan QR"
               onPress={() => {
@@ -155,21 +154,26 @@ export default function UpdatePhoto() {
               }}
               width={200}
               height={60}
+              containerStyle={{
+                marginTop: 25,   
+              }}
             />
-          </View>
         </>
       )}
 
       {/* cancel/back button if you like */}
       {scannerEnabled && (
-        <View style={styles.buttons}>
           <GradientButton
             title="Cancel"
             onPress={() => setScannerEnabled(false)}
             width={200}
             height={60}
+            containerStyle={{
+              marginTop: 40,         // push it down 40px
+              // or marginBottom: 20, // pull it up 20px from bottom if your parent is flex-column
+              // paddingHorizontal: 20 // if you wanted extra tappable area inside
+            }}
           />
-        </View>
       )}
       <Footer />
       </SafeAreaView>

@@ -1,5 +1,4 @@
-#ifndef DATABASE_H
-#define DATABASE_H
+#pragma once
 
 #include <iostream>
 #include "libpq-fe.h"
@@ -33,4 +32,3 @@ void markMessagesAsRead(int user_from, int user_to);
 // Get the last user ID from the database
 int getLastUserId(PGconn* conn);
 
-#endif

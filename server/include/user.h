@@ -1,5 +1,4 @@
-#ifndef USER_H
-#define USER_H
+#pragma once
 
 #include <string>
 #include <unordered_map>
@@ -12,5 +11,3 @@ struct UserData {
     std::string password;
     std::string hisChat;
 };
-
-#endif

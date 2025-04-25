@@ -1,5 +1,4 @@
-#ifndef PASSWORDHASH_H
-#define PASSWORDHASH_H
+#pragma once
 
 #include <openssl/evp.h>
 #include <openssl/rand.h>
@@ -18,4 +17,4 @@ std::pair<string, string> hash_password(const string& password);
 bool verify_password(const string& password, const string& salt_hex, const string& hash_hex);
 
 
-#endif //PASSWORDHASH_H
+

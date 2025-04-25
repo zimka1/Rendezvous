@@ -118,19 +118,18 @@ export default function UpdatePhoto() {
     <View style={styles.container}>
       {photoUri ? (
         <>
-          <Text style={styles.confirmTitle}>
-            Looking great!
-        </Text>
+          <Text style={styles.confirmTitle}> Looking great! </Text>
           <Image source={{ uri: photoUri }} style={styles.preview} />
-        <View style={styles.buttons}>   <GradientButton
+          <GradientButton
             title="Upload"
             onPress={uploadPicture}
             width={190}
             height={60}
 
           />
-        </View>
+          <View style={styles.retakeWrapper}>
           <Button title="Retake" onPress={() => setPhotoUri(null)} />
+          </View>
         </>
       ) : (
         <>
@@ -150,14 +149,12 @@ export default function UpdatePhoto() {
               </View>
             </CameraView>
           </View>
-            <View style={styles.buttons}>   <GradientButton
-            title="Without photo"
-            onPress={uploadPicture}
-            width={200}
-            height={70}
-
-          />
-          </View>
+          <TouchableOpacity
+                            onPress={() => router.replace("./screens/Registration")} // TODO replace other screen
+                            style={styles.withoutPhotoLink}
+                        >
+                            <Text style={styles.withoutPhotoText}>Without Photo</Text>
+          </TouchableOpacity>
         
         </>
       )}
@@ -172,18 +169,32 @@ const WIDTH = 350
 const HEIGHT = 500
 
 const styles = StyleSheet.create({
+  withoutPhotoLink: {
+    paddingVertical: 10,
+},
+retakeWrapper: {
+  position: 'absolute',
+  bottom: 45,     // 30px from the bottom of the screen
+  alignSelf: 'center',
+},
+withoutPhotoText: {
+    color: "#586994",
+    fontSize: 22,
+    marginTop: 20,
+},
   flipContainer: {
     position: 'absolute',
     bottom: 33,
-    right: 70,      
-    zIndex: 10,     
+    right: 77,      
+    zIndex: 10, 
   },
   container: {
     flex: 1,
     backgroundColor: '#111',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 16,
+    padding: 55,
+    paddingTop: 30,
   },
   loader: { flex: 1, justifyContent: 'center' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -196,31 +207,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
     position: 'relative',
   },
-  buttons: {
-    width: "80%",
-    flexDirection: "row",
-    justifyContent: "center",
-    marginLeft: "auto",
-    marginRight: "auto",
-    marginTop: 16,
-  },
-  buttonWrapper: {
-    width: 130,
-    height: 60,
-    marginLeft: 'auto',
-    marginRight: 'auto',
-    borderRadius: 10,
-  },
   camera: { flex: 1 },
   topButtons: {
     position: 'absolute',
     top: 16,
     right: 16,
-  },
-  flipBtn: {
-    padding: 8,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 4,
   },
   rectButton: {
     marginTop: 16,
@@ -233,10 +224,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     textAlign: 'center',
-  },
-  flipText: {
-    color: '#fff',
-    fontSize: 14,
   },
   bottomButtons: {
     position: 'absolute',
