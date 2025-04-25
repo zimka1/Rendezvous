@@ -28,7 +28,7 @@ export function Header({
             <LeftIcon size={50} color="#fff" />
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity onPress={() => {/* open settings */ }}>
+        <TouchableOpacity onPress={() => {router.replace(`./settings`)}}>
           <SettingsIcon size={40} color="#fff" />
         </TouchableOpacity>
       </View>
