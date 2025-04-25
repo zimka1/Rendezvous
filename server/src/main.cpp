@@ -189,72 +189,55 @@ int main() {
         })
 
 
-        // === HTTP /unregister ===
         .del("/unregister", [conn](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-            res->onData([res, req, conn, body, authHeader_ptr](std::string_view data, bool last) mutable {
+
+            res->onData([res, conn, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     json parsed = json::parse(*body);
+                    int user_id = parsed["id"];
 
-                    string name       = parsed["name"];
-                    string email      = parsed["email"];
-                    string nickname   = parsed["nickname"];
-
-                    string authHeader = *authHeader_ptr;
-
+                    std::string authHeader = *authHeader_ptr;
                     if (authHeader.rfind("Bearer ", 0) != 0) {
-                        if (!res->hasResponded())
-                            respond_json_error(res, "Invalid or missing Authorization header");
+                        respond_json_error(res, "Invalid or missing Authorization header");
                         return;
                     }
 
                     std::string token = authHeader.substr(7);
-
                     try {
                         verify_token(token);
                     } catch (const std::exception& e) {
-                        respond_json_error(res, string("Invalid token: ") + e.what());
+                        respond_json_error(res, std::string("Invalid token: ") + e.what());
                         return;
                     }
 
-                    const char* deleteSQL = R"(
-                        DELETE FROM users WHERE name = $1 AND email = $2 AND nickname = $3
-                    )";
-
-                    const char* params[3] = {
-                            name.c_str(), email.c_str(), nickname.c_str()
-                    };
-
-                    PGresult* result = PQexecParams(conn, deleteSQL, 3, nullptr, params, nullptr, nullptr, 0);
-
-                    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-                        string err = PQerrorMessage(conn);
-                        PQclear(result);
-                        respond_db_error(res, err);
+                    std::optional<std::string> dbErr = delete_user_by_id(user_id);
+                    if (dbErr.has_value()) {
+                        respond_db_error(res, dbErr.value());
                         return;
                     }
 
-                    PQclear(result);
                     respond_ok(res, "text/plain", "User deleted");
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, string(e.what()));
+                        respond_json_error(res, std::string(e.what()));
                     }
                 }
             });
 
             res->onAborted([]() {
-                cout << "Removing aborted by client" << endl;
+                std::cout << "Unregister aborted by client" << std::endl;
             });
         })
 
 
-                // === HTTP /login ===
+
+                    // === HTTP /login ===
         .post("/login", [conn](auto* res, auto* /*req*/) {
             std::shared_ptr<string> body = std::make_shared<string>();
 
@@ -307,6 +290,82 @@ int main() {
 
             res->onAborted([]() {
                 cout << "Login aborted by client" << endl;
+            });
+        })
+
+        .get("/get_settings", [conn](auto* res, auto* req) {
+            try {
+                std::string_view idParam = req->getQuery("id");
+                if (idParam.empty()) {
+                    respond_json_error(res, "Missing user ID in query");
+                    return;
+                }
+
+                int user_id = std::stoi(std::string(idParam));
+                std::string token = std::string(req->getHeader("authorization"));
+                if (token.rfind("Bearer ", 0) != 0) {
+                    respond_json_error(res, "Invalid or missing Authorization header");
+                    return;
+                }
+
+                verify_token(token.substr(7));
+
+                std::optional<json> settings = get_user_settings(user_id);
+                if (!settings.has_value()) {
+                    respond_row_not_found(res, "User not found");
+                    return;
+                }
+
+                respond_ok(res, "application/json", settings->dump());
+
+            } catch (const std::exception& e) {
+                respond_json_error(res, std::string("Exception: ") + e.what());
+            }
+        })
+
+        .put("/update_settings", [conn](auto* res, auto* req) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+
+            res->onData([res, conn, body, authHeader_ptr](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    std::string token = *authHeader_ptr;
+                    if (token.rfind("Bearer ", 0) != 0) {
+                        respond_json_error(res, "Invalid or missing Authorization header");
+                        return;
+                    }
+
+                    verify_token(token.substr(7));
+                    json parsed = json::parse(*body);
+
+                    int id = parsed["id"];
+                    bool show_age = parsed["show_age"];
+                    bool show_table_num = parsed["show_table_num"];
+                    bool show_only_after_match = parsed["show_only_after_match"];
+                    bool online = parsed["online"];
+                    int min_age = parsed["min_age"];
+                    int max_age = parsed["max_age"];
+
+                    std::optional<std::string> dbErr = update_user_settings(
+                            id, show_age, show_table_num, show_only_after_match, online, min_age, max_age);
+
+                    if (dbErr.has_value()) {
+                        respond_db_error(res, dbErr.value());
+                        return;
+                    }
+
+                    respond_ok(res, "text/plain", "Settings updated");
+
+                } catch (const std::exception& e) {
+                    respond_json_error(res, std::string("Exception: ") + e.what());
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Settings update aborted by client" << std::endl;
             });
         })
 
@@ -530,7 +589,6 @@ int main() {
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
             std::string content_type(req->getHeader("content-type"));
         
-            // Извлекаем boundary
             size_t boundary_pos = content_type.find("boundary=");
             if (boundary_pos == std::string::npos) {
                 respond_parse_error(res, "Missing boundary in Content-Type");
@@ -543,25 +601,20 @@ int main() {
                 if (!last) return;
         
                 try {
-                    // Отладочный вывод
                     std::cout << "=== Raw Multipart Data ===" << std::endl;
                     std::cout << "Size: " << body->size() << " bytes" << std::endl;
                     std::cout << "Boundary: " << boundary << std::endl;
         
-                    // Парсим multipart
                     auto parts = parse_multipart(*body, boundary);
         
-                    // Проверяем обязательные поля
                     if (parts.count("uid") == 0 || parts.count("photo") == 0) {
                         throw std::runtime_error("Missing required fields (uid or photo)");
                     }
         
-                    // Получаем данные
                     std::string uid_str = parts["uid"].content;
                     int user_id = std::stoi(uid_str);
                     const auto& photo_data = parts["photo"].content;
         
-                    // Проверяем авторизацию
                     std::string authHeader = *authHeader_ptr;
                     if (authHeader.rfind("Bearer ", 0) != 0) {
                         respond_parse_error(res, "Invalid or missing Authorization header");
@@ -569,15 +622,13 @@ int main() {
                     }
         
                     std::string token = authHeader.substr(7);
-                    verify_token(token); // Бросает исключение при ошибке
+                    verify_token(token);
         
-                    // Проверяем фото
                     if (photo_data.empty()) {
                         throw std::runtime_error("Photo data is empty");
                     }
         
-                    // Обновляем фото в БД
-                    std::optional<string> dbError = update_photo(user_id, 
+                    std::optional<string> dbError = update_photo(user_id,
                         std::vector<uint8_t>(photo_data.begin(), photo_data.end()));
                     if (dbError.has_value()) {
                         respond_db_error(res, dbError.value());

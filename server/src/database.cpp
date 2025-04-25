@@ -361,6 +361,94 @@ std::optional<std::string> login(string& email, string& password, int& user_id, 
     return std::nullopt;
 }
 
+
+std::optional<std::string> delete_user_by_id(int user_id) {
+    const char* deleteSQL = R"(
+        DELETE FROM users WHERE id = $1
+    )";
+    std::string uid_str = std::to_string(user_id);
+    const char* params[1] = { uid_str.c_str() };
+
+    PGresult* result = PQexecParams(conn, deleteSQL, 1, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(result);
+        return err;
+    }
+
+    PQclear(result);
+    return std::nullopt;
+}
+
+
+std::optional<json> get_user_settings(int user_id) {
+    const char* query = R"(
+        SELECT show_age, show_table_num, show_only_after_match, online, min_age, max_age
+        FROM users WHERE id = $1
+    )";
+    std::string user_id_str = std::to_string(user_id);
+    const char* params[1] = { user_id_str.c_str() };
+
+    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+    if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
+        PQclear(result);
+        return std::nullopt;
+    }
+
+    json settings = {
+            {"show_age", std::string(PQgetvalue(result, 0, 0)) == "t"},
+            {"show_table_num", std::string(PQgetvalue(result, 0, 1)) == "t"},
+            {"show_only_after_match", std::string(PQgetvalue(result, 0, 2)) == "t"},
+            {"online", std::string(PQgetvalue(result, 0, 3)) == "t"},
+            {"min_age", std::stoi(PQgetvalue(result, 0, 4))},
+            {"max_age", std::stoi(PQgetvalue(result, 0, 5))}
+    };
+
+    PQclear(result);
+    return settings;
+}
+
+std::optional<std::string> update_user_settings(int id, bool show_age, bool show_table_num,
+                                                bool show_only_after_match, bool online,
+                                                int min_age, int max_age) {
+    const char* sql = R"(
+        UPDATE users SET
+            show_age = $1,
+            show_table_num = $2,
+            show_only_after_match = $3,
+            online = $4,
+            min_age = $5,
+            max_age = $6
+        WHERE id = $7
+    )";
+
+    std::string id_str = std::to_string(id);
+    std::string min_str = std::to_string(min_age);
+    std::string max_str = std::to_string(max_age);
+
+    const char* params[7] = {
+            show_age ? "true" : "false",
+            show_table_num ? "true" : "false",
+            show_only_after_match ? "true" : "false",
+            online ? "true" : "false",
+            min_str.c_str(),
+            max_str.c_str(),
+            id_str.c_str()
+    };
+
+    PGresult* result = PQexecParams(conn, sql, 7, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(result);
+        return err;
+    }
+
+    PQclear(result);
+    return std::nullopt;
+}
+
 std::optional<json> get_user_by_id(int user_id) {
     const char* query = R"(
         SELECT name, email, nickname, sex, birthday, gender, preference, bio
