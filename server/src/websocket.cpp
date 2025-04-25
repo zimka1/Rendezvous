@@ -1,12 +1,57 @@
 #include "../include/globals.h"
 #include "../include/websocket.h"
 #include "../include/messagedb.h"
+#include "../include/database.h"
 
 using namespace std;
+// …
 
-void process_match_two_users(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
+void process_match_two_users(nlohmann::json parsed_data,
+                             uWS::WebSocket<false, true, UserData>* ws) {
+    try {
+        // Check that both keys are present and are strings
+        if (!parsed_data.contains("uid1") || !parsed_data["uid1"].is_string() ||
+            !parsed_data.contains("uid2") || !parsed_data["uid2"].is_string()) {
+            // Send an error back to the client
+            nlohmann::json err = {
+                { "error", "Expected string fields 'uid1' and 'uid2'." }
+            };
+            ws->send(err.dump(), uWS::OpCode::TEXT);
+            return;
+        }
 
+        // Extract the IDs
+        std::string uid1_str = parsed_data["uid1"].get<std::string>();
+        std::string uid2_str = parsed_data["uid2"].get<std::string>();
+        match_users(uid1_str, uid2_str);
+        int uid1, uid2;
+        try {
+            uid1 = std::stoi(uid1_str);
+            uid2 = std::stoi(uid2_str);
+        } catch (const std::invalid_argument&) {
+            ws->send(R"({"error":"UIDs must be valid integer strings."})", uWS::OpCode::TEXT);
+            return;
+        } catch (const std::out_of_range&) {
+            ws->send(R"({"error":"UID value out of int range."})", uWS::OpCode::TEXT);
+            return;
+        }
+
+        nlohmann::json response = {
+            { "action", "matched_two_users1" }
+        };
+        connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
+        connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
+        ws->send(response.dump(), uWS::OpCode::TEXT);
+        
+    } catch (const std::exception& e) {
+        
+        nlohmann::json err = {
+            { "error", std::string("Failed to parse JSON: ") + e.what() }
+        };
+        ws->send(err.dump(), uWS::OpCode::TEXT);
+    }
 }
+
 
 void process_get_pending_users(uWS::WebSocket<false, true, UserData>* ws) {
     const char* sql = "SELECT id, name, nickname, sex FROM users WHERE reviewed = FALSE";
@@ -80,7 +125,8 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
                 {"message", message}
         };
         
-        ws->publish("user" + to_string(user_to), response.dump());
+       //ws->publish("user" + to_string(user_to), response.dump());
+       connectedUsers[user_to]->send(response.dump(), uWS::OpCode::TEXT);
     } else {
         // If the recipient is offline, save the message to the database
         parsed_data["hasBeenRead"] = 0;
@@ -103,7 +149,7 @@ void process_login(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) 
     ws->subscribe(udata->hisChat);
 
     // Add user to the connected users map
-    connectedUsers[user_id] = true;
+    connectedUsers[user_id] = ws;
 
     // Send confirmation back to the client
     json response = {
@@ -129,7 +175,7 @@ void process_logout(uWS::WebSocket<false, true, UserData> *ws) {
         cout << "User " << udata->id << " logged out" << endl;
 
         // Mark the user as disconnected
-        connectedUsers[udata->id] = false;
+        //connectedUsers[udata->id] = false;
 
         // Clear user data
         udata->id = 0;

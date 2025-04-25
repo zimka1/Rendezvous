@@ -2,5 +2,5 @@
 
 
 PGconn* db = nullptr; // PostgreSQL database connection
-std::unordered_map<int, bool> connectedUsers; // Map to track connected users
+std::unordered_map<int, uWS::WebSocket<false, true, UserData>*> connectedUsers; // Map to track connected users
 int latest_user_id = 0; // Latest user ID

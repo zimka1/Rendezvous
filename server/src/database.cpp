@@ -153,18 +153,21 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
 }
 
 /* When call this function pass user1_id < user2_id or may be an error*/
-std::optional<std::string> match_users(int user1_id, int user2_id)
+std::optional<std::string> match_users(string& u1, string& u2)
 {
     const char* match_users = R"(
         INSERT INTO matches (user1_id, user2_id, active)
-        VALUES ($1, $2, FALSE)
+        VALUES (
+          LEAST($1, $2),
+          GREATEST($1, $2),
+          FALSE
+        )
         ON CONFLICT (user1_id, user2_id)
-            DO UPDATE
-                SET active = TRUE;
+          DO UPDATE
+            SET active = TRUE;
     )";
+    
 
-    std::string u1 = std::to_string(user1_id);
-    std::string u2 = std::to_string(user2_id);
     const char* params[2] = {
         u1.c_str(),
         u2.c_str()
