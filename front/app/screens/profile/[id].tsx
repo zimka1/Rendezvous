@@ -22,6 +22,8 @@ import {
 } from "../../components/chatListIcons";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { Header, Footer } from '../../components/menu';
+
 
 export default function ProfileScreen() {
     const router = useRouter();
@@ -117,20 +119,22 @@ export default function ProfileScreen() {
             <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: "#111" }}>
                 <View style={styles.container}>
-                    <View style={styles.header}>
-                        <View style={styles.header_container}>
-                            {String(id) === String(userId) ? (
-                                <Text style={styles.headerText}>Profile</Text>
-                            ) : (
+                {String(id) === String(userId) ? (
+                    <Header title='Profile'/>
+                    ) : (
+                        <View style={styles.header}>
+                        <View style={styles.header_container}>                             
                                 <TouchableOpacity onPress={() => router.replace(`../chat/${id}`)}>
-                                    <Ionicons name="arrow-back" size={24} color="#FF5F7E" />
-                                </TouchableOpacity>
-                            )}
+                                    <Ionicons name="arrow-back" size={40} color="#FF5F7E" />
+                                    </TouchableOpacity>
+                            <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
                             <Text style={styles.settingsIcon}>
-                                <SettingsIcon size={30} color="#B3B3B3" />
+                                <SettingsIcon size={40} color="#B3B3B3" />
                             </Text>
+                            </TouchableOpacity>
                         </View>
                     </View>
+                    )}
                     <ScrollView contentContainerStyle={styles.scroll}>
                         <View style={styles.profileSection}>
                             <View style={styles.mainInfo}>
@@ -187,23 +191,7 @@ export default function ProfileScreen() {
                             )}
                         </View>
                     </ScrollView>
-                    <View style={styles.footer}>
-                        <TouchableOpacity onPress={() => router.replace("../chatList")}>
-                            <Text style={styles.footerIcon}>
-                                <ChatIcon size={40} color="#B3B3B3" />
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity>
-                            <Text style={styles.footerIcon}>
-                                <HeartIcon size={40} color="#B3B3B3" />
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() => router.replace(`../profile/${userId}`)}>
-                            <Text style={styles.footerIcon}>
-                                <ProfileIcon size={40} color="#F77F00" />
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
+                    <Footer active="profile" />
                 </View>
             </SafeAreaView>
         </>

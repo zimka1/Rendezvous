@@ -271,25 +271,7 @@ export default function ChatListScreen() {
                         />
                     )}
 
-                    {/* Footer navigation */}
-                    <View style={styles.footer}>
-                        <TouchableOpacity>
-                            <Text style={styles.footerIcon}>
-                                <ChatIcon size={40} color="#F77F00" />
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity>
-                            <Text style={styles.footerIcon}>
-                                <HeartIcon size={40} color="#B3B3B3" />
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity onPress={() =>
-                            router.replace(`./profile/${userId}`)}>
-                            <Text style={styles.footerIcon}>
-                                <ProfileIcon size={40} color="#B3B3B3" />
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
+                    <Footer active="chat" />
                 </View>
             </SafeAreaView>
         </>

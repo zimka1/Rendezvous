@@ -18,6 +18,8 @@ export function Header({
   LeftIcon,
 }: HeaderProps) {
   const router = useRouter()
+  const isSettings = title?.toLowerCase() === "settings"
+
   return (
     <View style={styles.headerContainer}>
       <View style={styles.headerInner}>
@@ -28,8 +30,8 @@ export function Header({
             <LeftIcon size={50} color="#fff" />
           </TouchableOpacity>
         ) : null}
-        <TouchableOpacity onPress={() => {router.replace(`./settings`)}}>
-          <SettingsIcon size={40} color="#fff" />
+        <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
+          <SettingsIcon size={40} color={isSettings ? "#F77F00" : "#fff"} />
         </TouchableOpacity>
       </View>
     </View>
@@ -37,30 +39,35 @@ export function Header({
 }
 
 // Sticks to the bottom, full-width background #000
-export function Footer() {
+interface FooterProps {
+  active?: "chat" | "match" | "profile"
+}
+
+export function Footer({ active }: FooterProps) {
   const router = useRouter()
   const { userId } = useUser()
+
   return (
     <View style={styles.footer}>
       <TouchableOpacity>
-        <Text style={styles.footerIcon}>
-          <ChatIcon size={40} color="#F77F00" />
+        <Text style={styles.footerIcon}  onPress={() => router.replace(`/screens/chatList`)}>
+          <ChatIcon size={40} color={active === "chat" ? "#F77F00" : "#B3B3B3"} />
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => {router.replace(`../screens/mainDisplay`)}}>
+      <TouchableOpacity onPress={() => router.replace(`/screens/mainDisplay`)}>
         <Text style={styles.footerIcon}>
-          <HeartIcon size={40} color="#B3B3B3" />
+          <HeartIcon size={40} color={active === "match" ? "#F77F00" : "#B3B3B3"} />
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={() =>
-        router.replace(`./profile/${userId}`)}>
+      <TouchableOpacity onPress={() => router.replace(`/screens/profile/${userId}`)}>
         <Text style={styles.footerIcon}>
-          <ProfileIcon size={40} color="#B3B3B3" />
+          <ProfileIcon size={40} color={active === "profile" ? "#F77F00" : "#B3B3B3"} />
         </Text>
       </TouchableOpacity>
     </View>
   )
 }
+
 
 const styles = StyleSheet.create({
   headerContainer: {
@@ -88,6 +95,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   footer: {
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,

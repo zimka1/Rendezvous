@@ -549,31 +549,50 @@ static bool create_db_bars(){
 
 
 static bool create_db_matches(){
-    const char* createBarsTable = R"(
+    const char* createTableSQL = R"(
         CREATE TABLE IF NOT EXISTS matches (
             id        SERIAL    PRIMARY KEY,
-            user1_id  INTEGER   NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
-            user2_id  INTEGER   NOT NULL  REFERENCES users(id) ON DELETE CASCADE,
+            user1_id  INTEGER   NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            user2_id  INTEGER   NOT NULL REFERENCES users(id) ON DELETE CASCADE,
             active    BOOLEAN
-        );
-        ALTER TABLE matches
-            ADD CONSTRAINT matches_user_pair_unique
-            UNIQUE (user1_id, user2_id);
+        )
     )";
 
-    PGresult* res = PQexec(db, createBarsTable);
-    // Check if the query execution was successful
+    PGresult* res = PQexec(db, createTableSQL);
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
         std::cerr << "Error creating matches table: " << PQerrorMessage(db) << std::endl;
         PQclear(res);
-        // Close the database connection
         PQfinish(db);
-        // Exit the program with an error code
         return 1;
     }
     PQclear(res);
+
+    // Try to add constraint only if it doesn't exist
+    const char* constraintSQL = R"(
+        DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint WHERE conname = 'matches_user_pair_unique'
+            ) THEN
+                ALTER TABLE matches
+                ADD CONSTRAINT matches_user_pair_unique
+                UNIQUE (user1_id, user2_id);
+            END IF;
+        END$$;
+    )";
+
+    res = PQexec(db, constraintSQL);
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::cerr << "Error adding unique constraint to matches table: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        PQfinish(db);
+        return 1;
+    }
+    PQclear(res);
+
     return 0;
 }
+
 
 static bool create_db_bar_users(){
     const char* createBarsTable = R"(
