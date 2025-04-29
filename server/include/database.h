@@ -17,6 +17,7 @@ bool initDatabase();
 
 std::optional<json> get_user_by_id(int user_id);
 bool update_user_in_db(int id, const std::string& name, const std::string& nickname, const std::string& birthday, const std::string& bio, std::string& error_message);
+bool update_user_bio_in_db(int id, const std::string& bio, std::string& error_message);
 std::optional<json> get_user_settings(int user_id);
 std::optional<std::string> update_user_settings(int id, bool show_age, bool show_table_num,
                                                 bool show_only_after_match, bool online,

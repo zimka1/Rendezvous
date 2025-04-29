@@ -13,6 +13,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 import { Stack, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CustomAlertWithOneButton } from "../components/customAlert";
+import { SERVER_IP } from "../config";
+import { useUser } from "../context/UserContext";
+
 
 // Main registration component
 export default function RegistrationScreen() {
@@ -32,9 +36,15 @@ export default function RegistrationScreen() {
   const [year, setYear] = useState("");
   const [sex, setSex] = useState("other"); // male | female | other
   const [preference, setPreference] = useState("all"); // men | women | all
-  
+
   // Controls animated height for gender input based on selected sex
   const genderHeight = useRef(new Animated.Value(sex === "other" ? 70 : 0)).current;
+  const [errorTitle, setErrorTitle] = useState("Error");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [showError, setShowError] = useState(false);
+  
+
+  const { setUserId, setToken } = useUser();
 
   useEffect(() => {
     Animated.timing(genderHeight, {
@@ -43,6 +53,66 @@ export default function RegistrationScreen() {
       useNativeDriver: false,
     }).start();
   }, [sex]);
+
+  const isValidEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const handleRegister = async () => {
+    if (!isValidEmail(email)) {
+      setErrorTitle("Invalid Email");
+      setErrorMessage("Please enter a valid email address.");
+      setShowError(true);
+      return;
+    }
+    
+    
+
+    try {
+      const response = await fetch(SERVER_IP + "/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          nickname,
+          password,
+          sex,
+          birthday: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
+          gender: gender || "",
+          preference,
+          bio: "", // bio is empty at registration
+        }),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        setErrorTitle("Registration Error");
+        setErrorMessage("Registration failed: " + text);
+        setShowError(true);
+        return;
+      }
+      
+      
+
+      const json = await response.json();
+      console.log("Registration success:", json);
+
+      setUserId(json.user_id);
+      setToken(json.token);  
+
+      router.push("./bio");
+    } catch (error: any) {
+      setErrorTitle("Network Error");
+      setErrorMessage(error.message);
+      setShowError(true);
+    }
+    
+    
+  };
 
   return (
     <>
@@ -58,7 +128,6 @@ export default function RegistrationScreen() {
 
             {/* Sex selection and date of birth */}
             <View style={[styles.row, styles.row_for_sex_and_date]}>
-              {/* Sex toggle buttons */}
               <View style={styles.row}>
                 <TouchableOpacity
                   style={[styles.toggle_male, sex === "male" && styles.selected_male]}
@@ -86,7 +155,6 @@ export default function RegistrationScreen() {
                 </TouchableOpacity>
               </View>
 
-              {/* Date of birth inputs */}
               <View style={styles.row}>
                 <TextInput value={day} onChangeText={setDay} placeholder="DD" placeholderTextColor="#ccc" style={[styles.dateInput, styles.input_dd]} />
                 <TextInput value={month} onChangeText={setMonth} placeholder="MM" placeholderTextColor="#ccc" style={[styles.dateInput, styles.input_mm]} />
@@ -155,28 +223,25 @@ export default function RegistrationScreen() {
               locations={[0.48, 0.84]}
               style={styles.gradient}
             >
-              <TouchableOpacity style={styles.button} onPress={() => {
-                router.push({
-                  pathname: "./bio",
-                  params: {
-                    name,
-                    email,
-                    nickname,
-                    password,
-                    sex,
-                    birthday: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
-                    gender: gender || "",
-                    preference,
-                  },
-                });
-              }}
-              >
+              <TouchableOpacity style={styles.button} onPress={handleRegister}>
                 <Text style={styles.text}>Next</Text>
               </TouchableOpacity>
             </LinearGradient>
 
+            {/* Alert for invalid email */}
+            <CustomAlertWithOneButton
+              visible={showError}
+              onClose={() => setShowError(false)}
+              onConfirm={() => setShowError(false)}
+              title={errorTitle}
+              message={errorMessage}
+              confirmText="OK"
+            />
+
+
+
             {/* Navigation to login screen */}
-            <TouchableOpacity onPress={() => router.push("./login")}>
+            <TouchableOpacity onPress={() => router.push("./login")}> 
               <Text style={styles.footer}>Already have account</Text>
             </TouchableOpacity>
 

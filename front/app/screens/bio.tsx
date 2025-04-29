@@ -8,56 +8,47 @@ import {
     TouchableOpacity,
     Alert,
 } from "react-native";
-import { Stack, useRouter, useLocalSearchParams } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import styles from "../styles/bioInputStyle";
 import { SERVER_IP } from "../config";
-import { useWebSocket } from "../context/WebSocketContext";
 import { useUser } from "../context/UserContext";
 
-
+// Bio input screen after registration
 export default function BioScreen() {
     const [bio, setBio] = useState('');
     const router = useRouter();
-    const params = useLocalSearchParams();
+    const { userId, token } = useUser();
 
-    const { setUserId, setToken } = useUser();
-    const { sendJson } = useWebSocket();
-
-    const handleRegister = async () => {
-        const userData = {
-            ...params,
-            bio,
-        };
-    
+    const handleUpdateBio = async () => {
         try {
-            const response = await fetch(SERVER_IP + "/register", {
-                method: "POST",
+            const response = await fetch(SERVER_IP + "/update_user", {
+                method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
                 },
-                body: JSON.stringify(userData),
+                body: JSON.stringify({
+                    id: userId,
+                    bio: bio,
+                }),
             });
-    
+
             if (!response.ok) {
                 const errText = await response.text();
-                console.error("Registration failed:", errText);
-                Alert.alert("Registration Error", errText);
+                console.error("Updating bio failed:", errText);
+                Alert.alert("Update Error", errText);
                 return;
             }
-    
-            const json = await response.json();
-            console.log("Registration success:", json);
-    
-            setUserId(json.user_id);
-            setToken(json.token);
-    
+
+            console.log("Bio updated successfully");
+
             router.replace({
                 pathname: "./updatePhoto",
-                params: { from: "bio" }
-              });
-    
+                params: { from: "bio" },
+            });
+
         } catch (error: any) {
             console.error("Network error:", error);
             Alert.alert("Network Error", error.message);
@@ -92,8 +83,8 @@ export default function BioScreen() {
                             end={{ x: 1, y: 1 }}
                             style={styles.buttonWrapper}
                         >
-                            <TouchableOpacity style={styles.button} onPress={handleRegister}>
-                                <Text style={styles.buttonText}>Register</Text>
+                            <TouchableOpacity style={styles.button} onPress={handleUpdateBio}>
+                                <Text style={styles.buttonText}>Save and Continue</Text>
                             </TouchableOpacity>
                         </LinearGradient>
                     </View>

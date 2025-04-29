@@ -562,15 +562,28 @@ int main() {
                     json parsed = json::parse(*body);
 
                     int id = parsed["id"];
-                    string name = parsed["name"];
-                    string nickname = parsed["nickname"];
-                    string birthday = parsed["birthday"];
-                    string bio = parsed["bio"];
+                    string name;
+                    string nickname;
+                    string birthday;
+                    string bio;
+
+                    if (parsed.contains("name") && !parsed["name"].is_null()) name = parsed["name"];
+                    if (parsed.contains("nickname") && !parsed["nickname"].is_null()) nickname = parsed["nickname"];
+                    if (parsed.contains("birthday") && !parsed["birthday"].is_null()) birthday = parsed["birthday"];
+                    if (parsed.contains("bio") && !parsed["bio"].is_null()) bio = parsed["bio"];
 
                     std::string error_message;
-                    if (!update_user_in_db(id, name, nickname, birthday, bio, error_message)) {
-                        respond_db_error(res, error_message);
-                        return;
+
+                    if (name.empty() && nickname.empty() && birthday.empty()) {
+                        if (!update_user_bio_in_db(id, bio, error_message)) {
+                            respond_db_error(res, error_message);
+                            return;
+                        }
+                    } else {
+                        if (!update_user_in_db(id, name, nickname, birthday, bio, error_message)) {
+                            respond_db_error(res, error_message);
+                            return;
+                        }
                     }
 
                     respond_ok(res, "text/plain", "User updated");

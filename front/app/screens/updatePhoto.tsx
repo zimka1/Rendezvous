@@ -33,6 +33,8 @@ export default function UpdatePhoto() {
   const router = useRouter()
   const { userId, token } = useUser()
   const { from } = useLocalSearchParams<{ from?: string }>();
+  const { setUserId, setToken } = useUser();
+
 
   // ask for permission on mount
   useEffect(() => {
@@ -104,6 +106,8 @@ export default function UpdatePhoto() {
       Alert.alert('Success', 'Your photo has been uploaded.')
       setUploading(false)
       if (from === 'bio') {
+        setUserId(null);
+        setToken(null);
         router.replace('/')
       } else {
         router.replace(`./editProfile/${userId}`)

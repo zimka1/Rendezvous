@@ -520,6 +520,32 @@ bool update_user_in_db(int id, const std::string& name, const std::string& nickn
     return true;
 }
 
+bool update_user_bio_in_db(int id, const std::string& bio, std::string& error_message) {
+    const char* sql = R"(
+        UPDATE users
+        SET bio = $1
+        WHERE id = $2
+    )";
+
+    std::string id_str = std::to_string(id);
+
+    const char* params[2] = {
+            bio.c_str(),
+            id_str.c_str()
+    };
+
+    PGresult* result = PQexecParams(conn, sql, 2, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        error_message = PQerrorMessage(conn);
+        PQclear(result);
+        return false;
+    }
+
+    PQclear(result);
+    return true;
+}
+
 
 static bool create_db_bars(){
     const char* createBarsTable = R"(

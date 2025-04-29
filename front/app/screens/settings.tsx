@@ -150,7 +150,7 @@ export default function SettingsScreen() {
 
                     <Header title="Settings" />
 
-                    <ScrollView contentContainerStyle={styles.scroll}>
+                    <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 }]}>
 
                         <View style={styles.section}>
                             <Text style={styles.label}>Show my profile only after I like this person</Text>
