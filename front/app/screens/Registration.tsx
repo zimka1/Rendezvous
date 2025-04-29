@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CustomAlertWithOneButton } from "../components/customAlert";
 import { SERVER_IP } from "../config";
 import { useUser } from "../context/UserContext";
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 
 // Main registration component
@@ -119,7 +120,14 @@ export default function RegistrationScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <SafeAreaView style={{ flex: 1, backgroundColor: "#1a1a1a" }}>
-          <View style={styles.container}>
+        <KeyboardAwareScrollView
+                        contentContainerStyle={styles.container}
+                        enableOnAndroid={true}
+                        extraScrollHeight={20}
+                        keyboardOpeningTime={0}
+                        keyboardShouldPersistTaps="handled"
+                        enableAutomaticScroll={true}
+                    >
             <Text style={styles.title}>Registration</Text>
 
             {/* Basic user info */}
@@ -241,11 +249,11 @@ export default function RegistrationScreen() {
 
 
             {/* Navigation to login screen */}
-            <TouchableOpacity onPress={() => router.push("./login")}> 
+            <TouchableOpacity onPress={() => router.replace('/')}> 
               <Text style={styles.footer}>Already have account</Text>
             </TouchableOpacity>
 
-          </View>
+          </KeyboardAwareScrollView>
         </SafeAreaView>
       </TouchableWithoutFeedback>
     </>

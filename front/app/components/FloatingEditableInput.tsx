@@ -1,15 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   TextInput,
   Animated,
   StyleSheet,
-  TextInputProps,
+  TextInputProps
 } from "react-native";
 
-const FloatingInput = ({ label, value, onChangeText, ...props }: any) => {
+const FloatingInput = React.forwardRef<TextInput, TextInputProps & {
+  label: string;
+}>(({ label, value, onChangeText, ...props }, ref) => {
   const [isFocused, setIsFocused] = useState(false);
-  const animatedLabel = useState(new Animated.Value(value ? 1 : 0))[0];
+  const animatedLabel = useRef(new Animated.Value(value ? 1 : 0)).current;
 
   useEffect(() => {
     Animated.timing(animatedLabel, {
@@ -39,6 +41,7 @@ const FloatingInput = ({ label, value, onChangeText, ...props }: any) => {
         {label}
       </Animated.Text>
       <TextInput
+        ref={ref}
         value={value}
         onChangeText={onChangeText}
         style={styles.input}
@@ -48,7 +51,7 @@ const FloatingInput = ({ label, value, onChangeText, ...props }: any) => {
       />
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   inputWrapper: {

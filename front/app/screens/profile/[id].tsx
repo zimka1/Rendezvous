@@ -16,9 +16,6 @@ import { Stack, useRouter } from "expo-router";
 import { useUser } from '../../context/UserContext';
 import {
     SettingsIcon,
-    ProfileIcon,
-    HeartIcon,
-    ChatIcon,
 } from "../../components/chatListIcons";
 import { useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -184,7 +181,7 @@ export default function ProfileScreen() {
                                     end={{ x: 1, y: 1 }}
                                     style={styles.buttonWrapper}
                                 >
-                                    <TouchableOpacity style={styles.button} onPress={() => router.replace(`../editProfile/${id}`)}>
+                                    <TouchableOpacity style={styles.button} onPress={() => router.push(`../editProfile/${id}`)}>
                                         <Text style={styles.buttonText}>Change</Text>
                                     </TouchableOpacity>
                                 </LinearGradient>

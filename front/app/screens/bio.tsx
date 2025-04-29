@@ -71,10 +71,10 @@ export default function BioScreen() {
                                 placeholder="Enter info here..."
                                 placeholderTextColor="#999"
                                 multiline
-                                maxLength={500}
+                                maxLength={100}
                                 style={styles.textArea}
                             />
-                            <Text style={styles.counter}>{bio.length}/500</Text>
+                            <Text style={styles.counter}>{bio.length}/100</Text>
                         </View>
 
                         <LinearGradient
@@ -84,7 +84,7 @@ export default function BioScreen() {
                             style={styles.buttonWrapper}
                         >
                             <TouchableOpacity style={styles.button} onPress={handleUpdateBio}>
-                                <Text style={styles.buttonText}>Save and Continue</Text>
+                                <Text style={styles.buttonText}>Next</Text>
                             </TouchableOpacity>
                         </LinearGradient>
                     </View>

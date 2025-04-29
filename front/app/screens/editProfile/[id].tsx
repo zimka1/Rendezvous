@@ -8,12 +8,12 @@ import {
     Alert,
     Image,
     ActivityIndicator,
+    StyleSheet
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import { SERVER_IP } from "../../config";
-import styles from "../../styles/profileEditStyle";
 import { Keyboard, TouchableWithoutFeedback } from "react-native";
 import { useUser } from "../../context/UserContext";
 import { Platform } from "react-native";
@@ -44,11 +44,11 @@ export default function EditProfileScreen() {
                     'Authorization': `Bearer ${token}`
                 }
             });
-            
+
             if (!response.ok) {
                 throw new Error('Failed to fetch photo');
             }
-            
+
             const blob = await response.blob();
             return await new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -70,7 +70,7 @@ export default function EditProfileScreen() {
             try {
                 const [userRes, photo] = await Promise.all([
                     fetch(`${SERVER_IP}/get_user?id=${id}`, {
-                        method: 'GET', 
+                        method: 'GET',
                         headers: {
                             Authorization: "Bearer " + token,
                         },
@@ -156,19 +156,21 @@ export default function EditProfileScreen() {
                 <SafeAreaView style={styles.container}>
                     <KeyboardAwareScrollView
                         contentContainerStyle={styles.scroll}
-                        enableOnAndroid
-                        extraScrollHeight={40}
+                        enableOnAndroid={true}
+                        extraScrollHeight={60}
+                        keyboardOpeningTime={0}
                         keyboardShouldPersistTaps="handled"
+                        enableAutomaticScroll={true}
                     >
                         <Text style={[styles.headerText, { alignSelf: "center", marginBottom: 16 }]}>
                             Change info
                         </Text>
-                        
+
                         {/* Photo display - shows photo if available, otherwise shows initial */}
                         <View style={styles.photoEdit}>
                             {hasPhoto ? (
-                                <Image 
-                                    source={{ uri: userPhoto }} 
+                                <Image
+                                    source={{ uri: userPhoto }}
                                     style={styles.photoImage}
                                     onError={() => setUserPhoto(null)}
                                 />
@@ -221,3 +223,87 @@ export default function EditProfileScreen() {
         </>
     );
 }
+
+
+const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: '#1a1a1a',
+    },
+    scroll: {
+        alignItems: 'center',
+        paddingRight: 24,
+        paddingLeft: 24,
+    },
+    headerText: {
+        color: "#fff",
+        fontSize: 40,
+        fontWeight: "bold",
+    },
+    editInput: {
+        width: "90%",
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        backgroundColor: "#2a2a2a",
+        color: "#fff",
+        borderRadius: 10,
+        marginBottom: 16,
+        fontSize: 16,
+    },
+    photoEdit: {
+        width: 150,
+        height: 150,
+        display: 'flex',
+        borderRadius: 120,
+        marginTop: 10,
+        backgroundColor: "#444",
+    },
+    photoImage: {
+        width: '100%',
+        height: '100%',
+        borderRadius: 120,
+    },
+    avatarInitialEdit: {
+        color: "#ccc",
+        fontSize: 50,
+        lineHeight: 120,
+        fontWeight: "bold",
+        marginLeft: 'auto',
+        marginRight: 'auto',
+    },
+    changePhotoLink: {
+        paddingVertical: 10,
+    },
+    changePhotoText: {
+        color: "#586994",
+        fontSize: 20,
+        marginBottom: 10
+    },
+    buttonWrapper: {
+        width: 130,
+        height: 60,
+        marginLeft: 'auto',
+        marginRight: 'auto',
+        borderRadius: 10,
+    },
+    button: {
+        borderRadius: 12,
+        alignItems: "center",
+    },
+    buttonText: {
+        lineHeight: 60,
+        color: "white",
+        fontSize: 16,
+    },
+    dateInput: {
+        width: "100%",
+        borderWidth: 1,
+        borderColor: "#444",
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        paddingVertical: 18,
+        marginBottom: 16,
+        backgroundColor: "#111",
+      },
+      
+  });
