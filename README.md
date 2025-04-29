@@ -9,6 +9,7 @@
 - [x] Create display for taking photo (Assigned to Kuzin)
 - [x] Internet disconnection display (Assigned to Zinmitski)
 - [x] Create waiter application (Assigned to Zinmitski)
+- [ ] Light and dark theme
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
