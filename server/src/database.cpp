@@ -670,7 +670,7 @@ static bool create_db_users(){
             min_age                 INTEGER         NOT NULL DEFAULT 18,
             max_age                 INTEGER         NOT NULL DEFAULT 70,
             online                  BOOLEAN         NOT NULL DEFAULT FALSE,
-            theme                   TEXT            NOT NULL DEFAULT dark
+            theme                   TEXT            NOT NULL DEFAULT 'dark'
         )
     )";
 

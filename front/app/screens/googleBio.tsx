@@ -7,13 +7,14 @@ import {
     TextInput,
     TouchableOpacity,
     Alert,
+    StyleSheet
 } from "react-native";
 import { Stack, useRouter, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import styles from "../styles/bioInputStyle";
 import { SERVER_IP } from "../config";
 import { useUser } from "../context/UserContext";
+import { themes } from "../components/colors";
 
 
 export default function BioScreen() {
@@ -21,7 +22,109 @@ export default function BioScreen() {
     const router = useRouter();
     const params = useLocalSearchParams();
 
-    const { userId, token } = useUser();
+    const { userId, token, theme } = useUser();
+
+    const currentTheme = themes["light"];
+
+
+    const styles = StyleSheet.create({
+        withoutPhotoLink: {
+          paddingVertical: 10,
+        },
+        retakeWrapper: {
+          position: 'absolute',
+          bottom: 45,     // 30px from the bottom of the screen
+          alignSelf: 'center',
+        },
+        withoutPhotoText: {
+          color: currentTheme.textLinkColor,
+          fontSize: 22,
+          marginTop: 20,
+        },
+        flipContainer: {
+          position: 'absolute',
+          bottom: 33,
+          right: 77,
+          zIndex: 10,
+        },
+        container: {
+          flex: 1,
+          backgroundColor: currentTheme.containerColor,
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: 55,
+          paddingTop: 30,
+        },
+        loader: { flex: 1, justifyContent: 'center' },
+        centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+        message: { color: '#fff', marginBottom: 12, textAlign: 'center' },
+        cameraWrapper: {
+          width: WIDTH,
+          height: HEIGHT,
+          borderRadius: 30,
+          overflow: 'hidden',
+          backgroundColor: '#000',
+          position: 'relative',
+        },
+        camera: { flex: 1 },
+        topButtons: {
+          position: 'absolute',
+          top: 16,
+          right: 16,
+        },
+        rectButton: {
+          marginTop: 16,
+          paddingVertical: 18,
+          paddingHorizontal: 30,
+          backgroundColor: '#404040',
+          borderRadius: 4,
+        },
+        rectButtonText: {
+          color: '#fff',
+          fontSize: 16,
+          textAlign: 'center',
+        },
+        bottomButtons: {
+          position: 'absolute',
+          bottom: 24,
+          width: '100%',
+          alignItems: 'center',
+        },
+        snapBtn: {
+          width: 60,
+          height: 60,
+          borderRadius: 30,
+          borderWidth: 4,
+          borderColor: '#fff',
+          justifyContent: 'center',
+          alignItems: 'center',
+        },
+        innerCircle: {
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: '#fff',
+        },
+        preview: {
+          width: WIDTH,
+          height: HEIGHT,
+          borderRadius: 20,
+          marginBottom: 16,
+        },
+        confirmTitle: {
+          color: currentTheme.textColor,
+          fontSize: 38,
+          fontWeight: '600',
+          marginBottom: 12,
+          textAlign: 'center',
+        },
+        actionRow: {
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          width: WIDTH,
+          marginTop: 16,
+        },
+      })
 
     const handleUpdate = async () => {
         const userData = {

@@ -223,12 +223,12 @@ export default function RegistrationScreen() {
   };
 
   const handleRegister = async () => {
-    if (!isValidEmail(email)) {
-      setErrorTitle("Invalid Email");
-      setErrorMessage("Please enter a valid email address.");
-      setShowError(true);
-      return;
-    }
+    // if (!isValidEmail(email)) {
+    //   setErrorTitle("Invalid Email");
+    //   setErrorMessage("Please enter a valid email address.");
+    //   setShowError(true);
+    //   return;
+    // }
     
     
 
