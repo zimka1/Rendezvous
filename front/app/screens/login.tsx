@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import styles from "../styles/loginStyles";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -8,6 +7,7 @@ import {
     TextInput,
     TouchableOpacity,
     Alert,
+    StyleSheet,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { GoogleIcon } from "../components/loginIcon";
@@ -17,11 +17,11 @@ import { useWebSocket } from "../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SERVER_IP } from "../config";
 import { CustomAlertWithOneButton } from "../components/customAlert";
-
+import {themes} from "../components/colors";
 
 export default function LoginScreen() {
     const router = useRouter();
-    const { setUserId, setToken } = useUser();
+    const { setUserId, setToken, setTheme, theme } = useUser();
     const { sendJson } = useWebSocket();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -29,21 +29,21 @@ export default function LoginScreen() {
     const [alertTitle, setAlertTitle] = useState("");
     const [alertMessage, setAlertMessage] = useState("");
     const [alertButtonText, setAlertButtonText] = useState("");
+
+    const currentTheme = themes["light"];
+
     const showAlert = (title: string, message: string, buttonText: string) => {
         setAlertTitle(title);
         setAlertMessage(message);
-        setAlertButtonText(buttonText)
+        setAlertButtonText(buttonText);
         setAlertVisible(true);
     };
-
 
     const sendLogin = async () => {
         try {
             const response = await fetch(SERVER_IP + "/login", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password }),
             });
 
@@ -56,28 +56,23 @@ export default function LoginScreen() {
             const json = await response.json();
             console.log("Logged in, user ID:", json.user_id);
 
-            // Save credentials
             setUserId(json.user_id);
             setToken(json.token);
+            setTheme(json.theme);
 
-            console.log("Token:", json.token);
-            console.log("Role:", json.role);
-
-            // Send login command to WebSocket
             sendJson({
                 command: "login",
                 user_id: json.user_id,
                 token: json.token,
             });
 
-            // Navigate based on role
             if (json.role === "waiter") {
                 router.replace("./screens/waiterScreen");
             } else {
                 router.replace("./screens/qrCodeScanner");
             }
         } catch (error: any) {
-            showAlert("Connection lost 😔", "Please check your internet connection and try again. If the issue persists, make sure your device is within a stable signal range.", "Refresh");
+            showAlert("Connection lost 😔", "Please check your internet connection and try again.", "Refresh");
         }
     };
 
@@ -89,16 +84,76 @@ export default function LoginScreen() {
         sendLogin();
     };
 
-
     const handleGoogleSignIn = () => {
         console.log("Google sign-in pressed");
     };
+
+    const styles = StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: currentTheme.containerColor,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        title: {
+            fontSize: 40,
+            fontWeight: "bold",
+            color: currentTheme.titleColor,
+            marginBottom: 40,
+        },
+        input: {
+            backgroundColor: currentTheme.inputColor,
+            color: currentTheme.inputTextColor,
+            width: "80%",
+            fontSize: 18,
+            padding: 20,
+            borderRadius: 20,
+            marginBottom: 15,
+        },
+        googleButton: {
+            flexDirection: "row",
+            backgroundColor: currentTheme.googleColor,
+            borderRadius: 15,
+            width: "80%",
+            paddingVertical: 15,
+            justifyContent: "center",
+            alignItems: "center",
+            marginBottom: 20,
+        },
+        googleText: {
+            marginLeft: 10,
+            color: "#000",
+            fontSize: 16,
+        },
+        gradient: {
+            borderRadius: 12,
+        },
+        loginButton: {
+            width: 130,
+            height: 60,
+            borderRadius: 12,
+            alignItems: "center",
+        },
+        loginText: {
+            lineHeight: 60,
+            color: "#fff",
+            fontSize: 16,
+        },
+        createAccountLink: {
+            paddingVertical: 10,
+        },
+        createAccountText: {
+            color: currentTheme.textLinkColor,
+            fontSize: 20,
+            marginTop: 20,
+        },
+    });
 
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-                <SafeAreaView style={{ flex: 1, backgroundColor: "#1a1a1a" }}>
+                <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
                     <View style={styles.container}>
                         <Text style={styles.title}>Login</Text>
 

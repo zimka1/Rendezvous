@@ -5,10 +5,12 @@ type UserContextType = {
     token: string | null;
     barId:      number | null;
     tableNum:   number | null;
+    theme: "dark" | "light";
     setUserId: (id: number | null) => void;
     setToken: (token: string | null) => void;
     setBarId:   (id: number | null)   => void;
     setTableNum:(num: number | null)  => void;
+    setTheme: (theme: "dark" | "light") => void;
 };
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -18,12 +20,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     const [token,     setToken]     = useState<string | null>(null);
     const [barId,     setBarId]     = useState<number | null>(null);
     const [tableNum,  setTableNum]  = useState<number | null>(null);
-  
+    const [theme,  setTheme]        = useState<"dark" | "light">("dark");
     return (
       <UserContext.Provider
         value={{
-          userId, token, barId, tableNum,
-          setUserId, setToken, setBarId, setTableNum
+          userId, token, barId, tableNum, theme,
+          setUserId, setToken, setBarId, setTableNum, setTheme
         }}
       >
         {children}

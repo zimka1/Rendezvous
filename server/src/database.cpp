@@ -323,12 +323,12 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
 }
 
 
-std::optional<std::string> login(string& email, string& password, int& user_id, std::string& role) {
+std::optional<std::string> login(string& email, string& password, int& user_id, std::string& role, std::string& theme) {
     if (email.empty() || password.empty()) {
         return std::make_optional<std::string>("Email and password are required");
     }
 
-    const char* query = "SELECT id, password_salt, password_hash, role, reviewed FROM users WHERE email = $1";
+    const char* query = "SELECT id, password_salt, password_hash, role, reviewed, theme FROM users WHERE email = $1";
     const char* params[1] = { email.c_str() };
 
     PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
@@ -350,6 +350,7 @@ std::optional<std::string> login(string& email, string& password, int& user_id, 
         string hash_hex = PQgetvalue(result, 0, 2);
         role = PQgetvalue(result, 0, 3);
         bool reviewed = std::string(PQgetvalue(result, 0, 4)) == "t";
+        theme = PQgetvalue(result, 0, 5);
 
         if (!verify_password(password, salt_hex, hash_hex)) {
             PQclear(result);
@@ -395,7 +396,7 @@ std::optional<std::string> delete_user_by_id(int user_id) {
 
 std::optional<json> get_user_settings(int user_id) {
     const char* query = R"(
-        SELECT show_age, show_table_num, show_only_after_match, online, min_age, max_age
+        SELECT show_age, show_table_num, show_only_after_match, theme, min_age, max_age
         FROM users WHERE id = $1
     )";
     std::string user_id_str = std::to_string(user_id);
@@ -411,7 +412,7 @@ std::optional<json> get_user_settings(int user_id) {
             {"show_age", std::string(PQgetvalue(result, 0, 0)) == "t"},
             {"show_table_num", std::string(PQgetvalue(result, 0, 1)) == "t"},
             {"show_only_after_match", std::string(PQgetvalue(result, 0, 2)) == "t"},
-            {"online", std::string(PQgetvalue(result, 0, 3)) == "t"},
+            {"theme", std::string(PQgetvalue(result, 0, 3))},
             {"min_age", std::stoi(PQgetvalue(result, 0, 4))},
             {"max_age", std::stoi(PQgetvalue(result, 0, 5))}
     };
@@ -421,14 +422,14 @@ std::optional<json> get_user_settings(int user_id) {
 }
 
 std::optional<std::string> update_user_settings(int id, bool show_age, bool show_table_num,
-                                                bool show_only_after_match, bool online,
-                                                int min_age, int max_age) {
+                                                bool show_only_after_match,
+                                                int min_age, int max_age, const string theme) {
     const char* sql = R"(
         UPDATE users SET
             show_age = $1,
             show_table_num = $2,
             show_only_after_match = $3,
-            online = $4,
+            theme = $4,
             min_age = $5,
             max_age = $6
         WHERE id = $7
@@ -442,7 +443,7 @@ std::optional<std::string> update_user_settings(int id, bool show_age, bool show
             show_age ? "true" : "false",
             show_table_num ? "true" : "false",
             show_only_after_match ? "true" : "false",
-            online ? "true" : "false",
+            theme.c_str(),
             min_str.c_str(),
             max_str.c_str(),
             id_str.c_str()
@@ -668,7 +669,8 @@ static bool create_db_users(){
             show_only_after_match   BOOLEAN         NOT NULL DEFAULT FALSE,
             min_age                 INTEGER         NOT NULL DEFAULT 18,
             max_age                 INTEGER         NOT NULL DEFAULT 70,
-            online                  BOOLEAN         NOT NULL DEFAULT FALSE
+            online                  BOOLEAN         NOT NULL DEFAULT FALSE,
+            theme                   TEXT            NOT NULL DEFAULT dark
         )
     )";
 

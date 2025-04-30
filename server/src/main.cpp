@@ -251,8 +251,9 @@ int main() {
                     string password = parsed["password"];
                     int user_id;
                     string role;
+                    string theme;
 
-                    std::optional<string> dbError = login(email, password, user_id, role);
+                    std::optional<string> dbError = login(email, password, user_id, role, theme);
 
                     if (dbError.has_value()) {
                         respond_db_error(res, dbError.value());
@@ -276,7 +277,8 @@ int main() {
                     json response = {
                             {"user_id", user_id},
                             {"token", token},
-                            {"role", role}
+                            {"role", role},
+                            {"theme", theme}
                     };
 
                     respond_ok(res, "text/plain", response.dump());
@@ -340,17 +342,17 @@ int main() {
 
                     verify_token(token.substr(7));
                     json parsed = json::parse(*body);
-
+                    
                     int id = parsed["id"];
                     bool show_age = parsed["show_age"];
                     bool show_table_num = parsed["show_table_num"];
                     bool show_only_after_match = parsed["show_only_after_match"];
-                    bool online = parsed["online"];
                     int min_age = parsed["min_age"];
                     int max_age = parsed["max_age"];
+                    string theme = parsed["theme"];
 
                     std::optional<std::string> dbErr = update_user_settings(
-                            id, show_age, show_table_num, show_only_after_match, online, min_age, max_age);
+                            id, show_age, show_table_num, show_only_after_match, min_age, max_age, theme);
 
                     if (dbErr.has_value()) {
                         respond_db_error(res, dbErr.value());

@@ -5,6 +5,8 @@ import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SettingsIcon, ProfileIcon, HeartIcon, ChatIcon } from './chatListIcons'
 import { useUser } from '../context/UserContext'
+import { themes } from './colors'
+
 
 interface HeaderProps {
   title?: string
@@ -19,7 +21,36 @@ export function Header({
 }: HeaderProps) {
   const router = useRouter()
   const isSettings = title?.toLowerCase() === "settings"
+  const { theme } = useUser()
+  const currentTheme = themes[theme]
 
+  const styles = StyleSheet.create({
+    headerContainer: {
+      width: "100%",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: currentTheme.headerFooterColor,
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: "#333",
+    },
+    headerInner: {
+      width: "90%",
+      display: "flex",
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    settingsIcon: {
+  
+    },
+    headerText: {
+      color: "#fff",
+      fontSize: 30,
+      fontWeight: "bold",
+    },
+  })
+  
   return (
     <View style={styles.headerContainer}>
       <View style={styles.headerInner}>
@@ -31,7 +62,7 @@ export function Header({
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
-          <SettingsIcon size={40} color={isSettings ? "#F77F00" : "#fff"} />
+          <SettingsIcon size={40} color={isSettings ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </TouchableOpacity>
       </View>
     </View>
@@ -46,22 +77,43 @@ interface FooterProps {
 export function Footer({ active }: FooterProps) {
   const router = useRouter()
   const { userId } = useUser()
-
+  const { theme } = useUser()
+  const currentTheme = themes[theme]
+  const styles = StyleSheet.create({
+    footer: {
+      position: "absolute",
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: 70,
+      flexDirection: "row",
+      backgroundColor: currentTheme.headerFooterColor,
+      justifyContent: "space-around",
+      alignItems: "center",
+      borderTopColor: "#222",
+      borderTopWidth: 1,
+    },
+    footerIcon: {
+      fontSize: 22,
+      color: "#fff",
+    },
+  })
+  
   return (
     <View style={styles.footer}>
       <TouchableOpacity>
         <Text style={styles.footerIcon}  onPress={() => router.replace(`/screens/chatList`)}>
-          <ChatIcon size={40} color={active === "chat" ? "#F77F00" : "#B3B3B3"} />
+          <ChatIcon size={40} color={active === "chat" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => router.replace(`/screens/mainDisplay`)}>
         <Text style={styles.footerIcon}>
-          <HeartIcon size={40} color={active === "match" ? "#F77F00" : "#B3B3B3"} />
+          <HeartIcon size={40} color={active === "match" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => router.replace(`/screens/profile/${userId}`)}>
         <Text style={styles.footerIcon}>
-          <ProfileIcon size={40} color={active === "profile" ? "#F77F00" : "#B3B3B3"} />
+          <ProfileIcon size={40} color={active === "profile" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
     </View>
@@ -69,46 +121,3 @@ export function Footer({ active }: FooterProps) {
 }
 
 
-const styles = StyleSheet.create({
-  headerContainer: {
-    width: "100%",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#111",
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#333",
-  },
-  headerInner: {
-    width: "90%",
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  settingsIcon: {
-
-  },
-  headerText: {
-    color: "#fff",
-    fontSize: 30,
-    fontWeight: "bold",
-  },
-  footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 70,
-    flexDirection: "row",
-    backgroundColor: "#111",
-    justifyContent: "space-around",
-    alignItems: "center",
-    borderTopColor: "#222",
-    borderTopWidth: 1,
-  },
-  footerIcon: {
-    fontSize: 22,
-    color: "#fff",
-  },
-})

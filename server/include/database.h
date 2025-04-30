@@ -20,12 +20,12 @@ bool update_user_in_db(int id, const std::string& name, const std::string& nickn
 bool update_user_bio_in_db(int id, const std::string& bio, std::string& error_message);
 std::optional<json> get_user_settings(int user_id);
 std::optional<std::string> update_user_settings(int id, bool show_age, bool show_table_num,
-                                                bool show_only_after_match, bool online,
-                                                int min_age, int max_age);
+                                                bool show_only_after_match,
+                                                int min_age, int max_age, string theme);
 std::optional<int> register_user(string& name, string& email, string& nickname, string& sex, string& birthday,
                                  string& password_salt, string& password_hash, string& gender,
                                  string& preference, string& bio, string& error_out);
-std::optional<std::string> login(string& email, string& password, int &user_id, string& role);
+std::optional<std::string> login(string& email, string& password, int& user_id, std::string& role, std::string& theme);
 std::optional<std::string> delete_user_by_id(int user_id);
 std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data);
 std::optional<std::vector<uint8_t>> get_photo_by_id(int user_id);
