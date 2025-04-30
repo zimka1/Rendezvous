@@ -21,9 +21,11 @@ import FloatingInput from "../../components/FloatingEditableInput";
 import FloatingDatePicker from "../../components/FloatingDatePicker";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useLocalSearchParams } from "expo-router";
+import { themes } from "../../components/colors";
+
 
 export default function EditProfileScreen() {
-    const { userId, token } = useUser();
+    const { userId, token, theme } = useUser();
     const router = useRouter();
     const { id } = useLocalSearchParams();
 
@@ -35,6 +37,93 @@ export default function EditProfileScreen() {
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [userPhoto, setUserPhoto] = useState<string | null>(null);
     const [loadingPhoto, setLoadingPhoto] = useState(true);
+
+
+    const currentTheme = themes[theme];
+
+
+    const styles = StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: currentTheme.containerColor,
+        },
+        scroll: {
+            alignItems: 'center',
+            paddingRight: 24,
+            paddingLeft: 24,
+        },
+        headerText: {
+            color: "#fff",
+            fontSize: 40,
+            fontWeight: "bold",
+        },
+        editInput: {
+            width: "90%",
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+            backgroundColor: "#2a2a2a",
+            color: "#fff",
+            borderRadius: 10,
+            marginBottom: 16,
+            fontSize: 16,
+        },
+        photoEdit: {
+            width: 150,
+            height: 150,
+            display: 'flex',
+            borderRadius: 120,
+            marginTop: 10,
+            backgroundColor: currentTheme.inputColor,
+        },
+        photoImage: {
+            width: '100%',
+            height: '100%',
+            borderRadius: 120,
+        },
+        avatarInitialEdit: {
+            color: currentTheme.textColor,
+            fontSize: 50,
+            lineHeight: 120,
+            fontWeight: "bold",
+            marginLeft: 'auto',
+            marginRight: 'auto',
+        },
+        changePhotoLink: {
+            paddingVertical: 10,
+        },
+        changePhotoText: {
+            color: currentTheme.textLinkColor,
+            fontSize: 20,
+            marginBottom: 10
+        },
+        buttonWrapper: {
+            width: 130,
+            height: 60,
+            marginLeft: 'auto',
+            marginRight: 'auto',
+            borderRadius: 10,
+        },
+        button: {
+            borderRadius: 12,
+            alignItems: "center",
+        },
+        buttonText: {
+            lineHeight: 60,
+            color: "white",
+            fontSize: 16,
+        },
+        dateInput: {
+            width: "100%",
+            borderWidth: 1,
+            borderColor: "#444",
+            borderRadius: 12,
+            paddingHorizontal: 16,
+            paddingVertical: 18,
+            marginBottom: 16,
+            backgroundColor: currentTheme.inputColor,
+        },
+
+    });
 
     // Fetch user photo (same as in ChatListScreen)
     const fetchUserPhoto = async (userId: number): Promise<string | null> => {
@@ -223,87 +312,3 @@ export default function EditProfileScreen() {
         </>
     );
 }
-
-
-const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: '#1a1a1a',
-    },
-    scroll: {
-        alignItems: 'center',
-        paddingRight: 24,
-        paddingLeft: 24,
-    },
-    headerText: {
-        color: "#fff",
-        fontSize: 40,
-        fontWeight: "bold",
-    },
-    editInput: {
-        width: "90%",
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        backgroundColor: "#2a2a2a",
-        color: "#fff",
-        borderRadius: 10,
-        marginBottom: 16,
-        fontSize: 16,
-    },
-    photoEdit: {
-        width: 150,
-        height: 150,
-        display: 'flex',
-        borderRadius: 120,
-        marginTop: 10,
-        backgroundColor: "#444",
-    },
-    photoImage: {
-        width: '100%',
-        height: '100%',
-        borderRadius: 120,
-    },
-    avatarInitialEdit: {
-        color: "#ccc",
-        fontSize: 50,
-        lineHeight: 120,
-        fontWeight: "bold",
-        marginLeft: 'auto',
-        marginRight: 'auto',
-    },
-    changePhotoLink: {
-        paddingVertical: 10,
-    },
-    changePhotoText: {
-        color: "#586994",
-        fontSize: 20,
-        marginBottom: 10
-    },
-    buttonWrapper: {
-        width: 130,
-        height: 60,
-        marginLeft: 'auto',
-        marginRight: 'auto',
-        borderRadius: 10,
-    },
-    button: {
-        borderRadius: 12,
-        alignItems: "center",
-    },
-    buttonText: {
-        lineHeight: 60,
-        color: "white",
-        fontSize: 16,
-    },
-    dateInput: {
-        width: "100%",
-        borderWidth: 1,
-        borderColor: "#444",
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 18,
-        marginBottom: 16,
-        backgroundColor: "#111",
-      },
-      
-  });

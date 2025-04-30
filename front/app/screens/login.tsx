@@ -103,7 +103,7 @@ export default function LoginScreen() {
         },
         input: {
             backgroundColor: currentTheme.inputColor,
-            color: currentTheme.inputTextColor,
+            color: currentTheme.textColor,
             width: "80%",
             fontSize: 18,
             padding: 20,

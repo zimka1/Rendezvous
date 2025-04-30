@@ -24,6 +24,8 @@ import GradientButton from '../components/gradientButton'
 import { MaterialIcons } from '@expo/vector-icons'
 import { Header, Footer } from '../components/menu'
 import { AppIcon } from '../components/chatListIcons'
+import { themes } from "../components/colors";
+
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
@@ -31,10 +33,116 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token } = useUser()
+  const { userId, token, theme } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false)
   // ask for permission on mount
+
+
+  const currentTheme = themes[theme];
+
+
+  const WIDTH = 300
+  const HEIGHT = 350
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: currentTheme.containerColor,
+
+    },
+    scannerConteiner: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center"
+    },
+    buttons: {
+      width: "80%",
+      flexDirection: "row",
+      justifyContent: "center",
+      marginTop: 30,
+      marginLeft: "auto",
+      marginRight: "auto",
+    },
+    buttonWrapper: {
+      width: 130,
+      height: 60,
+      marginLeft: 'auto',
+      marginRight: 'auto',
+      borderRadius: 10,
+    },
+    button: {
+      borderRadius: 12,
+      alignItems: "center",
+    },
+    buttonText: {
+      lineHeight: 60,
+      color: "white",
+      fontSize: 16,
+    },
+    loader: { flex: 1, justifyContent: 'center' },
+    centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+    message: { color: '#fff', marginBottom: 12, textAlign: 'center' },
+    cameraWrapper: {
+      width: WIDTH,
+      height: HEIGHT,
+      borderRadius: 30,
+      overflow: 'hidden',
+      backgroundColor: '#000',
+    },
+    cameraWrapperIdle: {
+      width: WIDTH,
+      height: HEIGHT,
+      borderRadius: 30,
+      overflow: 'hidden',
+      backgroundColor: currentTheme.inputColor,
+    },
+    camera: { flex: 1 },
+    topButtons: {
+      position: 'absolute',
+      top: 16,
+      right: 16,
+    },
+    rectButton: {
+      marginTop: 16,
+      paddingVertical: 18,
+      paddingHorizontal: 30,
+      backgroundColor: '#404040',
+      borderRadius: 4,
+    },
+    rectButtonText: {
+      color: '#fff',
+      fontSize: 16,
+      textAlign: 'center',
+    },
+    scanOverlay: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    scanFrame: {
+      width: 250,
+      height: 250,
+      borderWidth: 2,
+      borderColor: 'rgba(255, 255, 255, 0.7)',
+      borderRadius: 10,
+      backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    },
+    scanText: {
+      color: '#fff',
+      marginTop: 20,
+      fontSize: 16,
+      textAlign: 'center',
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      padding: 8,
+      borderRadius: 4,
+    },
+  })
+
   useEffect(() => {
     if (!permission) return
     if (permission.status !== PermissionStatus.GRANTED) {
@@ -125,166 +233,66 @@ export default function UpdatePhoto() {
   }
 
   return (
-    <SafeAreaView style={{flex: 1}} >
-      <View style={[styles.container, { backgroundColor: '#121212' }]}>
-      <Header LeftIcon={AppIcon} />
-      <View style={styles.scannerConteiner}>
-      {scannerEnabled ? (
-        // ── THE REAL SCANNER UI ────────────────────────────────────────────
-        <View style={styles.cameraWrapper}>
-          <CameraView
-            ref={cameraRef}
-            style={styles.camera}
-            facing={facing}
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
-          >
-            <View style={styles.scanOverlay}>
-              <View style={styles.scanFrame} />
-              <Text style={styles.scanText}>Align QR code within the frame</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }} >
+      <View style={[styles.container, { backgroundColor: currentTheme.containerColor }]}>
+        <Header LeftIcon={AppIcon} />
+        <View style={styles.scannerConteiner}>
+          {scannerEnabled ? (
+            // ── THE REAL SCANNER UI ────────────────────────────────────────────
+            <View style={styles.cameraWrapper}>
+              <CameraView
+                ref={cameraRef}
+                style={styles.camera}
+                facing={facing}
+                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
+              >
+                <View style={styles.scanOverlay}>
+                  <View style={styles.scanFrame} />
+                  <Text style={styles.scanText}>Align QR code within the frame</Text>
+                </View>
+              </CameraView>
             </View>
-          </CameraView>
-        </View>
-      ) : (
-        // ── PLACEHOLDER SCREEN ────────────────────────────────────────────
-        <>
-          <View style={styles.cameraWrapperIdle}>
-            <MaterialIcons name="qr-code" marginTop={75} marginLeft={50} size={200} color="#000" />
-          </View>
-          <GradientButton
-            title="Scan QR"
-            onPress={() => {
-              setScannerEnabled(true)   // flip to real scanner
-              setScanning(true)         // make sure scanning is un-paused
-            }}
-            width={200}
-            height={60}
-            containerStyle={{
-              marginTop: 25,
-            }}
-          />
-        </>
-      )}
+          ) : (
+            // ── PLACEHOLDER SCREEN ────────────────────────────────────────────
+            <>
+              <View style={styles.cameraWrapperIdle}>
+                <MaterialIcons name="qr-code" marginTop={75} marginLeft={50} size={200} color="#000" />
+              </View>
+              <GradientButton
+                title="Scan QR"
+                onPress={() => {
+                  setScannerEnabled(true)   // flip to real scanner
+                  setScanning(true)         // make sure scanning is un-paused
+                }}
+                width={200}
+                height={60}
+                containerStyle={{
+                  marginTop: 25,
+                }}
+              />
+            </>
+          )}
 
-      {/* cancel/back button if you like */}
-      {scannerEnabled && (
-        <GradientButton
-          title="Cancel"
-          onPress={() => setScannerEnabled(false)}
-          width={200}
-          height={60}
-          containerStyle={{
-            marginTop: 40,         // push it down 40px
-            // or marginBottom: 20, // pull it up 20px from bottom if your parent is flex-column
-            // paddingHorizontal: 20 // if you wanted extra tappable area inside
-          }}
-        />
-      )}
-      </View>
-      <Footer/>
+          {/* cancel/back button if you like */}
+          {scannerEnabled && (
+            <GradientButton
+              title="Cancel"
+              onPress={() => setScannerEnabled(false)}
+              width={200}
+              height={60}
+              containerStyle={{
+                marginTop: 40,         // push it down 40px
+                // or marginBottom: 20, // pull it up 20px from bottom if your parent is flex-column
+                // paddingHorizontal: 20 // if you wanted extra tappable area inside
+              }}
+            />
+          )}
+        </View>
+        <Footer />
       </View>
     </SafeAreaView>
   )
 }
 
 
-const WIDTH = 300
-const HEIGHT = 350
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#111',
-    
-  },
-  scannerConteiner: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center"
-  },
-  buttons: {
-    width: "80%",
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: 30,
-    marginLeft: "auto",
-    marginRight: "auto",
-  },
-  buttonWrapper: {
-    width: 130,
-    height: 60,
-    marginLeft: 'auto',
-    marginRight: 'auto',
-    borderRadius: 10,
-  },
-  button: {
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  buttonText: {
-    lineHeight: 60,
-    color: "white",
-    fontSize: 16,
-  },
-  loader: { flex: 1, justifyContent: 'center' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  message: { color: '#fff', marginBottom: 12, textAlign: 'center' },
-  cameraWrapper: {
-    width: WIDTH,
-    height: HEIGHT,
-    borderRadius: 30,
-    overflow: 'hidden',
-    backgroundColor: '#000',
-  },
-  cameraWrapperIdle: {
-    width: WIDTH,
-    height: HEIGHT,
-    borderRadius: 30,
-    overflow: 'hidden',
-    backgroundColor: '#404040',
-  },
-  camera: { flex: 1 },
-  topButtons: {
-    position: 'absolute',
-    top: 16,
-    right: 16,
-  },
-  rectButton: {
-    marginTop: 16,
-    paddingVertical: 18,
-    paddingHorizontal: 30,
-    backgroundColor: '#404040',
-    borderRadius: 4,
-  },
-  rectButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  scanOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scanFrame: {
-    width: 250,
-    height: 250,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.7)',
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  scanText: {
-    color: '#fff',
-    marginTop: 20,
-    fontSize: 16,
-    textAlign: 'center',
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    padding: 8,
-    borderRadius: 4,
-  },
-})

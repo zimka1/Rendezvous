@@ -11,6 +11,9 @@ import {
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
 
+import { themes } from "../components/colors";
+import { useUser } from "../context/UserContext";
+
 const FloatingDatePicker = ({
   label,
   value,
@@ -24,6 +27,45 @@ const FloatingDatePicker = ({
   const [modalVisible, setModalVisible] = useState(false);
   const [date, setDate] = useState(value ? new Date(value) : new Date());
   const animatedLabel = useState(new Animated.Value(value ? 1 : 0))[0];
+
+  const { theme } = useUser();
+  
+
+  const currentTheme = themes[theme];
+
+
+  const styles = StyleSheet.create({
+    inputWrapper: {
+      width: "100%",
+      borderWidth: 1,
+      borderColor: "#444",
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingTop: 24,
+      paddingBottom: 8,
+      marginBottom: 16,
+      backgroundColor: currentTheme.inputColor,
+      position: "relative",
+    },
+    pressable: {
+      paddingVertical: 4,
+    },
+    text: {
+      fontSize: 24,
+      color: currentTheme.textColor,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.5)",
+      justifyContent: "flex-end",
+    },
+    modalContent: {
+      backgroundColor: currentTheme.inputColor,
+      padding: 16,
+      borderTopLeftRadius: 16,
+      borderTopRightRadius: 16,
+    },
+  });
 
   useEffect(() => {
     Animated.timing(animatedLabel, {
@@ -91,7 +133,7 @@ const FloatingDatePicker = ({
                 display={Platform.OS === "ios" ? "spinner" : "default"}
                 maximumDate={new Date()}
                 onChange={handleDateChange}
-                textColor="#fff"
+                textColor={currentTheme.textColor}
               />
             </View>
           </View>
@@ -101,37 +143,6 @@ const FloatingDatePicker = ({
   );
 };
 
-const styles = StyleSheet.create({
-  inputWrapper: {
-    width: "100%",
-    borderWidth: 1,
-    borderColor: "#444",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 8,
-    marginBottom: 16,
-    backgroundColor: "#111",
-    position: "relative",
-  },
-  pressable: {
-    paddingVertical: 4,
-  },
-  text: {
-    fontSize: 24,
-    color: "#fff",
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
-  },
-  modalContent: {
-    backgroundColor: "#222",
-    padding: 16,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-  },
-});
+
 
 export default FloatingDatePicker;

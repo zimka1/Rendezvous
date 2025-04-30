@@ -12,21 +12,25 @@ import {
     Platform,
     ActivityIndicator,
     Alert,
+    StyleSheet
 } from "react-native";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet } from "react-native";
 import { useUser } from "../../context/UserContext";
 import { useWebSocket } from "../../context/WebSocketContext";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { SERVER_IP } from "../../config";
+import { themes } from "../../components/colors";
 
 export default function ChatScreen() {
     const { userId } = useUser();
     const { socket, sendJson } = useWebSocket();
     const router = useRouter();
-    const { token } = useUser();
+    const { token, theme } = useUser();
+
+    const currentTheme = themes[theme];
+
 
     // Extract parameters passed from chat list
     const { id, name, unread_count } = useLocalSearchParams<{
@@ -45,6 +49,101 @@ export default function ChatScreen() {
 
     const targetUserId = parseInt(id);
     const unreadMessagesCount = parseInt(unread_count);
+
+
+    const styles = StyleSheet.create({
+        container: {
+            flex: 1,
+            backgroundColor: currentTheme.headerFooterColor,
+        },
+        header: {
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            backgroundColor: currentTheme.headerFooterColor,
+            borderBottomWidth: 1,
+            borderBottomColor: "#333",
+        },
+        headerTitle: {
+            fontSize: 20,
+            fontWeight: "600",
+            color: "#fff",
+            textAlign: "center",
+            flex: 1,
+            marginHorizontal: 10,
+        },
+        headerAvatar: {
+            width: 45,
+            height: 45,
+            borderRadius: 50,
+        },
+        avatarPlaceholder: {
+            width: 45,
+            height: 45,
+            borderRadius: 50,
+            backgroundColor: "#444",
+            alignItems: "center",
+            justifyContent: "center",
+        },
+        avatarInitial: {
+            color: "#fff",
+            fontSize: 16,
+            fontWeight: "bold",
+        },
+        messageContainer: {
+          flex: 1,
+          backgroundColor: currentTheme.containerColor
+        },
+        messages: {
+            padding: 12,
+            paddingBottom: 100,
+        },
+        messageBubble: {
+            maxWidth: "70%",
+            padding: 10,
+            marginVertical: 6,
+            borderRadius: 14,
+        },
+        myMessage: {
+            backgroundColor: currentTheme.myMessageColor,
+            alignSelf: "flex-end",
+            marginRight: 15,
+        },
+        theirMessage: {
+            backgroundColor: "#F77F00",
+            alignSelf: "flex-start",
+            marginLeft: 15,
+        },
+        messageText: {
+            color: "#fff",
+        },
+        inputContainer: {
+            flexDirection: "row",
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: currentTheme.headerFooterColor,
+            borderTopWidth: 1,
+            borderTopColor: "#333",
+            width: "100%",
+        },
+        input: {
+            width: "75%",
+            backgroundColor: currentTheme.inputColor,
+            borderRadius: 20,
+            paddingHorizontal: 15,
+            paddingVertical: 8,
+            color: currentTheme.textColor,
+            marginRight: 10,
+            marginVertical: 10,
+        },
+        sendButton: {
+            backgroundColor: "#FF5F7E",
+            borderRadius: 50,
+            padding: 8,
+        },
+    });
 
     const fetchUserPhoto = async (userId: number): Promise<string | null> => {
         try {
@@ -321,12 +420,15 @@ export default function ChatScreen() {
     const firstLetter = userInfo?.name?.charAt(0)?.toUpperCase() || '?';
     const hasPhoto = userPhoto && userPhoto.startsWith('data:image');
 
+
+    
+
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
             <StatusBar style="light" backgroundColor="#121212" />
 
-            <SafeAreaView style={{ flex: 1, backgroundColor: "#121212" }}>
+            <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }}>
                 <KeyboardAvoidingView
                     style={{ flex: 1 }}
                     behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -397,98 +499,6 @@ export default function ChatScreen() {
 }
 
 
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#1a1a1a",
-    },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        backgroundColor: "#121212",
-        borderBottomWidth: 1,
-        borderBottomColor: "#333",
-    },
-    headerTitle: {
-        fontSize: 20,
-        fontWeight: "600",
-        color: "#fff",
-        textAlign: "center",
-        flex: 1,
-        marginHorizontal: 10,
-    },
-    headerAvatar: {
-        width: 45,
-        height: 45,
-        borderRadius: 50,
-    },
-    avatarPlaceholder: {
-        width: 45,
-        height: 45,
-        borderRadius: 50,
-        backgroundColor: "#444",
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    avatarInitial: {
-        color: "#fff",
-        fontSize: 16,
-        fontWeight: "bold",
-    },
-    messageContainer: {
-      flex: 1,
-      backgroundColor: "#1C1C1E"  
-    },
-    messages: {
-        padding: 12,
-        paddingBottom: 100,
-    },
-    messageBubble: {
-        maxWidth: "70%",
-        padding: 10,
-        marginVertical: 6,
-        borderRadius: 14,
-    },
-    myMessage: {
-        backgroundColor: "#FF5F7E",
-        alignSelf: "flex-end",
-        marginRight: 15,
-    },
-    theirMessage: {
-        backgroundColor: "#F77F00",
-        alignSelf: "flex-start",
-        marginLeft: 15,
-    },
-    messageText: {
-        color: "#fff",
-    },
-    inputContainer: {
-        flexDirection: "row",
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "#121212",
-        borderTopWidth: 1,
-        borderTopColor: "#333",
-        width: "100%",
-    },
-    input: {
-        width: "75%",
-        backgroundColor: "#2a2a2a",
-        borderRadius: 20,
-        paddingHorizontal: 15,
-        paddingVertical: 8,
-        color: "#fff",
-        marginRight: 10,
-        marginVertical: 10,
-    },
-    sendButton: {
-        backgroundColor: "#FF5F7E",
-        borderRadius: 50,
-        padding: 8,
-    },
-});
+
 
 

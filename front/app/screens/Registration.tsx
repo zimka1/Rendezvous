@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from "react";
-import styles from "../styles/RegistrationStyles";
 import {
   Keyboard,
   TouchableWithoutFeedback,
@@ -8,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   Animated,
+  StyleSheet
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
@@ -17,6 +17,7 @@ import { CustomAlertWithOneButton } from "../components/customAlert";
 import { SERVER_IP } from "../config";
 import { useUser } from "../context/UserContext";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { themes } from "../components/colors";
 
 
 // Main registration component
@@ -43,9 +44,170 @@ export default function RegistrationScreen() {
   const [errorTitle, setErrorTitle] = useState("Error");
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
-  
 
-  const { setUserId, setToken } = useUser();
+  const { setUserId, setToken, theme } = useUser();
+
+  const currentTheme = themes["light"];
+
+
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: currentTheme.containerColor,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    title: {
+      fontSize: 50,
+      color: currentTheme.textColor,
+      fontWeight: "medium",
+      marginBottom: 20,
+    },
+    input: {
+      backgroundColor: currentTheme.inputColor,
+      color: currentTheme.textColor,
+      width: "85%",
+      fontSize: 24,
+      padding: 15,
+      borderRadius: 20,
+      marginBottom: 10,
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 10,
+    },
+    row_for_sex_and_date: {
+      width: "85%",
+      justifyContent: "space-between",
+    },
+    toggle_male: {
+      backgroundColor: currentTheme.inputColor,
+      borderTopLeftRadius: 20,
+      borderBottomLeftRadius: 20,
+      padding: 10,
+      width: 45,
+      zIndex: 2,
+    },
+    toggle_all: {
+      backgroundColor: currentTheme.inputColor,
+      width: 40,
+      height: 40,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: "black",
+      zIndex: 2,
+    },
+    toggle_female: {
+      textAlign: "center",
+      backgroundColor: currentTheme.inputColor,
+      borderTopRightRadius: 20,
+      borderBottomRightRadius: 20,
+      padding: 10,
+      width: 45,
+      zIndex: 2,
+    },
+    selected_male: {
+      backgroundColor: "#00C5F1",
+    },
+    selected_all: {
+      backgroundColor: "#63C7B2",
+    },
+    selected_female: {
+      backgroundColor: "#FF4081",
+    },
+    symbol: {
+      color: "white",
+      fontSize: 18,
+    },
+    dateInput: {
+      backgroundColor: currentTheme.inputColor,
+      color: currentTheme.textColor,
+      width: 40,
+      paddingTop: 10,
+      paddingBottom: 10,
+      fontSize: 15,
+      textAlign: "center",
+    },
+    input_dd: {
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 0,
+      borderBottomRightRadius: 0,
+      borderBottomLeftRadius: 20,
+    },
+    input_mm: {
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: "black",
+    },
+    input_yy: {
+      width: 60,
+      borderTopLeftRadius: 0,
+      borderTopRightRadius: 20,
+      borderBottomRightRadius: 20,
+      borderBottomLeftRadius: 0,
+    },
+    input_gender: {
+      width: "100%",
+    },
+    lineWithText: {
+      flexDirection: "row",
+      width: "85%",
+      alignItems: "center",
+      marginVertical: 10,
+    },
+    line: {
+      flex: 1,
+      height: 1,
+      backgroundColor: "#555",
+      marginHorizontal: 10,
+    },
+    subtitle: {
+      color: currentTheme.textColor,
+      fontSize: 24,
+    },
+    row_for_pref: {
+      width: "70%",
+      justifyContent: "space-between",
+    },
+    prefButton: {
+      width: 80,
+      height: 60,
+      backgroundColor: currentTheme.inputColor,
+      borderRadius: 15,
+    },
+    prefText: {
+      fontSize: 16,
+      lineHeight: 60,
+      textAlign: "center",
+      alignItems: "center",
+      color: currentTheme.textColor,
+    },
+    gradient: {
+      marginTop: 10,
+      borderRadius: 12,
+    },
+    button: {
+      width: 130,
+      height: 60,
+      borderRadius: 12,
+      alignItems: "center",
+    },
+    text: {
+      lineHeight: 60,
+      color: "#fff",
+      fontWeight: "bold",
+      fontSize: 16,
+    },
+    footer: {
+      marginTop: 20,
+      fontSize: 20,
+      color: currentTheme.textLinkColor,
+    },
+  });
+
+
 
   useEffect(() => {
     Animated.timing(genderHeight, {
@@ -119,7 +281,7 @@ export default function RegistrationScreen() {
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#1a1a1a" }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
         <KeyboardAwareScrollView
                         contentContainerStyle={styles.container}
                         enableOnAndroid={true}
@@ -131,8 +293,8 @@ export default function RegistrationScreen() {
             <Text style={styles.title}>Registration</Text>
 
             {/* Basic user info */}
-            <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor="#ccc" style={styles.input} />
-            <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor="#ccc" style={styles.input} />
+            <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={currentTheme.inputLableColor} style={styles.input} />
+            <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={currentTheme.inputLableColor} style={styles.input} />
 
             {/* Sex selection and date of birth */}
             <View style={[styles.row, styles.row_for_sex_and_date]}>
@@ -164,9 +326,9 @@ export default function RegistrationScreen() {
               </View>
 
               <View style={styles.row}>
-                <TextInput value={day} onChangeText={setDay} placeholder="DD" placeholderTextColor="#ccc" style={[styles.dateInput, styles.input_dd]} />
-                <TextInput value={month} onChangeText={setMonth} placeholder="MM" placeholderTextColor="#ccc" style={[styles.dateInput, styles.input_mm]} />
-                <TextInput value={year} onChangeText={setYear} placeholder="YYYY" placeholderTextColor="#ccc" style={[styles.dateInput, styles.input_yy]} />
+                <TextInput value={day} onChangeText={setDay} placeholder="DD" placeholderTextColor={currentTheme.inputLableColor} style={[styles.dateInput, styles.input_dd]} />
+                <TextInput value={month} onChangeText={setMonth} placeholder="MM" placeholderTextColor={currentTheme.inputLableColor} style={[styles.dateInput, styles.input_mm]} />
+                <TextInput value={year} onChangeText={setYear} placeholder="YYYY" placeholderTextColor={currentTheme.inputLableColor} style={[styles.dateInput, styles.input_yy]} />
               </View>
             </View>
 
@@ -184,15 +346,15 @@ export default function RegistrationScreen() {
                   value={gender ?? ""}
                   onChangeText={(text) => setGender(text === "" ? null : text)}
                   placeholder="Gender"
-                  placeholderTextColor="#ccc"
+                  placeholderTextColor={currentTheme.inputLableColor}
                   style={[styles.input, styles.input_gender]}
                 />
               ) : null}
             </Animated.View>
 
             {/* Nickname and password */}
-            <TextInput value={nickname} onChangeText={setNickname} placeholder="Nickname" placeholderTextColor="#ccc" style={styles.input} />
-            <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor="#ccc" secureTextEntry style={styles.input} />
+            <TextInput value={nickname} onChangeText={setNickname} placeholder="Nickname" placeholderTextColor={currentTheme.inputLableColor} style={styles.input} />
+            <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor={currentTheme.inputLableColor} secureTextEntry style={styles.input} />
 
             {/* Preference section heading */}
             <View style={styles.lineWithText}>

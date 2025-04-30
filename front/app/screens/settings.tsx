@@ -136,7 +136,7 @@ export default function SettingsScreen() {
             justifyContent: "space-between",
         },
         label: {
-            color: currentTheme.inputTextColor,
+            color: currentTheme.textColor,
             fontSize: 16,
             width: "80%"
         },
