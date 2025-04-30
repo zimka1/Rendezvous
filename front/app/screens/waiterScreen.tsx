@@ -12,9 +12,12 @@ import {
 import { useWebSocket } from "../context/WebSocketContext";
 import { Stack } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {CustomAlert} from "../components/customAlert";
+import { CustomAlert } from "../components/customAlert";
+import { themes } from "../components/colors";
+import { useUser } from "../context/UserContext";
+import { SERVER_IP } from "../config";
+import { SunIcon, MoonIcon } from "../components/waiterIcons";
 
-// Enable animation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
 }
@@ -25,6 +28,113 @@ export default function WaiterScreen() {
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+
+    const { userId, token, theme, setTheme } = useUser();
+    const [settings, setSettings] = useState<any>({});
+
+    const currentTheme = themes[theme];
+
+    const styles = StyleSheet.create({
+        container: {
+            width: "100%",
+            height: "100%",
+            backgroundColor: currentTheme.containerColor,
+        },
+        headerContainer: {
+            width: "100%",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: currentTheme.headerFooterColor,
+            borderBottomWidth: 1,
+            borderBottomColor: "#333",
+        },
+        headerInner: {
+            width: "90%",
+            display: "flex",
+            flexDirection: "row",
+            justifyContent: "space-between",
+        },
+        settingsIcon: {
+    
+        },
+        headerText: {
+            color: "#fff",
+            fontSize: 27,
+            fontWeight: "bold",
+        },
+        card: {
+            backgroundColor: currentTheme.settingSectionColor,
+            borderRadius: 20,
+            padding: 16,
+            marginBottom: 12,
+            width: "80%",
+            marginTop: 20,
+            marginLeft: "auto",
+            marginRight: "auto"
+        },
+        info: {
+            padding: 10,
+        },
+        name: {
+            fontSize: 25,
+            color: currentTheme.textColor,
+        },
+        divider: {
+            height: 2,
+            backgroundColor: "#444",
+            marginTop: 8,
+            marginBottom: 15,
+        },
+        que: {
+            width: "100%",
+            display: "flex",
+            justifyContent: "center",
+            marginBottom: 20,
+        },
+        sex: {
+            fontSize: 22,
+            textAlign: "center",
+            color: currentTheme.textColor,
+        },
+        buttons: {
+            width: "70%",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            marginLeft: "auto",
+            marginRight: "auto",
+        },
+        yes: {
+            width: 75,
+            height: 40,
+            backgroundColor: "#4CAF50",
+            borderRadius: 10,
+            alignItems: "center",
+        },
+        no: {
+            width: 75,
+            height: 40,
+            backgroundColor: "#FF5252",
+            borderRadius: 10,
+            alignItems: "center",
+        },
+        buttonText: {
+            lineHeight: 40,
+            color: "#fff",
+            fontSize: 14,
+            fontWeight: "bold",
+        },
+        empty: {
+            color: "#999",
+            textAlign: "center",
+            marginTop: 40,
+            fontSize: 16,
+        },
+        themeToggle: {
+            alignSelf: "center",
+            marginBottom: 16,
+        }
+    });
 
     useEffect(() => {
         sendJson({ command: "get_pending_users" });
@@ -41,6 +151,22 @@ export default function WaiterScreen() {
         return () => removeMessageListener(listener);
     }, []);
 
+    useEffect(() => {
+        const loadSettings = async () => {
+            try {
+                const response = await fetch(`${SERVER_IP}/get_settings?id=${userId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                });
+                if (!response.ok) throw new Error("Failed to load settings");
+                const data = await response.json();
+                setSettings(data);
+            } catch (err) {
+                console.error("Failed to load theme settings", err);
+            }
+        };
+        loadSettings();
+    }, []);
+
     const handleVerify = (id: number) => {
         sendJson({ command: "verify_user", user_id: id });
         setPendingUsers((prev) => prev.filter((user) => user.id !== id));
@@ -54,6 +180,29 @@ export default function WaiterScreen() {
     const handleExpandToggle = (id: number) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         setExpandedUserId((prev) => (prev === id ? null : id));
+    };
+
+    const handleThemeChange = async () => {
+        const newTheme = theme === "dark" ? "light" : "dark";
+        setTheme(newTheme);
+
+        try {
+            const updated = { ...settings, theme: newTheme };
+            setSettings(updated);
+
+            const response = await fetch(`${SERVER_IP}/update_settings`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                },
+                body: JSON.stringify({ id: userId, ...updated }),
+            });
+
+            if (!response.ok) console.warn("Failed to sync theme with server");
+        } catch (err) {
+            console.error("Theme update failed", err);
+        }
     };
 
     const renderUser = ({ item }: { item: any }) => {
@@ -98,7 +247,18 @@ export default function WaiterScreen() {
     return (
         <>
             <Stack.Screen options={{ title: "Requests for consideration" }} />
-            <SafeAreaView style={{ flex: 1, backgroundColor: "#1a1a1a" }}>
+            <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }}>
+                <View style={styles.headerContainer}>
+                <View style={styles.headerInner}>
+                    <Text style={styles.headerText}>Choose</Text>
+                    <TouchableOpacity onPress={handleThemeChange} style={styles.themeToggle}>
+                        {theme === "dark" ? <SunIcon size={35} color="#fff" /> : <MoonIcon size={35} color="#fff" />}
+                    </TouchableOpacity>
+                </View>
+                </View>
+                <View style={styles.container}>
+                
+
                 <FlatList
                     data={pendingUsers}
                     keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
@@ -108,92 +268,20 @@ export default function WaiterScreen() {
                 />
                 {showModal && selectedUserId !== null && (
                     <CustomAlert
-                    visible={showModal}
-                    onClose={() => setShowModal(false)}
-                    onConfirm={() => {
-                      sendJson({ command: "reject_user", user_id: selectedUserId });
-                      setShowModal(false);
-                    }}
-                    title="Confirm rejection"
-                    message="Do you really want to reject this person?"
-                    cancelText="Cancel"
-                    confirmText="Reject"
-                  />
+                        visible={showModal}
+                        onClose={() => setShowModal(false)}
+                        onConfirm={() => {
+                            sendJson({ command: "reject_user", user_id: selectedUserId });
+                            setShowModal(false);
+                        }}
+                        title="Confirm rejection"
+                        message="Do you really want to reject this person?"
+                        cancelText="Cancel"
+                        confirmText="Reject"
+                    />
                 )}
+                                </View>
             </SafeAreaView>
         </>
     );
 }
-
-const styles = StyleSheet.create({
-    container: {
-        padding: 16,
-        width: "100%",
-    },
-    card: {
-        backgroundColor: "#2a2a2a",
-        borderRadius: 20,
-        padding: 16,
-        marginBottom: 12,
-        width: "95%",
-        marginLeft: "auto",
-        marginRight: "auto"
-    },
-    info: {
-        padding: 10,
-    },
-    name: {
-        fontSize: 25,
-        color: "#fff",
-    },
-    divider: {
-        height: 2,
-        backgroundColor: "#444",
-        marginTop: 8,
-        marginBottom: 15,
-    },
-    que: {
-        width: "100%",
-        display: "flex",
-        justifyContent: "center",
-        marginBottom: 20,
-    },
-    sex: {
-        fontSize: 22,
-        textAlign: "center",
-        color: "#fff",
-    },
-    buttons: {
-        width: "70%",
-        flexDirection: "row",
-        justifyContent: "space-between",
-        marginLeft: "auto",
-        marginRight: "auto",
-    },
-    yes: {
-        width: 75,
-        height: 40,
-        backgroundColor: "#4CAF50",
-        borderRadius: 10,
-        alignItems: "center",
-    },
-    no: {
-        width: 75,
-        height: 40,
-        backgroundColor: "#FF5252",
-        borderRadius: 10,
-        alignItems: "center",
-    },
-    buttonText: {
-        lineHeight: 40,
-        color: "#fff",
-        fontSize: 14,
-        fontWeight: "bold",
-    },
-    empty: {
-        color: "#999",
-        textAlign: "center",
-        marginTop: 40,
-        fontSize: 16,
-    },
-});

@@ -161,7 +161,7 @@ export default function LoginScreen() {
                             value={email}
                             onChangeText={setEmail}
                             placeholder="Email"
-                            placeholderTextColor="#999"
+                            placeholderTextColor={currentTheme.inputLableColor}
                             style={styles.input}
                             keyboardType="email-address"
                             autoCapitalize="none"
@@ -171,7 +171,7 @@ export default function LoginScreen() {
                             value={password}
                             onChangeText={setPassword}
                             placeholder="Password"
-                            placeholderTextColor="#999"
+                            placeholderTextColor={currentTheme.inputLableColor}
                             secureTextEntry
                             style={styles.input}
                         />
