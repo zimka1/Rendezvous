@@ -1,0 +1,239 @@
+import React, { useRef, useState } from 'react';
+import { Animated, PanResponder, StyleSheet, View, Text, Image } from 'react-native';
+
+interface UserCardProps {
+  name: string;
+  age: number;
+  bio: string;
+  photoBase64?: string; // Made optional
+  onSwipeLeft?: () => void; // Already optional
+  onSwipeRight?: () => void; // Already optional
+  backgroundColor?: string; // Added for when no photo is provided
+}
+
+const UserCard: React.FC<UserCardProps> = ({ 
+  name, 
+  age, 
+  bio, 
+  photoBase64, 
+  onSwipeLeft, 
+  onSwipeRight,
+  backgroundColor = '#f0f0f0' // Default background when no photo
+}) => {
+  const pan = useRef(new Animated.ValueXY()).current;
+  const [showBio, setShowBio] = useState(false);
+  const bioHeight = useRef(new Animated.Value(0)).current;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gestureState) => {
+        // Handle horizontal swiping
+        pan.setValue({ x: gestureState.dx, y: 0 });
+        
+        // Handle vertical swipe for bio
+        if (showBio) {
+          // When bio is shown, only allow closing (downward swipe)
+          if (gestureState.dy > 0) {
+            bioHeight.setValue(Math.max(200 - gestureState.dy, 0));
+          }
+        } else {
+          // When bio is hidden, only allow opening (upward swipe)
+          if (gestureState.dy < 0) {
+            bioHeight.setValue(Math.min(Math.abs(gestureState.dy), 200));
+          }
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        // SWIPE UP TO OPEN BIO
+        if (gestureState.dy < -70) { // More deliberate swipe required
+          Animated.spring(bioHeight, {
+            toValue: 200,
+            speed: 20,
+            useNativeDriver: false,
+          }).start(() => setShowBio(true));
+          return;
+        } 
+        // SWIPE DOWN TO CLOSE BIO
+        else if (gestureState.dy > 50 && showBio) {
+          // If swiped more than halfway, close completely
+            Animated.timing(bioHeight, {
+              toValue: 0,
+              duration: 150, // Faster close when deliberately swiped
+              useNativeDriver: false,
+            }).start(() => setShowBio(false));
+         
+          return;
+        }
+        
+        // Handle partial swipes - snap to nearest state
+        if (showBio) {
+          if (bioHeight._value > 100) { // More than halfway open
+            Animated.spring(bioHeight, {
+              toValue: 200,
+              speed: 20,
+              useNativeDriver: false,
+            }).start();
+          } else { // More than halfway closed
+            Animated.spring(bioHeight, {
+              toValue: 0,
+              speed: 20,
+              useNativeDriver: false,
+            }).start(() => setShowBio(false));
+          }
+        } else {
+          if (bioHeight._value > 100) { // More than halfway open
+            Animated.spring(bioHeight, {
+              toValue: 200,
+              speed: 20,
+              useNativeDriver: false,
+            }).start(() => setShowBio(true));
+          } else { // More than halfway closed
+            Animated.spring(bioHeight, {
+              toValue: 0,
+              speed: 20,
+              useNativeDriver: false,
+            }).start();
+          }
+        }
+  
+        // Handle card swipe only if handlers are provided
+        if (Math.abs(gestureState.dx) > 120 && (onSwipeLeft || onSwipeRight)) {
+          Animated.timing(pan, {
+            toValue: { 
+              x: gestureState.dx > 0 ? 500 : -500, 
+              y: 0 
+            },
+            duration: 200,
+            useNativeDriver: false,
+          }).start(() => {
+            if (gestureState.dx > 0 && onSwipeRight) {
+              onSwipeRight();
+            } else if (onSwipeLeft) {
+              onSwipeLeft();
+            }
+            pan.setValue({ x: 0, y: 0 });
+          });
+        } else {
+          Animated.spring(pan, {
+            toValue: { x: 0, y: 0 },
+            friction: 5,
+            useNativeDriver: false,
+          }).start();
+        }
+      },
+    })
+  ).current;
+
+  const rotate = pan.x.interpolate({
+    inputRange: [-200, 0, 200],
+    outputRange: ['-10deg', '0deg', '10deg'],
+    extrapolate: 'clamp',
+  });
+
+  return (
+    <Animated.View
+      style={[
+        styles.card,
+        {
+          transform: [
+            { translateX: pan.x },
+            { translateY: pan.y },
+            { rotate: rotate },
+          ],
+          backgroundColor: !photoBase64 ? backgroundColor : undefined,
+        },
+      ]}
+      {...((onSwipeLeft || onSwipeRight) ? panResponder.panHandlers : {})}
+    >
+      {photoBase64 && (
+        <Image 
+          source={{ uri: `data:image/jpeg;base64,${photoBase64}` }} 
+          style={styles.userImage}
+          resizeMode="cover"
+        />
+      )}
+      
+      <View style={styles.topInfo}>
+        <Text style={styles.nameAge}>{name}, {age}</Text>
+      </View>
+      
+      <Animated.View style={[styles.bioContainer, { height: bioHeight }]}>
+        <Text style={styles.bioText}>{bio}</Text>
+      </Animated.View>
+      
+      {!showBio && (
+        <View style={styles.swipeHint}>
+          <Text style={styles.swipeHintText}>↑ Swipe up for bio</Text>
+        </View>
+      )}
+    </Animated.View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    width: '90%',
+    height: 500,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  userImage: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  topInfo: {
+    position: 'absolute',
+    top: 20,
+    left: 20,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 10,
+    zIndex: 2,
+  },
+  nameAge: {
+    color: 'white',
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  bioContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    padding: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    zIndex: 2,
+  },
+  bioText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  swipeHint: {
+    position: 'absolute',
+    bottom: 20,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 20,
+    zIndex: 2,
+  },
+  swipeHintText: {
+    color: 'white',
+    fontSize: 16,
+  },
+});
+
+export default UserCard;

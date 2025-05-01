@@ -13,6 +13,8 @@ import { Header, Footer } from '../components/menu'
 import { AppIcon } from '../components/chatListIcons'
 import { useWebSocket} from '../context/WebSocketContext'
 import GradientButton from '../components/gradientButton'
+import { themes } from "../components/colors";
+import UserCard from '../components/userCard'
 
 export default function UpdatePhoto() {
   const { userId, token } = useUser()
@@ -20,7 +22,6 @@ export default function UpdatePhoto() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const { socket, sendJson } = useWebSocket();
-
   useEffect(() => {
     async function fetchUnmatchedUser() {
       try {
@@ -82,51 +83,36 @@ export default function UpdatePhoto() {
   return (
     <SafeAreaView style={styles.container}>
       <Header LeftIcon={AppIcon} />
-      <View style={styles.infoContainer}>
-        <Text style={styles.label}>ID: <Text style={styles.value}>{userInfo.id}</Text></Text>
-        <Text style={styles.label}>Name: <Text style={styles.value}>{userInfo.name}</Text></Text>
-        <Text style={styles.label}>Nickname: <Text style={styles.value}>{userInfo.nickname}</Text></Text>
-        <Text style={styles.label}>Sex: <Text style={styles.value}>{userInfo.sex}</Text></Text>
-        <Text style={styles.label}>Birthday: <Text style={styles.value}>{userInfo.birthday}</Text></Text>
+      <View style={styles.content}>
+      <UserCard
+        name="Hannah"
+        age={23}
+        bio="Lorem ipsum dolor sit amet..."
+        onSwipeLeft={() => console.log('Disliked')}
+        backgroundColor="#e3f2fd" // Custom background color
+      />
       </View>
-      <GradientButton
-                  title="Scan QR"
-                  onPress={() => {
-                    handleMatch()
-                  }}
-                  width={200}
-                  height={60}
-                  containerStyle={{
-                    marginTop: 25,
-                  }}
-                />
-      <Footer />
-
+       <Footer />
     </SafeAreaView>
   )
 }
 
-
+//const { theme } = useUser()
+//const currentTheme = themes[theme];
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#111',
-    justifyContent: 'space-between',   // ← push first child to top, last to bottom
-    alignItems: 'center',              // ← center them horizontally
-    padding: 16,
+    justifyContent: "space-between",
+    alignItems: "center"
   },  
-  infoContainer: {
-    width: '80%',
-    padding: 16,
-    backgroundColor: '#222',
-    borderRadius: 8,
-    marginVertical: 16,
-  },
-  label: {
-    color: '#888',
-    fontSize: 14,
-    marginBottom: 4,
+  content: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: "center",
+    paddingBottom: '20%'
   },
   value: {
     color: '#fff',
