@@ -474,7 +474,21 @@ std::optional<json> get_user_by_id(int user_id) {
         PQclear(result);
         return std::nullopt;
     }
-
+    std::string birthday_str = PQgetvalue(result, 0, 4);
+    std::tm birth_tm = {};
+    std::istringstream ss(birthday_str);
+    ss >> std::get_time(&birth_tm, "%Y-%m-%d");
+    int age = 0;
+    if (!ss.fail()) {
+        std::time_t now = std::time(nullptr);
+        std::tm* now_tm = std::localtime(&now);
+    
+        age = now_tm->tm_year - birth_tm.tm_year;
+        if ((now_tm->tm_mon < birth_tm.tm_mon) ||
+            (now_tm->tm_mon == birth_tm.tm_mon && now_tm->tm_mday < birth_tm.tm_mday)) {
+            age--; // Birthday hasn't occurred yet this year
+        }
+    }
     json user = {
             {"id", user_id},
             {"name", PQgetvalue(result, 0, 0)},
@@ -484,7 +498,8 @@ std::optional<json> get_user_by_id(int user_id) {
             {"birthday", PQgetvalue(result, 0, 4)},
             {"gender", PQgetvalue(result, 0, 5)},
             {"preference", PQgetvalue(result, 0, 6)},
-            {"bio", PQgetvalue(result, 0, 7)}
+            {"bio", PQgetvalue(result, 0, 7)},
+            {"age", age}
     };
 
     PQclear(result);

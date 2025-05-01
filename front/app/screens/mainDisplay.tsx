@@ -16,12 +16,14 @@ import GradientButton from '../components/gradientButton'
 import { themes } from "../components/colors";
 import UserCard from '../components/userCard'
 
-export default function UpdatePhoto() {
+export default function meow() {
   const { userId, token } = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const { socket, sendJson } = useWebSocket();
+  const [userPhoto, setUserPhoto] = useState<string | null>(null);
+
   useEffect(() => {
     async function fetchUnmatchedUser() {
       try {
@@ -38,12 +40,42 @@ export default function UpdatePhoto() {
         }
         const json = await response.json()
         setUserInfo(json)
+        fetchUserPhoto(json.id)
       } catch (e) {
         setError(e.message)
       } finally {
         setLoading(false)
       }
     }
+
+    async function fetchUserPhoto(uid: number) {
+      try {
+        const res = await fetch(`${SERVER_IP}/get_photo?id=${uid}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        });
+        if (!res.ok) throw new Error('Failed to fetch photo');
+    
+        const blob = await res.blob();
+        const mime = res.headers.get('Content-Type') || 'image/jpeg';
+        const base64data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = reader.result as string;
+            resolve(result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+    
+        setUserPhoto(base64data); 
+      } catch (err) {
+        console.error('Photo load error:', err);
+      }
+    }
+    
+
     fetchUnmatchedUser()
   }, [userId, token])
 
@@ -85,9 +117,10 @@ export default function UpdatePhoto() {
       <Header LeftIcon={AppIcon} />
       <View style={styles.content}>
       <UserCard
-        name="Hannah"
-        age={23}
-        bio="Lorem ipsum dolor sit amet..."
+        name={userInfo.name}
+        age={userInfo.age}
+        bio={userInfo.bio}
+        photoBase64={userPhoto}
         onSwipeLeft={() => console.log('Disliked')}
         backgroundColor="#e3f2fd" // Custom background color
       />

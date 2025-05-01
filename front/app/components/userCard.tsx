@@ -22,12 +22,17 @@ const UserCard: React.FC<UserCardProps> = ({
 }) => {
   const pan = useRef(new Animated.ValueXY()).current;
   const [showBio, setShowBio] = useState(false);
+  const [bioSwiped, setBioSwiped] = useState(false);
   const bioHeight = useRef(new Animated.Value(0)).current;
+  const [bioHeightValue, setBioHeightValue] = useState(0); // Track bio height value
 
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderMove: (_, gestureState) => {
+        if (bioSwiped) {    
+            return;
+        }
         // Handle horizontal swiping
         pan.setValue({ x: gestureState.dx, y: 0 });
         
@@ -45,60 +50,71 @@ const UserCard: React.FC<UserCardProps> = ({
         }
       },
       onPanResponderRelease: (_, gestureState) => {
+
         // SWIPE UP TO OPEN BIO
         if (gestureState.dy < -70) { // More deliberate swipe required
+            console.log("Debounce1")
           Animated.spring(bioHeight, {
             toValue: 200,
             speed: 20,
             useNativeDriver: false,
-          }).start(() => setShowBio(true));
+          }).start(() => {
+            setShowBio(true);
+            setBioSwiped(true); // Mark bio as swiped
+            setBioHeightValue(200); // Update bio height value
+          });
           return;
         } 
         // SWIPE DOWN TO CLOSE BIO
         else if (gestureState.dy > 50 && showBio) {
+            console.log("Debounce2")
           // If swiped more than halfway, close completely
             Animated.timing(bioHeight, {
               toValue: 0,
               duration: 150, // Faster close when deliberately swiped
               useNativeDriver: false,
-            }).start(() => setShowBio(false));
+            }).start(() => {
+                setShowBio(false);
+                setBioSwiped(false); // Mark bio as swiped
+                setBioHeightValue(0); // Reset bio height value
+              });
          
           return;
         }
         
         // Handle partial swipes - snap to nearest state
         if (showBio) {
-          if (bioHeight._value > 100) { // More than halfway open
+          if (bioHeightValue > 100) { // More than halfway open
             Animated.spring(bioHeight, {
               toValue: 200,
-              speed: 20,
+              speed: 10,
               useNativeDriver: false,
-            }).start();
+            }).start(() => setBioHeightValue(200));
           } else { // More than halfway closed
-            Animated.spring(bioHeight, {
+            Animated.timing(bioHeight, {
               toValue: 0,
-              speed: 20,
+              duration: 300,
               useNativeDriver: false,
-            }).start(() => setShowBio(false));
+            }).start(() => setBioHeightValue(0));
           }
         } else {
-          if (bioHeight._value > 100) { // More than halfway open
+          if (bioHeightValue > 100) { // More than halfway open
             Animated.spring(bioHeight, {
               toValue: 200,
-              speed: 20,
+              speed: 10,
               useNativeDriver: false,
-            }).start(() => setShowBio(true));
+            }).start(() => setBioHeightValue(200));
           } else { // More than halfway closed
-            Animated.spring(bioHeight, {
+            Animated.timing(bioHeight, {
               toValue: 0,
-              speed: 20,
+              duration: 300,
               useNativeDriver: false,
-            }).start();
+            }).start(() => setBioHeightValue(0));
           }
         }
   
         // Handle card swipe only if handlers are provided
-        if (Math.abs(gestureState.dx) > 120 && (onSwipeLeft || onSwipeRight)) {
+        if (Math.abs(gestureState.dx) > 150 && (onSwipeLeft || onSwipeRight)) {
           Animated.timing(pan, {
             toValue: { 
               x: gestureState.dx > 0 ? 500 : -500, 
@@ -146,9 +162,10 @@ const UserCard: React.FC<UserCardProps> = ({
       ]}
       {...((onSwipeLeft || onSwipeRight) ? panResponder.panHandlers : {})}
     >
+      
       {photoBase64 && (
         <Image 
-          source={{ uri: `data:image/jpeg;base64,${photoBase64}` }} 
+          source={{ uri: `${photoBase64}` }} 
           style={styles.userImage}
           resizeMode="cover"
         />
@@ -211,7 +228,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: 'rgba(111, 111, 111, 0.95)',
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
@@ -219,7 +236,7 @@ const styles = StyleSheet.create({
   },
   bioText: {
     fontSize: 16,
-    color: '#333',
+    color: '#fff',
   },
   swipeHint: {
     position: 'absolute',
