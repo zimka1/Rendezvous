@@ -45,7 +45,7 @@ export function Header({
   
     },
     headerText: {
-      color: "#fff",
+      color: currentTheme.titleColor,
       fontSize: 27,
       fontWeight: "bold",
     },
@@ -58,7 +58,7 @@ export function Header({
           <Text style={styles.headerText}>{title}</Text>
         ) : LeftIcon ? (
           <TouchableOpacity>
-            <LeftIcon size={45} color="#fff" />
+            <LeftIcon size={45} color={currentTheme.footerIconsOffColor} />
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>

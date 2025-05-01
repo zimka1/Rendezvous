@@ -263,7 +263,7 @@ export default function ProfileScreen() {
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
                                     <Text style={styles.settingsIcon}>
-                                        <SettingsIcon size={40} color="#B3B3B3" />
+                                        <SettingsIcon size={40} color={currentTheme.footerIconsOffColor} />
                                     </Text>
                                 </TouchableOpacity>
                             </View>
