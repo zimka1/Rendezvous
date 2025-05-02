@@ -1,15 +1,19 @@
 # TODO
 ## Front:
 - [x] Create display for scanning QR code (Assigned to Kuzin)
-- [ ] Swipe and like display (Assigned to Kuzin)
+- [x] Swipe and like display (Assigned to Kuzin)
 - [x] Settings display (Assigned to Zinmitski)
 - [ ] QR code checker (Assigned to Kuzin)
-- [ ] Location service for the phone (Assigned to Kuzin)
+- [x] Location service for the phone (Assigned to Kuzin)
 - [ ] Notification after 5 mins (Assigned to Zinmitski)
 - [x] Create display for taking photo (Assigned to Kuzin)
 - [x] Internet disconnection display (Assigned to Zinmitski)
 - [x] Create waiter application (Assigned to Zinmitski)
 - [x] Light and dark theme (Assigned to Zinmitski)
+- [ ] Check if user left bar (Assigned to Kuzin)
+- [ ] Working in offline mode, probably queue for all calls of APIs(Assigned to Kuzin)
+- [ ] Notifiactions (Assigned to Zinmitski)
+- [ ] Permission handling(Assigned to Kuzin)
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
