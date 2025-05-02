@@ -162,11 +162,87 @@ std::optional<vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id,
     return get_photo_by_id(found_id);
 }
 
+std::optional<std::pair<float, float>> get_bar_location(int bar_id){
+    const char* check_query = R"(
+        SELECT latitude, longitude FROM bars
+        WHERE id = $1
+    )";
+    std::string bar_id_str = std::to_string(bar_id);
+    const char* params[1] = { bar_id_str.c_str() };
+    PGresult* res = PQexecParams(
+        conn,
+        check_query,
+        1,
+        nullptr,
+        params,
+        nullptr,
+        nullptr,
+        0
+    );
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(res);
+        return std::nullopt;
+    }
+
+    if (PQntuples(res) == 0) {
+        PQclear(res);
+        return std::nullopt;
+    }
+    float latitude = std::stof(PQgetvalue(res, 0, 0));
+    float longitude = std::stof(PQgetvalue(res, 0, 1));
+
+    PQclear(res);
+    return std::make_pair(latitude, longitude);
+}
+
+
+std::optional<int> check_user_bar(int user_id)
+{
+    const char* check_query = R"(
+        SELECT bar_id FROM bars_users
+        WHERE user_id = $1 AND is_active = TRUE
+        ORDER BY id DESC
+        LIMIT 1
+    )";
+
+    std::string user_id_str = std::to_string(user_id);
+    const char* params[1] = { user_id_str.c_str() };
+
+    PGresult* res = PQexecParams(
+        conn,
+        check_query,
+        1,
+        nullptr,
+        params,
+        nullptr,
+        nullptr,
+        0
+    );
+
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        std::string err = PQerrorMessage(conn);
+        PQclear(res);
+        return std::nullopt;
+    }
+
+    if (PQntuples(res) == 0) {
+        PQclear(res);
+        return std::nullopt;
+    }
+    int found_bar_id = std::stoi(PQgetvalue(res, 0, 0));
+    PQclear(res);
+    return found_bar_id; 
+}
+
+
+
+
 std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id)
 {
     const char* add_user = R"(
-        INSERT INTO bars_users (user_id, bar_id, table_num)
-        VALUES ($1, $2, $3)
+        INSERT INTO bars_users (user_id, bar_id, table_num, is_active)
+        VALUES ($1, $2, $3, TRUE)
     )";
 
     std::string u1 = std::to_string(user_id);

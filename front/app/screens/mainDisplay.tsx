@@ -35,12 +35,13 @@ export default function meow() {
           },
           body: JSON.stringify({ uid: userId, uids_seen: [] }),
         })
-        if (!response.ok) {
-          throw new Error(`Server error: ${response.status}`)
+        if(response.ok){
+          const json = await response.json()
+          setUserInfo(json)
+          fetchUserPhoto(json.id)
         }
-        const json = await response.json()
-        setUserInfo(json)
-        fetchUserPhoto(json.id)
+        
+        
       } catch (e) {
         setError(e.message)
       } finally {
@@ -104,26 +105,26 @@ export default function meow() {
       </SafeAreaView>
     )
   }
-  if (!userInfo) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text>No user found</Text>
-      </SafeAreaView>
-    )
-  }
 
   return (
     <SafeAreaView style={styles.container}>
       <Header LeftIcon={AppIcon} />
       <View style={styles.content}>
-      <UserCard
-        name={userInfo.name}
-        age={userInfo.age}
-        bio={userInfo.bio}
-        photoBase64={userPhoto}
-        onSwipeLeft={() => console.log('Disliked')}
-        backgroundColor="#e3f2fd" // Custom background color
-      />
+      {userInfo ? (
+          <UserCard
+            name={userInfo?.name || 'No name'}
+            age={userInfo?.age || 0}
+            bio={userInfo?.bio || 'No bio'}
+            photoBase64={userPhoto}
+            onSwipeLeft={handleMatch}
+            backgroundColor="#e3f2fd"
+          />
+        ) : (
+          <View style={styles.noPeopleContainer}>
+            <Text style={styles.noPeopleText}>😕 There are no people in bar.</Text>
+            <Text style={styles.noPeopleSubtext}>Check the app later, grab a drink now</Text>
+          </View>
+        )}
       </View>
        <Footer />
     </SafeAreaView>
@@ -149,6 +150,21 @@ const styles = StyleSheet.create({
   },
   value: {
     color: '#fff',
+    fontSize: 16,
+  },
+  noPeopleContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  noPeopleText: {
+    color: '#fff',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  noPeopleSubtext: {
+    color: '#aaa',
     fontSize: 16,
   },
 })

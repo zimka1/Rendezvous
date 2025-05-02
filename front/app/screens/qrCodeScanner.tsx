@@ -17,6 +17,7 @@ import {
   CameraType,
   BarcodeScanningResult,
 } from 'expo-camera'
+import * as Location from 'expo-location'
 import { useRouter } from 'expo-router'
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
@@ -36,6 +37,7 @@ export default function UpdatePhoto() {
   const { userId, token, theme } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false)
+  const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null)
   // ask for permission on mount
 
 
@@ -150,6 +152,66 @@ export default function UpdatePhoto() {
     }
   }, [permission])
 
+  useEffect(() => {
+    const getUserLocation = async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync()
+      if (status !== 'granted') {
+        Alert.alert('Permission Denied', 'We need location permission to proceed')
+        return
+      }
+      
+      let userLocation = await Location.getCurrentPositionAsync({})
+      setLocation({
+        latitude: userLocation.coords.latitude,
+        longitude: userLocation.coords.longitude,
+      })
+     // Alert.alert('Coords', `Latitude: ${userLocation.coords.latitude}, Longitude: ${userLocation.coords.longitude}`);
+      try {
+        const res = await fetch(`${SERVER_IP}/check_user_bars`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ uid: userId }),
+        })
+        
+        if (!res.ok) {
+          return;
+        }
+        const barData = await res.json()
+        console.log(barData)
+        const { latitude: barLatitude, longitude: barLongitude } = barData;
+        
+        // Calculate distance between user and bar (Haversine formula)
+
+        const distance = getDistance(
+          userLocation.coords.latitude, userLocation.coords.longitude,
+          barLatitude, barLongitude
+        )
+        console.log(distance)
+
+        if (distance <= 100) {
+          // User is within 30 meters of the bar, navigate to the next screen
+          router.replace('../mainDisplay') // replace with the actual next screen route
+        } else {
+          Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
+        }
+        
+
+      } catch (e) {
+        Alert.alert('Error', e.message || 'Failed to fetch bar location')
+      }
+    }
+
+    getUserLocation()
+  }, [])
+  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    console.log(lat1, lon1, lat2, lon2)
+    const dx = lat2 - lat1;
+    const dy = lon2 - lon1;
+    return Math.sqrt(dx * dx + dy * dy) * 111320; 
+  };
+
   if (!permission) {
     // still loading
     return <ActivityIndicator style={styles.loader} size="large" />
@@ -176,9 +238,47 @@ export default function UpdatePhoto() {
       })
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
-      // handle returned data if needed
-      Alert.alert('Joined bar!', `You’re now at bar ${data}`)
+      try {
+        const res = await fetch(`${SERVER_IP}/check_user_bars`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ uid: userId }),
+        })
+        
+        if (!res.ok) Alert.alert('Please restart app', `QR code not fine or mayber server`);
+        const barData = await res.json()
+        const { latitude: barLatitude, longitude: barLongitude } = barData;
+        
+        // Calculate distance between user and bar (Haversine formula)
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') throw new Error('Need location permission');
 
+        const currentLocation = await Location.getCurrentPositionAsync({});
+        const distance = getDistance(
+          currentLocation.coords.latitude,
+          currentLocation.coords.longitude,
+          barLatitude,
+          barLongitude
+        );
+        console.log(distance)
+        if (distance <= 100) {
+          // User is within 30 meters of the bar, navigate to the next screen
+          router.replace('../mainDisplay') 
+        } else {
+          Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
+          router.replace('./qrCodeScanner')
+          return;
+        }
+        
+
+
+      } catch (e) {
+        Alert.alert('Error', e.message || 'Failed to fetch bar location')
+      }
+
+      
     } catch (e: any) {
       Alert.alert('Error', e.message || 'Failed to join bar')
     }
@@ -224,7 +324,6 @@ export default function UpdatePhoto() {
         {
           text: 'Join', onPress: async () => {
             await uploadBarInfo(bar_id, table_num)
-            router.replace('./login')
           }
         }
       ],

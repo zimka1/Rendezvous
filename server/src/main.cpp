@@ -470,7 +470,7 @@ int main() {
                     auto result = get_info_of_unmatched_users(uid, uids_seen);
                     cout << "DB WORKS" << endl;
                     if (!result.has_value()) {
-                        respond_db_error(res, "Internal server error");
+                        respond_row_not_found(res, "Internal server error");
                         return;
                     }
                     cout << "DB returned: \n" << result->dump(2) << endl;
@@ -527,6 +527,66 @@ int main() {
                     }
 
                     respond_ok(res, "application/json", "{\"status\":\"success\",\"bar_id\":" + std::to_string(bar_id) + "}");
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, std::string("Exception: ") + e.what());
+                    }
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Update aborted by client" << std::endl;
+            });
+        })
+
+        .post("/check_user_bars", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, conn, authHeader_ptr](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    string authHeader = *authHeader_ptr;
+                    if (authHeader.rfind("Bearer ", 0) != 0) {
+                        respond_json_error(res, "Invalid or missing Authorization header");
+                        return;
+                    }
+
+                    std::string token = authHeader.substr(7);
+                    try {
+                        verify_token(token);
+                    } catch (const std::exception& e) {
+                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        return;
+                    }
+
+                    json parsed = json::parse(*body);
+
+                    int user_id = parsed["uid"];
+                    
+                    std::string error_message;
+                    auto bar_id = check_user_bar(user_id);
+                    if (!bar_id.has_value()) {
+                        cout << "User is not in any bar" << endl;
+                        respond_row_not_found(res, error_message);
+                        return;
+                    }
+                    auto location = get_bar_location(*bar_id);
+                    if (!location.has_value()) {
+                        cout << "Bar location was unavailable" << endl;
+                        respond_db_error(res, error_message);
+                        return;
+                    }
+                    auto [lat, lon] = *location;
+                    std::string json = 
+                        "{"
+                        "\"status\":\"success\","
+                        "\"bar_id\":" + std::to_string(*bar_id) + "," +
+                        "\"latitude\":" + std::to_string(lat) + "," +
+                        "\"longitude\":" + std::to_string(lon) +
+                        "}";
+                    respond_ok(res, "application/json", json);
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
                         respond_json_error(res, std::string("Exception: ") + e.what());

@@ -42,7 +42,7 @@ void process_match_two_users(nlohmann::json parsed_data,
 
         nlohmann::json response = {
             { "action", "matched_two_users1" }
-        };
+        }; // TODO somewhere here segmentation fault, probably connectedUsers
         if(connectedUsers[uid1] != NULL) connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
         if(connectedUsers[uid2] != NULL) connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
         
