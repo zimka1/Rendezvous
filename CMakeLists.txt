@@ -18,6 +18,8 @@ find_package(OpenSSL REQUIRED)
 include_directories(${OPENSSL_INCLUDE_DIR})
 link_directories(${OPENSSL_LIBRARIES})
 
+find_package(CURL REQUIRED)
+
 # Добавьте исполняемый файл
 add_executable(MTAA
         server/src/main.cpp
@@ -34,5 +36,5 @@ target_include_directories(MTAA PRIVATE
 )
 
 # Свяжите с libpq (PostgreSQL)
-target_link_libraries(MTAA PRIVATE PostgreSQL::PostgreSQL uv z usockets OpenSSL::SSL
+target_link_libraries(MTAA PRIVATE CURL::libcurl PostgreSQL::PostgreSQL uv z usockets OpenSSL::SSL
         OpenSSL::Crypto)

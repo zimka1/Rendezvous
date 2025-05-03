@@ -21,6 +21,7 @@ import { useUser } from "../context/UserContext";
 import { SERVER_IP } from "../config";
 import { Header, Footer } from '../components/menu'
 import { themes } from "../components/colors";
+import * as Notifications from "expo-notifications";
 
 
 // Interface defining the structure of a chat item

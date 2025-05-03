@@ -728,6 +728,61 @@ int main() {
             });
         })
 
+        .post("/save_push_token", [](auto* res, auto* req) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+
+            res->onData([res, body, authHeader_ptr](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    std::string token = *authHeader_ptr;
+                    if (token.rfind("Bearer ", 0) != 0) {
+                        respond_json_error(res, "Invalid or missing Authorization header");
+                        return;
+                    }
+
+                    verify_token(token.substr(7)); // throws on error
+
+                    json parsed = json::parse(*body);
+                    int user_id = parsed["user_id"];
+                    std::string push_token = parsed["push_token"];
+
+                    if (push_token.find("ExponentPushToken") == std::string::npos) {
+                        respond_json_error(res, "Invalid Expo push token format");
+                        return;
+                    }
+
+                    std::optional<std::string> err = save_push_token(user_id, push_token);
+                    if (err.has_value()) {
+                        respond_db_error(res, err.value());
+                        return;
+                    }
+
+                    if (load_env()) {
+                        respond_json_error(res, "Failed to load environment variables");
+                        return;
+                    }
+
+                    const char* expo_project_id = "5aba8bc5-63ce-4f1c-930d-47e73f9bf21e";
+                    if (!expo_project_id) {
+                        respond_json_error(res, "EXPO_PROJECT_ID not set in environment");
+                        return;
+                    }
+
+                    respond_ok(res, "text/plain", "Push token saved successfully");
+                } catch (const std::exception& e) {
+                    respond_json_error(res, std::string("Exception: ") + e.what());
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Push token save aborted by client\n";
+            });
+        })
+
+
 
         .get("/get_photo", [conn](auto* res, auto* req) {
             try {

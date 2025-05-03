@@ -19,6 +19,8 @@ bool load_env();
 
 bool initDatabase();
 
+std::optional<std::string> get_push_token_by_user_id(int user_id);
+std::optional<std::string> save_push_token(int user_id, const std::string& token);
 std::optional<json> get_user_by_id(int user_id);
 bool update_user_in_db(int id, const std::string& name, const std::string& nickname, const std::string& birthday, const std::string& bio, std::string& error_message);
 bool update_user_bio_in_db(int id, const std::string& bio, std::string& error_message);

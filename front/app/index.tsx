@@ -1,3 +1,3 @@
-// import LoginScreen from "./screens/login";
+import LoginScreen from "./screens/login";
 
-// export default LoginScreen;
+export default LoginScreen;

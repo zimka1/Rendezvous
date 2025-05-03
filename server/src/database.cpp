@@ -72,6 +72,47 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
     return photo;
 }
 
+std::optional<std::string> save_push_token(int user_id, const std::string& token) {
+    PGresult* res = PQexecParams(
+        db,
+        "UPDATE users SET expo_push_token = $1 WHERE id = $2",
+        2,
+        nullptr,
+        (const char*[]){ token.c_str(), std::to_string(user_id).c_str() },
+        nullptr,
+        nullptr,
+        0
+    );
+
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(db);
+        PQclear(res);
+        return err;
+    }
+
+    PQclear(res);
+    return std::nullopt;
+}
+
+std::optional<std::string> get_push_token_by_user_id(int user_id) {
+    PGresult* res = PQexecParams(
+        db,
+        "SELECT expo_push_token FROM users WHERE id = $1",
+        1, nullptr,
+        (const char*[]){ std::to_string(user_id).c_str() },
+        nullptr, nullptr, 0
+    );
+
+    if (PQresultStatus(res) != PGRES_TUPLES_OK || PQntuples(res) == 0) {
+        PQclear(res);
+        return std::nullopt;
+    }
+
+    std::string token = PQgetvalue(res, 0, 0);
+    PQclear(res);
+    return token;
+}
+
 std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
     std::ostringstream sql;
     sql << "SELECT bars_users.user_id FROM bars_users WHERE user_id <> $1";
@@ -762,6 +803,7 @@ static bool create_db_users(){
             max_age                 INTEGER         NOT NULL DEFAULT 70,
             online                  BOOLEAN         NOT NULL DEFAULT FALSE,
             theme                   TEXT            NOT NULL DEFAULT 'dark'
+            expo_push_token         TEXT            
         )
     )";
 
