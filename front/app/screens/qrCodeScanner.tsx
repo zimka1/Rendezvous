@@ -192,7 +192,7 @@ export default function UpdatePhoto() {
 
         if (distance <= 100) {
           // User is within 30 meters of the bar, navigate to the next screen
-          router.replace('../mainDisplay') // replace with the actual next screen route
+          router.replace('./mainDisplay') // replace with the actual next screen route
         } else {
           Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
         }
