@@ -38,8 +38,8 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <WebSocketProvider>
-      <UserProvider>
+    <UserProvider>
+      <WebSocketProvider>
         <>
           <Stack
             screenOptions={{
@@ -51,7 +51,8 @@ export default function RootLayout() {
           />
           <GlobalAlertRenderer />
         </>
-      </UserProvider>
-    </WebSocketProvider>
+      </WebSocketProvider>
+    </UserProvider>
+
   );
 }

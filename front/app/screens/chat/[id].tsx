@@ -23,6 +23,7 @@ import { StatusBar } from "expo-status-bar";
 import { SERVER_IP } from "../../config";
 import { themes } from "../../components/colors";
 
+
 export default function ChatScreen() {
     const { userId } = useUser();
     const { socket, sendJson } = useWebSocket();
@@ -50,6 +51,19 @@ export default function ChatScreen() {
     const targetUserId = parseInt(id);
     const unreadMessagesCount = parseInt(unread_count);
 
+    const { setInChat, setOutOfChat } = useWebSocket();
+
+    useEffect(() => {
+        // Проверяем, что функции существуют
+        if (setInChat && setOutOfChat) {
+            setInChat();    
+            return () => {
+                setOutOfChat();
+            };
+        } else {
+            console.warn("setInChat or setOutOfChat is not defined in WebSocketContext");
+        }
+    }, [setInChat, setOutOfChat]);
 
     const styles = StyleSheet.create({
         container: {

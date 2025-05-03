@@ -6,32 +6,52 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { useUser } from "../context/UserContext";
 
 type WebSocketContextType = {
   socket: WebSocket | null;
   sendJson: (data: any) => void;
-  addMessageListener: (cb: (msg: any) => void) => void;
-  removeMessageListener: (cb: (msg: any) => void) => void;
   showConnectionAlert: boolean;
   dismissConnectionAlert: () => void;
+  setInChat: () => void;
+  setOutOfChat: () => void;
+  inChat: boolean;
 };
 
 const WebSocketContext = createContext<WebSocketContextType>({
   socket: null,
   sendJson: () => {},
-  addMessageListener: () => {},
-  removeMessageListener: () => {},
   showConnectionAlert: false,
   dismissConnectionAlert: () => {},
+  setInChat: () => {},
+  setOutOfChat: () => {},
+  inChat: false,
 });
 
 export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
   const socketRef = useRef<WebSocket | null>(null);
   const [socket, setSocket] = useState<WebSocket | null>(null);
-  const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [showConnectionAlert, setShowConnectionAlert] = useState(false);
+  const [inChat, setInChatState] = useState(false);
+  const inChatRef = useRef(inChat);
+  const { token } = useUser();
+
+  // Обновляем ref при изменении состояния
+  useEffect(() => {
+    inChatRef.current = inChat;
+  }, [inChat]);
 
   const dismissConnectionAlert = () => setShowConnectionAlert(false);
+  
+  const setInChat = () => {
+    setInChatState(true);
+    inChatRef.current = true;
+  };
+  
+  const setOutOfChat = () => {
+    setInChatState(false);
+    inChatRef.current = false;
+  };
 
   useEffect(() => {
     const ws = new WebSocket("ws:" + WEBSOCKET_IP);
@@ -40,16 +60,29 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
     ws.onopen = () => {
       console.log("WebSocket connected");
+      if (token) {
+        ws.send(JSON.stringify({ command: "authenticate", token }));
+      }
     };
 
-    ws.onmessage = (event) => {
+    ws.onmessage = async (event) => {
       try {
-        const raw = event.data;
-        if (typeof raw !== "string") return;
-        const trimmed = raw.trim();
+        // Используем актуальное значение из ref
+        if (inChatRef.current) {
+          console.log("Ignoring message because in chat");
+          return;
+        }
+
+        if (typeof event.data !== "string") {
+          console.warn("Non-string message received:", event.data);
+          return;
+        }
+
+        const trimmed = event.data.trim();
         if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return;
+
         const data = JSON.parse(trimmed);
-        listenersRef.current.forEach((cb) => cb(data));
+        await handleIncomingMessage(data);
       } catch (e) {
         console.error("Invalid WebSocket message", e);
       }
@@ -72,18 +105,25 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const sendJson = (data: any) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify(data));
-      console.log("Sent:", data);
+      console.log("WebSocket sent:", data);
     } else {
-      console.warn("WebSocket not open");
+      console.warn("WebSocket not open, message not sent:", data);
     }
   };
 
-  const addMessageListener = (cb: (msg: any) => void) => {
-    listenersRef.current.push(cb);
-  };
-
-  const removeMessageListener = (cb: (msg: any) => void) => {
-    listenersRef.current = listenersRef.current.filter((fn) => fn !== cb);
+  const handleIncomingMessage = async (data: any) => {
+    console.log("Incoming message:", data);
+    if (data.command === "private_msg") {
+      console.log("[Global] private_msg received (outside chat):", data);
+      sendJson({
+        command: "save_read_private_msg",
+        user_to: data.user_to,
+        user_from: data.user_from,
+        message: data.message,
+        hasBeenRead: 0,
+        token,
+      });
+    }
   };
 
   return (
@@ -91,10 +131,11 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       value={{
         socket,
         sendJson,
-        addMessageListener,
-        removeMessageListener,
         showConnectionAlert,
         dismissConnectionAlert,
+        setInChat,
+        setOutOfChat,
+        inChat,
       }}
     >
       {children}

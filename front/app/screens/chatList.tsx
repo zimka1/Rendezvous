@@ -24,6 +24,7 @@ import { themes } from "../components/colors";
 import * as Notifications from "expo-notifications";
 
 
+
 // Interface defining the structure of a chat item
 interface ChatItem {
     id: number;          // User ID
@@ -40,9 +41,22 @@ export default function ChatListScreen() {
     const { userId, token, theme } = useUser(); // Get current user info from context
     const [loading, setLoading] = useState(true); // Loading state
     const { socket, sendJson } = useWebSocket(); // WebSocket connection utilities
+    const { setInChat, setOutOfChat } = useWebSocket();
 
     const currentTheme = themes[theme];
-
+    
+    useEffect(() => {
+        // Проверяем, что функции существуют
+        if (setInChat && setOutOfChat) {
+            setInChat();
+            return () => {
+                setOutOfChat();
+            };
+        } else {
+            console.warn("setInChat or setOutOfChat is not defined in WebSocketContext");
+        }
+    }, [setInChat, setOutOfChat]);
+      
     // Fetches user photo from server
     const fetchUserPhoto = async (userId: number): Promise<string | null> => {
         try {
@@ -94,7 +108,7 @@ export default function ChatListScreen() {
         // Handler for incoming WebSocket messages
         const handleMessage = async (event: MessageEvent) => {
             const raw = event.data?.trim();
-            console.log("WebSocket received:", raw);
+            // console.log("WebSocket received:", raw);
 
             // Skip non-JSON messages
             const looksLikeJson = raw.startsWith("{") || raw.startsWith("[");
