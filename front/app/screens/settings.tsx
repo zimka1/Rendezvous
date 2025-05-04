@@ -16,10 +16,13 @@ import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { Header, Footer } from '../components/menu';
 import { CustomAlert, CustomAlertWithOneButton } from "../components/customAlert";
 import { themes } from "../components/colors";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 
 export default function SettingsScreen() {
     const router = useRouter();
-    const { userId, token, theme, setTheme } = useUser();
+    const { userId, token, theme, setTheme, setToken, setUserId } = useUser();
+    
 
     const [settings, setSettings] = useState({
         show_only_after_match: false,
@@ -41,6 +44,14 @@ export default function SettingsScreen() {
     });
 
     const currentTheme = themes[theme];
+
+    const handleLogout = async () => {
+        await AsyncStorage.clear();
+        setToken(null);
+        setUserId(null);
+        setTheme("dark");
+        router.replace("/");
+    };
 
     useEffect(() => {
         const loadSettings = async () => {
@@ -156,6 +167,7 @@ export default function SettingsScreen() {
             padding: 15,
             borderRadius: 10,
             alignItems: "center",
+            marginBottom: 20,
         },
         deleteText: {
             color: "#fff",
@@ -227,6 +239,7 @@ export default function SettingsScreen() {
                             </View>
                         </View>
 
+
                         <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
                             <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
                             <View style={{ paddingHorizontal: 12, paddingVertical: 2, borderRadius: 6, marginHorizontal: 8 }}>
@@ -236,6 +249,10 @@ export default function SettingsScreen() {
                             </View>
                             <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
                         </View>
+
+                        <TouchableOpacity style={[styles.deleteButton]} onPress={handleLogout}>
+                            <Text style={styles.deleteText}>Logout</Text>
+                        </TouchableOpacity>
 
                         <TouchableOpacity style={styles.deleteButton} onPress={() => setShowModal(true)}>
                             <Text style={styles.deleteText}>Delete my account</Text>

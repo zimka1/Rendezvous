@@ -20,6 +20,7 @@ import { CustomAlertWithOneButton } from "../components/customAlert";
 import {themes} from "../components/colors";
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 
 export default function LoginScreen() {
@@ -128,6 +129,11 @@ export default function LoginScreen() {
             setUserId(json.user_id);
             setToken(json.token);
             setTheme(json.theme);
+
+            await AsyncStorage.setItem("token", json.token);
+            await AsyncStorage.setItem("user_id", json.user_id.toString());
+            await AsyncStorage.setItem("theme", json.theme);
+            await AsyncStorage.setItem("role", json.role);
 
             await registerPushToken(json.token, json.user_id);
 

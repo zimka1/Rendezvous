@@ -10,27 +10,43 @@ import {
     UIManager,
 } from "react-native";
 import { useWebSocket } from "../context/WebSocketContext";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CustomAlert } from "../components/customAlert";
 import { themes } from "../components/colors";
 import { useUser } from "../context/UserContext";
 import { SERVER_IP } from "../config";
 import { SunIcon, MoonIcon } from "../components/waiterIcons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { LogoutIcon } from "../components/logoutIcon";
+
+
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
 export default function WaiterScreen() {
+    const router = useRouter();
     const { sendJson, addMessageListener, removeMessageListener } = useWebSocket();
     const [pendingUsers, setPendingUsers] = useState<any[]>([]);
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+    const [dropdownVisible, setDropdownVisible] = useState(false);
 
-    const { userId, token, theme, setTheme } = useUser();
+
+
+    const { userId, token, theme, setTheme, setToken, setUserId } = useUser();
     const [settings, setSettings] = useState<any>({});
+
+    const handleLogout = async () => {
+        await AsyncStorage.clear();
+        setToken(null);
+        setUserId(null);
+        setTheme("dark");
+        router.replace("/");
+    };
 
     const currentTheme = themes[theme];
 
@@ -56,7 +72,7 @@ export default function WaiterScreen() {
             justifyContent: "space-between",
         },
         settingsIcon: {
-    
+
         },
         headerText: {
             color: "#fff",
@@ -133,6 +149,26 @@ export default function WaiterScreen() {
         themeToggle: {
             alignSelf: "center",
             marginBottom: 16,
+        },
+        dropdown: {
+            position: "absolute",
+            top: 60,
+            right: 10,
+            backgroundColor: currentTheme.settingSectionColor,
+            borderRadius: 10,
+            paddingVertical: 8,
+            paddingHorizontal: 12,
+            shadowColor: "#000",
+            shadowOpacity: 0.2,
+            shadowRadius: 4,
+            elevation: 5,
+            zIndex: 999,
+            width: 60,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        dropdownItem: {
+            marginVertical: 5,
         }
     });
 
@@ -249,38 +285,56 @@ export default function WaiterScreen() {
             <Stack.Screen options={{ title: "Requests for consideration" }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }}>
                 <View style={styles.headerContainer}>
-                <View style={styles.headerInner}>
-                    <Text style={styles.headerText}>Choose</Text>
-                    <TouchableOpacity onPress={handleThemeChange} style={styles.themeToggle}>
-                        {theme === "dark" ? <SunIcon size={35} color="#fff" /> : <MoonIcon size={35} color="#fff" />}
-                    </TouchableOpacity>
-                </View>
+                    <View style={styles.headerInner}>
+                        <Text style={styles.headerText}>Choose</Text>
+                        <TouchableOpacity onPress={() => setDropdownVisible(!dropdownVisible)} style={styles.themeToggle}>
+                            <Text style={{ fontSize: 40, color: "#fff" }}>☰</Text>
+                        </TouchableOpacity>
+
+                    </View>
+                    {dropdownVisible && (
+                        <View style={styles.dropdown}>
+                            <TouchableOpacity style={styles.dropdownItem} onPress={handleThemeChange}>
+                                {theme === "dark" ? <SunIcon size={35} color="#fff" /> : <MoonIcon size={35} color="#fff" />}
+                            </TouchableOpacity>
+                            <View style={{
+                                height: 1,
+                                width: "100%",
+                                backgroundColor: "#666",
+                                marginVertical: 5,
+                            }} />
+                            <TouchableOpacity style={styles.dropdownItem} onPress={handleLogout}>
+                                <LogoutIcon size={30} color="#FF3B30" />
+                            </TouchableOpacity>
+                        </View>
+                    )}
+
                 </View>
                 <View style={styles.container}>
-                
 
-                <FlatList
-                    data={pendingUsers}
-                    keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
-                    renderItem={renderUser}
-                    contentContainerStyle={styles.container}
-                    ListEmptyComponent={<Text style={styles.empty}>No pending users</Text>}
-                />
-                {showModal && selectedUserId !== null && (
-                    <CustomAlert
-                        visible={showModal}
-                        onClose={() => setShowModal(false)}
-                        onConfirm={() => {
-                            sendJson({ command: "reject_user", user_id: selectedUserId });
-                            setShowModal(false);
-                        }}
-                        title="Confirm rejection"
-                        message="Do you really want to reject this person?"
-                        cancelText="Cancel"
-                        confirmText="Reject"
+
+                    <FlatList
+                        data={pendingUsers}
+                        keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
+                        renderItem={renderUser}
+                        contentContainerStyle={styles.container}
+                        ListEmptyComponent={<Text style={styles.empty}>No pending users</Text>}
                     />
-                )}
-                                </View>
+                    {showModal && selectedUserId !== null && (
+                        <CustomAlert
+                            visible={showModal}
+                            onClose={() => setShowModal(false)}
+                            onConfirm={() => {
+                                sendJson({ command: "reject_user", user_id: selectedUserId });
+                                setShowModal(false);
+                            }}
+                            title="Confirm rejection"
+                            message="Do you really want to reject this person?"
+                            cancelText="Cancel"
+                            confirmText="Reject"
+                        />
+                    )}
+                </View>
             </SafeAreaView>
         </>
     );

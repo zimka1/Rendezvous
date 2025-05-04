@@ -12,6 +12,8 @@ type WebSocketContextType = {
   socket: WebSocket | null;
   sendJson: (data: any) => void;
   showConnectionAlert: boolean;
+  addMessageListener: (cb: (msg: any) => void) => void;
+  removeMessageListener: (cb: (msg: any) => void) => void;
   dismissConnectionAlert: () => void;
   setInChat: () => void;
   setOutOfChat: () => void;
@@ -22,6 +24,8 @@ const WebSocketContext = createContext<WebSocketContextType>({
   socket: null,
   sendJson: () => {},
   showConnectionAlert: false,
+  addMessageListener: () => {},
+  removeMessageListener: () => {},
   dismissConnectionAlert: () => {},
   setInChat: () => {},
   setOutOfChat: () => {},
@@ -32,6 +36,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const socketRef = useRef<WebSocket | null>(null);
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [showConnectionAlert, setShowConnectionAlert] = useState(false);
+  const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
   const { token } = useUser();
@@ -111,6 +116,14 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     }
   };
 
+  const addMessageListener = (cb: (msg: any) => void) => {
+    listenersRef.current.push(cb);
+  };
+
+  const removeMessageListener = (cb: (msg: any) => void) => {
+    listenersRef.current = listenersRef.current.filter((fn) => fn !== cb);
+  };
+
   const handleIncomingMessage = async (data: any) => {
     console.log("Incoming message:", data);
     if (data.command === "private_msg") {
@@ -131,6 +144,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       value={{
         socket,
         sendJson,
+        addMessageListener,
+        removeMessageListener,
         showConnectionAlert,
         dismissConnectionAlert,
         setInChat,
