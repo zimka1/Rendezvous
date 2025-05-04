@@ -447,9 +447,9 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
 }
 
 
-std::optional<std::string> login(string& email, string& password, int& user_id, std::string& role, std::string& theme) {
+void login(string& email, string& password, int& user_id, std::string& role, std::string& theme) {
     if (email.empty() || password.empty()) {
-        return std::make_optional<std::string>("Email and password are required");
+        throw std::runtime_error("Email and password are required");
     }
 
     const char* query = "SELECT id, password_salt, password_hash, role, reviewed, theme FROM users WHERE email = $1";
@@ -460,41 +460,33 @@ std::optional<std::string> login(string& email, string& password, int& user_id, 
     if (PQresultStatus(result) != PGRES_TUPLES_OK) {
         std::string err = PQerrorMessage(db);
         PQclear(result);
-        return std::make_optional<std::string>("Database error");
+        throw std::runtime_error("Database error: " + err);
     }
 
     if (PQntuples(result) == 0) {
         PQclear(result);
-        return std::make_optional<std::string>("Invalid email or password");
+        throw std::runtime_error("Invalid email or password");
     }
 
-    try {
-        user_id = std::stoi(PQgetvalue(result, 0, 0));
-        string salt_hex = PQgetvalue(result, 0, 1);
-        string hash_hex = PQgetvalue(result, 0, 2);
-        role = PQgetvalue(result, 0, 3);
-        bool reviewed = std::string(PQgetvalue(result, 0, 4)) == "t";
-        theme = PQgetvalue(result, 0, 5);
-
-        if (!verify_password(password, salt_hex, hash_hex)) {
-            PQclear(result);
-            return std::make_optional<std::string>("Invalid email or password");
-        }
-
-        if (!reviewed) {
-            PQclear(result);
-            return std::make_optional<std::string>("Your account is awaiting review.");
-        }
-
-    } catch (const std::exception& e) {
+    user_id = std::stoi(PQgetvalue(result, 0, 0));
+    string salt_hex = PQgetvalue(result, 0, 1);
+    string hash_hex = PQgetvalue(result, 0, 2);
+    role = PQgetvalue(result, 0, 3);
+    bool reviewed = std::string(PQgetvalue(result, 0, 4)) == "t";
+    theme = PQgetvalue(result, 0, 5);
+    
+    if (!verify_password(password, salt_hex, hash_hex)) {
         PQclear(result);
-        return std::make_optional<std::string>("Error processing user data");
+        throw std::runtime_error("Invalid email or password");
     }
 
+    if (!reviewed) {
+        PQclear(result);
+        throw std::runtime_error("Your account is awaiting review.");
+    }
 
 
     PQclear(result);
-    return std::nullopt;
 }
 
 

@@ -31,7 +31,7 @@ std::optional<std::string> update_user_settings(int id, bool show_age, bool show
 std::optional<int> register_user(string& name, string& email, string& nickname, string& sex, string& birthday,
                                  string& password_salt, string& password_hash, string& gender,
                                  string& preference, string& bio);
-std::optional<std::string> login(string& email, string& password, int& user_id, std::string& role, std::string& theme);
+void login(string& email, string& password, int& user_id, std::string& role, std::string& theme);
 void delete_user_by_id(int user_id);
 std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data);
 std::optional<std::vector<uint8_t>> get_photo_by_id(int user_id);

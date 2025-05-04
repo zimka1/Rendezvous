@@ -237,8 +237,6 @@ int main() {
                         respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
-
                     try{
                         delete_user_by_id(user_id);
                     }
@@ -267,10 +265,9 @@ int main() {
 
 
 
-                    // === HTTP /login ===
+        /* Login endpoint, will also create a token for user */
         .post("/login", [](auto* res, auto* /*req*/) {
             std::shared_ptr<string> body = std::make_shared<string>();
-
             res->onData([res, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
@@ -283,10 +280,20 @@ int main() {
                     string role;
                     string theme;
 
-                    std::optional<string> dbError = login(email, password, user_id, role, theme);
-
-                    if (dbError.has_value()) {
-                        respond_internal_server_error(res, dbError.value());
+                    try{
+                        login(email, password, user_id, role, theme);
+                    }
+                    catch (const std::runtime_error& e){
+                        std::string msg = e.what();
+                        if (msg.find("awaiting") != string::npos) {
+                            respond_forbidden_error(res, "Your account is awaiting review");
+                            return;
+                        }
+                        else if (msg.find("Invalid") != string::npos) {
+                            respond_row_not_found(res, "This account is not registered");
+                            return;
+                        }
+                        respond_internal_server_error(res, e.what());
                         return;
                     }
 
@@ -316,6 +323,7 @@ int main() {
                 cout << "Login aborted by client" << endl;
             });
         })
+
 
         .get("/get_settings", [](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();

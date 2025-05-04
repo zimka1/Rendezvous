@@ -58,6 +58,17 @@ inline void respond_internal_server_error(auto* res, const std::string& message)
         ->end(j.dump());
 }
 
+inline void respond_forbidden_error(auto* res, const std::string& message) {
+    json j = {
+        {"error", "Account not verified"},
+        {"message", message},
+        {"code", 403}
+    };
+    res->writeStatus("403 Forbidden")
+        ->writeHeader("Content-Type", "application/json")
+        ->end(j.dump());
+}
+
 inline void respond_conflict_error(auto* res, const std::string& message) {
     json j = {
         {"error", "Database Error"},
