@@ -14,7 +14,7 @@
 - [ ] Working in offline mode, probably queue for all calls of APIs(Assigned to Kuzin)
 - [x] Notifiactions (Assigned to Zinmitski)
 - [ ] Permission handling (Assigned to Kuzin)
-- [ ] App layout for tablet (Assigned to Both)
+- [x] App layout for tablet (Assigned to Zimnitski)
 - [ ] Flip photo after it was taken (Assigned to Kuzin)
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
