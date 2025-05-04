@@ -22,7 +22,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export default function SettingsScreen() {
     const router = useRouter();
     const { userId, token, theme, setTheme, setToken, setUserId } = useUser();
-    
+
 
     const [settings, setSettings] = useState({
         show_only_after_match: false,
@@ -124,6 +124,10 @@ export default function SettingsScreen() {
             backgroundColor: currentTheme.settingSectionColor,
             borderRadius: 20,
             padding: 25,
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        sectionContainer: {
             flexDirection: "row",
             alignItems: "center",
         },
@@ -142,9 +146,13 @@ export default function SettingsScreen() {
             marginTop: 10,
         },
         sliderTextContainer: {
-            width: "100%",
+            width: "85%",
             flexDirection: "row",
             justifyContent: "space-between",
+        },
+        sliderLabel: {
+            color: currentTheme.textColor,
+            fontSize: 16,
         },
         label: {
             color: currentTheme.textColor,
@@ -154,7 +162,6 @@ export default function SettingsScreen() {
         sliderValue: {
             color: "#7C7C7C",
             fontSize: 16,
-            width: "80%"
         },
         dangerText: {
             textAlign: "center",
@@ -185,78 +192,92 @@ export default function SettingsScreen() {
 
                     <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 }]}>
 
-                    <View style={styles.section}><Text style={styles.label}>Dark mode</Text><Switch value={theme === "dark"} onValueChange={(isDark) => {
-                            const newTheme = isDark ? "dark" : "light";
-                            updateSettings({ theme: newTheme });
-                            setTheme(newTheme);
-                        }} /></View>
+                        <View style={styles.section}>
+                            <View style={styles.sectionContainer}>
 
-                        <View style={styles.section}>
-                            <Text style={styles.label}>Show my profile only after I like this person</Text>
-                            <Switch
-                                value={settings.show_only_after_match}
-                                onValueChange={() => handleToggle("show_only_after_match")}
-                            />
-                        </View>
-                        <View style={styles.section}>
-                            <Text style={styles.label}>Show age</Text>
-                            <Switch
-                                value={settings.show_age}
-                                onValueChange={() => handleToggle("show_age")}
-                            />
-                        </View>
-                        <View style={styles.section}>
-                            <Text style={styles.label}>Show my table number</Text>
-                            <Switch
-                                value={settings.show_table_num}
-                                onValueChange={() => handleToggle("show_table_num")}
-                            />
-                        </View>
-
-                        <View style={styles.section_with_slider} onLayout={onLayoutSlider}>
-                            <View style={styles.sliderTextContainer}>
-                                <Text style={styles.label}>Age range:</Text>
-                                <Text style={styles.sliderValue}>{tempAgeRange[0]} - {tempAgeRange[1]}</Text>
-                            </View>
-                            <View style={styles.sliderContainer}>
-                                {sliderWidth > 0 && (
-                                    <View style={{ width: sliderWidth }}>
-                                        <MultiSlider
-                                            values={tempAgeRange}
-                                            min={18}
-                                            max={99}
-                                            step={1}
-                                            sliderLength={sliderWidth}
-                                            selectedStyle={{ backgroundColor: '#fff' }}
-                                            markerStyle={{ backgroundColor: '#fff' }}
-                                            onValuesChange={(values) => setTempAgeRange([values[0], values[1]])}
-                                            onValuesChangeFinish={([min, max]) => {
-                                                updateSettings({ min_age: min, max_age: max });
-                                            }}
-                                        />
-                                    </View>
-                                )}
+                                <Text style={styles.label}>Dark mode</Text><Switch value={theme === "dark"} onValueChange={(isDark) => {
+                                    const newTheme = isDark ? "dark" : "light";
+                                    updateSettings({ theme: newTheme });
+                                    setTheme(newTheme);
+                                }} />
                             </View>
                         </View>
 
-
-                        <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
-                            <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
-                            <View style={{ paddingHorizontal: 12, paddingVertical: 2, borderRadius: 6, marginHorizontal: 8 }}>
-                                <Text style={{ color: currentTheme.dangerZoneColor, fontSize: 16, fontFamily: "monospace", letterSpacing: 0.5 }}>
-                                    Danger zone ⚠️
-                                </Text>
+                        <View style={styles.section}>
+                            <View style={styles.sectionContainer}>
+                                <Text style={styles.label}>Show my profile only after I like this person</Text>
+                                <Switch
+                                    value={settings.show_only_after_match}
+                                    onValueChange={() => handleToggle("show_only_after_match")}
+                                />
                             </View>
-                            <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
+                        </View>
+                        <View style={styles.section}>
+                            <View style={styles.sectionContainer}>
+
+                                <Text style={styles.label}>Show age</Text>
+                                <Switch
+                                    value={settings.show_age}
+                                    onValueChange={() => handleToggle("show_age")}
+                                />
+                            </View>
+                        </View>
+                        <View style={styles.section}>
+                            <View style={styles.sectionContainer}>
+
+                                <Text style={styles.label}>Show my table number</Text>
+                                <Switch
+                                    value={settings.show_table_num}
+                                    onValueChange={() => handleToggle("show_table_num")}
+                                />
+                            </View>
+
                         </View>
 
-                        <TouchableOpacity style={[styles.deleteButton]} onPress={handleLogout}>
-                            <Text style={styles.deleteText}>Logout</Text>
-                        </TouchableOpacity>
+                            <View style={styles.section_with_slider} onLayout={onLayoutSlider}>
+                                <View style={styles.sliderTextContainer}>
+                                    <Text style={styles.sliderLabel}>Age range:</Text>
+                                    <Text style={styles.sliderValue}>{tempAgeRange[0]} - {tempAgeRange[1]}</Text>
+                                </View>
+                                <View style={styles.sliderContainer}>
+                                    {sliderWidth > 0 && (
+                                        <View style={{ width: sliderWidth }}>
+                                            <MultiSlider
+                                                values={tempAgeRange}
+                                                min={18}
+                                                max={99}
+                                                step={1}
+                                                sliderLength={sliderWidth}
+                                                selectedStyle={{ backgroundColor: '#fff' }}
+                                                markerStyle={{ backgroundColor: '#fff' }}
+                                                onValuesChange={(values) => setTempAgeRange([values[0], values[1]])}
+                                                onValuesChangeFinish={([min, max]) => {
+                                                    updateSettings({ min_age: min, max_age: max });
+                                                }}
+                                            />
+                                        </View>
+                                    )}
+                                </View>
+                            </View>
 
-                        <TouchableOpacity style={styles.deleteButton} onPress={() => setShowModal(true)}>
-                            <Text style={styles.deleteText}>Delete my account</Text>
-                        </TouchableOpacity>
+
+                            <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
+                                <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
+                                <View style={{ paddingHorizontal: 12, paddingVertical: 2, borderRadius: 6, marginHorizontal: 8 }}>
+                                    <Text style={{ color: currentTheme.dangerZoneColor, fontSize: 16, fontFamily: "monospace", letterSpacing: 0.5 }}>
+                                        Danger zone ⚠️
+                                    </Text>
+                                </View>
+                                <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
+                            </View>
+
+                            <TouchableOpacity style={[styles.deleteButton]} onPress={handleLogout}>
+                                <Text style={styles.deleteText}>Logout</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity style={styles.deleteButton} onPress={() => setShowModal(true)}>
+                                <Text style={styles.deleteText}>Delete my account</Text>
+                            </TouchableOpacity>
                     </ScrollView>
                     <Footer />
                 </View>

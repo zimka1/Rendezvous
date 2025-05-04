@@ -23,6 +23,8 @@ import GradientButton from '../components/gradientButton'
 import { MaterialIcons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
 import { themes } from "../components/colors";
+import { SafeAreaView } from "react-native-safe-area-context";
+
 
 
 export default function UpdatePhoto() {
@@ -36,7 +38,7 @@ export default function UpdatePhoto() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { setUserId, setToken } = useUser();
 
-  const currentTheme = themes["light"];
+  const currentTheme = themes[theme];
 
   const WIDTH = 350
   const HEIGHT = 500
@@ -47,7 +49,7 @@ export default function UpdatePhoto() {
     },
     retakeWrapper: {
       position: 'absolute',
-      bottom: 45,     // 30px from the bottom of the screen
+      bottom: 45,
       alignSelf: 'center',
     },
     withoutPhotoText: {
@@ -66,8 +68,6 @@ export default function UpdatePhoto() {
       backgroundColor: currentTheme.containerColor,
       justifyContent: 'center',
       alignItems: 'center',
-      padding: 55,
-      paddingTop: 30,
     },
     loader: { flex: 1, justifyContent: 'center' },
     centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
@@ -224,7 +224,22 @@ export default function UpdatePhoto() {
   }
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
     <View style={styles.container}>
+      {from !== 'bio' && (
+        <TouchableOpacity
+          onPress={() => router.replace(`./editProfile/${userId}`)}
+          style={{
+            position: 'absolute',
+            top: 40,
+            left: 20,
+            zIndex: 10,
+          }}
+        >
+          <MaterialIcons name="arrow-back" size={32} color={currentTheme.textColor} />
+        </TouchableOpacity>
+      )}
+
       {photoUri ? (
         <>
           <Text style={styles.confirmTitle}> Looking great! </Text>
@@ -270,6 +285,7 @@ export default function UpdatePhoto() {
 
       {uploading && <ActivityIndicator style={{ marginTop: 16 }} />}
     </View>
+    </SafeAreaView>
   )
 
 }
