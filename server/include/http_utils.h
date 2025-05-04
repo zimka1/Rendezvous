@@ -58,6 +58,17 @@ inline void respond_internal_server_error(auto* res, const std::string& message)
         ->end(j.dump());
 }
 
+inline void respond_conflict_error(auto* res, const std::string& message) {
+    json j = {
+        {"error", "Database Error"},
+        {"message", message},
+        {"code", 409}
+    };
+    res->writeStatus("409 Conflict")
+        ->writeHeader("Content-Type", "application/json")
+        ->end(j.dump());
+}
+
 inline void respond_ok_json_manual(auto* res, const nlohmann::json& data) {
     res->writeStatus("200 OK")
         ->writeHeader("Content-Type", "application/json")

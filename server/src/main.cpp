@@ -148,14 +148,14 @@ int main() {
     };
 
     uWS::App()
-        /******************* REST API part *******************/
+        /*---------------------------------------- REST API part --------------------------------*/
+
         /* Endpoint for user registration */
         .post("/register", [](auto* res, auto* /*req*/) {
             std::shared_ptr<string> body = std::make_shared<string>();
-
             res->onData([res, body](std::string_view data, bool last) mutable {
                 body->append(data);
-                if (!last) return;
+                if (!last) return; // Append data till last packet will arrive
                 string name, email, password, nickname, sex, birthday, gender, preference, bio;
                 try {
                     json parsed = json::parse(*body);
@@ -171,34 +171,44 @@ int main() {
                 } 
                 catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, string(e.what()));
+                        respond_json_error(res, e.what());
                     }
                     return;
                 }
 
                 auto [salt, hash] = hash_password(password);
-                string dbError;
-                std::optional<int> user_id = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference, bio, dbError);
-
-                if (!user_id.has_value()) {
-                    respond_internal_server_error(res, dbError);
+                std::optional<int> user_id;
+                try{
+                    user_id = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference, bio);
+                }
+                // Will be error if the insertion could not be executed or if user with the email already exists
+                catch (const std::runtime_error& e) { 
+                    std::string msg = e.what();
+                    if (msg.find("already registered") != std::string::npos) {
+                        respond_conflict_error(res, msg);
+                    } else {
+                        respond_internal_server_error(res, msg);
+                    }
+                    return;
+                }
+                
+                if (!user_id.has_value()) { // Also a check, probably not neccessary but still will be for more safety
+                    respond_internal_server_error(res, "User could not be registered");
                     return;
                 }
 
                 try {
                     string token = create_token(*user_id);
                     json response = {
+                            {"status", "success"},
                             {"user_id", user_id.value()},
-                            {"token", token},
-                            {"code", 200}
+                            {"token", token}
                     };
                     respond_ok_json_manual(res, response);
                 } catch (const std::exception& e) {
                     respond_internal_server_error(res, e.what()); 
                     return;
                 }
-
-                
             });
 
             res->onAborted([]() {
@@ -206,7 +216,7 @@ int main() {
             });
         })
 
-
+        /* Endpoint to delete account of user */
         .del("/unregister", [](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -216,17 +226,10 @@ int main() {
                 if (!last) return;
 
                 try {
-                    json parsed = json::parse(*body);
                     std::string authHeader = *authHeader_ptr;
                     int user_id = -1;
                     try {
                         user_id = verify_token(authHeader);
-                        std::optional<std::string> dbErr = delete_user_by_id(user_id);
-                        if (dbErr.has_value()) {
-                            respond_internal_server_error(res, dbErr.value());
-                            return;
-                        }
-                        respond_ok_json(res, "User deleted");
                     } catch (const std::invalid_argument& e) {
                         respond_unauthorized(res, e.what());
                         return;
@@ -234,6 +237,21 @@ int main() {
                         respond_internal_server_error(res, e.what()); 
                         return;
                     }
+
+
+                    try{
+                        delete_user_by_id(user_id);
+                    }
+                    catch (const std::runtime_error& e){
+                        std::string msg = e.what();
+                        if (msg.find("No user found") != string::npos) {
+                            respond_row_not_found(res, "Mo user found with id: "+std::to_string(user_id));
+                            return;
+                        }
+                        respond_internal_server_error(res, e.what());
+                        return;
+                    }
+                    respond_ok_json(res, "User deleted");
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {

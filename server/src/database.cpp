@@ -411,7 +411,7 @@ std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data)
 
 std::optional<int> register_user(string& name, string& email, string& nickname, string& sex, string& birthday,
                                  string& password_salt, string& password_hash, string& gender,
-                                 string& preference, string& bio, string& error_out) {
+                                 string& preference, string& bio) {
     const char* insertSQL = R"(
         INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, reviewed, role)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11)
@@ -429,9 +429,16 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
     PGresult* result = PQexecParams(db, insertSQL, 11, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_TUPLES_OK) {
-        error_out = PQerrorMessage(db);
+        string err = PQerrorMessage(db);
+        if (err.find("duplicate key") != string::npos) {
+            if (err.find("email") != string::npos) {
+                throw std::runtime_error("Email already registered");
+            }
+        } else {
+            throw std::runtime_error("Error"+ err); 
+        }
         PQclear(result);
-        return std::nullopt;
+        return std::nullopt;  
     }
 
     int user_id = std::stoi(PQgetvalue(result, 0, 0));
@@ -491,7 +498,7 @@ std::optional<std::string> login(string& email, string& password, int& user_id, 
 }
 
 
-std::optional<std::string> delete_user_by_id(int user_id) {
+void delete_user_by_id(int user_id) {
     const char* deleteSQL = R"(
         DELETE FROM users WHERE id = $1
     )";
@@ -503,11 +510,16 @@ std::optional<std::string> delete_user_by_id(int user_id) {
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(db);
         PQclear(result);
-        return err;
+        throw std::runtime_error(err);
+        return;
     }
-
+    int affected_rows = std::stoi(PQcmdTuples(result));
+    if (affected_rows == 0) {
+        PQclear(result);
+        throw std::runtime_error("No user found with the given ID");
+        return;  
+    }
     PQclear(result);
-    return std::nullopt;
 }
 
 
@@ -784,7 +796,7 @@ static bool create_db_users(){
         CREATE TABLE IF NOT EXISTS users (
             id                      SERIAL          PRIMARY KEY,
             name                    TEXT            NOT NULL,
-            email                   TEXT            UNIQUE,
+            email                   TEXT            UNIQUE NOT NULL,
             nickname                TEXT            NOT NULL,
             sex                     TEXT            NOT NULL,
             birthday                DATE            NOT NULL,
