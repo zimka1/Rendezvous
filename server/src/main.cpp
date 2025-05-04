@@ -28,6 +28,9 @@ struct MultipartFile {
     std::string content_type;
 };
 
+/* Multipart parser was written by deepseek, this function is used 
+ * to parse the packet with the photo in binary form. Since we used the uwebsockets as it is the fastest API 
+ * possible on the C++ server it does not had its own parser for multipart data, so we had to create it from scratch */
 std::map<std::string, MultipartFile> parse_multipart(
     const std::string& body,
     const std::string& boundary
@@ -91,15 +94,19 @@ const unordered_map<string, int> COMMAND_MAP = {
 
 };
 
-
-void verify_token(const string& token) {
-    if (load_env()) {return;};
+/* Function which verifies the token and returns user_id */
+int verify_token(const string& authHeader) {
+    if (authHeader.rfind("Bearer ", 0) != 0) {
+        throw std::invalid_argument("Missing or malformed Authorization header");
+    }
+    string token = authHeader.substr(7);
 
     const char* jwt_secret = std::getenv("JWT_SECRET");
     if (!jwt_secret) {
         cerr << "JWT_SECRET not set in environment!" << std::endl;
-        return;
+        throw std::runtime_error("JWT_SECRET not set in environment!");
     }
+
     auto decoded = jwt::decode(token);
     auto verifier = jwt::verify()
             .allow_algorithm(jwt::algorithm::hs256{jwt_secret})
@@ -107,21 +114,39 @@ void verify_token(const string& token) {
 
     verifier.verify(decoded);
     string user_id = decoded.get_payload_claim("user_id").as_string();
+    return std::stoi(user_id);
+}
 
+/* Function that creates token for user */
+string create_token(int user_id){
+    const char* jwt_secret = std::getenv("JWT_SECRET");
+    if (!jwt_secret) {
+        std::cerr << "JWT_SECRET not set in environment!" << std::endl;
+        throw std::runtime_error("JWT_SECRET not set in environment!");
+    }
+
+    std::string token = jwt::create()
+            .set_issuer("rendezvous-server")
+            .set_type("JWS")
+            .set_payload_claim("user_id", jwt::claim(std::to_string(user_id)))
+            .set_expires_at(std::chrono::system_clock::now() + std::chrono::hours(24))
+            .sign(jwt::algorithm::hs256{jwt_secret});
+    return token;
 }
 
 
-// === Main ===
 int main() {
     // Initialize the database (create tables if they don't exist and establish a connection)
     if(initDatabase()){
         cerr << "Failed to initialize database, shutting down..." << endl;
         exit(1);
     };
+    /* Load .env file */
+    if (load_env()) {
+        cerr << "Failed to load .env, shutting down..." << endl;
+        exit(1);
+    };
 
-    // Get the latest user ID from the database and increment it by 1 for the next user
-    latest_user_id = getLastUserId(db) + 1;
-    PGconn* conn = db;
     uWS::App()
         /******************* REST API part *******************/
         /* Endpoint for user registration */
@@ -156,31 +181,24 @@ int main() {
                 std::optional<int> user_id = register_user(name, email, nickname, sex, birthday, salt, hash, gender, preference, bio, dbError);
 
                 if (!user_id.has_value()) {
-                    respond_db_error(res, dbError);
+                    respond_internal_server_error(res, dbError);
                     return;
                 }
 
-
-                if (load_env()) { return; }
-                const char* jwt_secret = std::getenv("JWT_SECRET");
-                if (!jwt_secret) {
-                    std::cerr << "JWT_SECRET not set in environment!" << std::endl;
+                try {
+                    string token = create_token(*user_id);
+                    json response = {
+                            {"user_id", user_id.value()},
+                            {"token", token},
+                            {"code", 200}
+                    };
+                    respond_ok_json_manual(res, response);
+                } catch (const std::exception& e) {
+                    respond_internal_server_error(res, e.what()); 
                     return;
                 }
 
-                std::string token = jwt::create()
-                        .set_issuer("rendezvous-server")
-                        .set_type("JWS")
-                        .set_payload_claim("user_id", jwt::claim(std::to_string(user_id.value())))
-                        .set_expires_at(std::chrono::system_clock::now() + std::chrono::hours(24))
-                        .sign(jwt::algorithm::hs256{jwt_secret});
-
-                json response = {
-                        {"user_id", user_id.value()},
-                        {"token", token}
-                };
-
-                respond_ok(res, "text/plain", response.dump());
+                
             });
 
             res->onAborted([]() {
@@ -189,43 +207,37 @@ int main() {
         })
 
 
-        .del("/unregister", [conn](auto* res, auto* req) {
+        .del("/unregister", [](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
 
-            res->onData([res, conn, body, authHeader_ptr](std::string_view data, bool last) mutable {
+            res->onData([res, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     json parsed = json::parse(*body);
-                    int user_id = parsed["id"];
-
                     std::string authHeader = *authHeader_ptr;
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        respond_json_error(res, "Invalid or missing Authorization header");
-                        return;
-                    }
-
-                    std::string token = authHeader.substr(7);
+                    int user_id = -1;
                     try {
-                        verify_token(token);
+                        user_id = verify_token(authHeader);
+                        std::optional<std::string> dbErr = delete_user_by_id(user_id);
+                        if (dbErr.has_value()) {
+                            respond_internal_server_error(res, dbErr.value());
+                            return;
+                        }
+                        respond_ok_json(res, "User deleted");
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
                     } catch (const std::exception& e) {
-                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
-                    std::optional<std::string> dbErr = delete_user_by_id(user_id);
-                    if (dbErr.has_value()) {
-                        respond_db_error(res, dbErr.value());
-                        return;
-                    }
-
-                    respond_ok(res, "text/plain", "User deleted");
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, std::string(e.what()));
+                        respond_json_error(res, e.what());
                     }
                 }
             });
@@ -238,10 +250,10 @@ int main() {
 
 
                     // === HTTP /login ===
-        .post("/login", [conn](auto* res, auto* /*req*/) {
+        .post("/login", [](auto* res, auto* /*req*/) {
             std::shared_ptr<string> body = std::make_shared<string>();
 
-            res->onData([res, conn, body](std::string_view data, bool last) mutable {
+            res->onData([res, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
@@ -256,36 +268,28 @@ int main() {
                     std::optional<string> dbError = login(email, password, user_id, role, theme);
 
                     if (dbError.has_value()) {
-                        respond_db_error(res, dbError.value());
+                        respond_internal_server_error(res, dbError.value());
                         return;
                     }
 
-                    if (load_env()) { return; }
-                    const char* jwt_secret = std::getenv("JWT_SECRET");
-                    if (!jwt_secret) {
-                        std::cerr << "JWT_SECRET not set in environment!" << std::endl;
-                        return;
-                    }
-
-                    std::string token = jwt::create()
-                            .set_issuer("rendezvous-server")
-                            .set_type("JWS")
-                            .set_payload_claim("user_id", jwt::claim(std::to_string(user_id)))
-                            .set_expires_at(std::chrono::system_clock::now() + std::chrono::hours(24))
-                            .sign(jwt::algorithm::hs256{jwt_secret});
-
-                    json response = {
+                    try {
+                        string token = create_token(user_id);
+                        json response = {
                             {"user_id", user_id},
                             {"token", token},
                             {"role", role},
                             {"theme", theme}
-                    };
+                        };
 
-                    respond_ok(res, "text/plain", response.dump());
+                        respond_ok_json_manual(res, response);
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, string(e.what()));
+                        respond_json_error(res, e.what());
                     }
                 }
             });
@@ -295,55 +299,67 @@ int main() {
             });
         })
 
-        .get("/get_settings", [conn](auto* res, auto* req) {
-            try {
-                std::string_view idParam = req->getQuery("id");
-                if (idParam.empty()) {
-                    respond_json_error(res, "Missing user ID in query");
-                    return;
+        .get("/get_settings", [](auto* res, auto* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
+                try {
+                    std::string authHeader = *authHeader_ptr;
+                    std::string_view idParam = req->getQuery("id");
+                    if (idParam.empty()) {
+                        respond_json_error(res, "Missing user ID in query");
+                        return;
+                    }
+
+                    int user_id = std::stoi(std::string(idParam));
+                    try {
+                        verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
+
+                    std::optional<json> settings = get_user_settings(user_id);
+                    if (!settings.has_value()) {
+                        respond_row_not_found(res, "User not found");
+                        return;
+                    }
+                    respond_ok_json_manual(res, *settings);
+
+                } catch (const std::exception& e) {
+                    respond_json_error(res, e.what());
                 }
-
-                int user_id = std::stoi(std::string(idParam));
-                std::string token = std::string(req->getHeader("authorization"));
-                if (token.rfind("Bearer ", 0) != 0) {
-                    respond_json_error(res, "Invalid or missing Authorization header");
-                    return;
-                }
-
-                verify_token(token.substr(7));
-
-                std::optional<json> settings = get_user_settings(user_id);
-                if (!settings.has_value()) {
-                    respond_row_not_found(res, "User not found");
-                    return;
-                }
-
-                respond_ok(res, "application/json", settings->dump());
-
-            } catch (const std::exception& e) {
-                respond_json_error(res, std::string("Exception: ") + e.what());
-            }
+                res->onAborted([]() {
+                    std::cout << "Get settings aborted by client" << std::endl;
+                });
+            });
         })
 
-        .put("/update_settings", [conn](auto* res, auto* req) {
+        .put("/update_settings", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
 
-            res->onData([res, conn, body, authHeader_ptr](std::string_view data, bool last) mutable {
+            res->onData([res, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
-                    std::string token = *authHeader_ptr;
-                    if (token.rfind("Bearer ", 0) != 0) {
-                        respond_json_error(res, "Invalid or missing Authorization header");
+                    std::string authHeader = *authHeader_ptr;
+                    int user_id = -1;
+                    try {
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
-                    verify_token(token.substr(7));
                     json parsed = json::parse(*body);
                     
-                    int id = parsed["id"];
                     bool show_age = parsed["show_age"];
                     bool show_table_num = parsed["show_table_num"];
                     bool show_only_after_match = parsed["show_only_after_match"];
@@ -352,17 +368,17 @@ int main() {
                     string theme = parsed["theme"];
 
                     std::optional<std::string> dbErr = update_user_settings(
-                            id, show_age, show_table_num, show_only_after_match, min_age, max_age, theme);
+                            user_id, show_age, show_table_num, show_only_after_match, min_age, max_age, theme);
 
                     if (dbErr.has_value()) {
-                        respond_db_error(res, dbErr.value());
+                        respond_internal_server_error(res, dbErr.value());
                         return;
                     }
 
-                    respond_ok(res, "text/plain", "Settings updated");
+                    respond_ok_json(res, "Settings updated");
 
                 } catch (const std::exception& e) {
-                    respond_json_error(res, std::string("Exception: ") + e.what());
+                    respond_json_error(res, e.what());
                 }
             });
 
@@ -372,91 +388,58 @@ int main() {
         })
 
 
-        .get("/get_user", [conn](auto* res, auto* req) {
-            try {
-                std::string_view idParam = req->getQuery("id");
+        .get("/get_user", [](auto* res, auto* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
 
-                if (idParam.empty()) {
-                    respond_json_error(res, "Missing user ID in query");
-                    return;
-                }
-
-                int user_id = std::stoi(std::string(idParam));
-
-                std::string authHeader = std::string(req->getHeader("authorization"));
-                if (authHeader.rfind("Bearer ", 0) != 0) {
-                    respond_json_error(res, "Invalid or missing Authorization header");
-                    return;
-                }
-
-                std::string token = authHeader.substr(7);
-
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
-                    verify_token(token);
-                } catch (const std::exception& e) {
-                    respond_json_error(res, string("Invalid token: ") + e.what());
-                    return;
-                }
-                
-                std::optional<json> userData = get_user_by_id(user_id);
-
-                if (!userData.has_value()) {
-                    respond_row_not_found(res, "User not found");
-                    return;
-                }
-
-                respond_ok(res, "text/plain", userData->dump());
-
-            } catch (const std::exception& e) {
-                respond_json_error(res, std::string("Exception: ") + e.what());
-            }
-        })
-
-        .get("/get_unmatched_user_photo", [conn](auto* res, auto* req) {
-            auto body = std::make_shared<std::string>();
-            res->onData([res, conn, body](std::string_view chunk, bool last) mutable {
-                body->append(chunk.data(), chunk.size());
-                if (!last) return;
-        
-                try {
-                    // 1) Parse incoming JSON
-                    json parsed = json::parse(*body);
-                    if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
-                        !parsed.contains("uids_seen") || !parsed["uids_seen"].is_array()) {
-                        respond_json_error(res, "Expected integer 'uid' and array 'uids_seen'");
+                    std::string_view idParam = req->getQuery("id");
+                    std::string authHeader = *authHeader_ptr;
+                    if (idParam.empty()) {
+                        respond_json_error(res, "Missing user ID in query");
                         return;
                     }
-                    int uid = parsed["uid"].get<int>();
-                    std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
-        
-                    auto result = get_photo_of_unmatched_users(uid, uids_seen);
-                    if (!result.has_value()) {
-                        respond_db_error(res, "Internal server error");
+
+                    int user_id = std::stoi(std::string(idParam));
+                    
+                    try {
+                        verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
-                    auto& photo = result.value();
-                    respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
-                } catch (const std::exception& e) {
-                    if (!res->hasResponded()) {
-                        respond_json_error(res, std::string("Error: ") + e.what());
+                    
+                    std::optional<json> userData = get_user_by_id(user_id);
+
+                    if (!userData.has_value()) {
+                        respond_row_not_found(res, "User not found");
+                        return;
                     }
+
+                    respond_ok_json_manual(res, *userData);
+
+                } catch (const std::exception& e) {
+                    respond_json_error(res, e.what());
                 }
             });
-        
+
             res->onAborted([]() {
-                std::cout << "get_unmatched_user_info aborted by client\n";
+                std::cout << "get_user aborted by client\n";
             });
         })
 
-        .post("/get_unmatched_user_info", [conn](auto* res, auto* req) {
+        .post("/get_unmatched_user_info", [](auto* res, auto* req) {
             // Accumulate body
             auto body = std::make_shared<std::string>();
-            res->onData([res, conn, body](std::string_view chunk, bool last) mutable {
+            res->onData([res, body](std::string_view chunk, bool last) mutable {
                 body->append(chunk.data(), chunk.size());
                 if (!last) return;
         
                 try {
-                    cout << "ENDPOINT WORKS" << endl;
                     // 1) Parse incoming JSON
                     json parsed = json::parse(*body);
                     if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
@@ -468,17 +451,15 @@ int main() {
                     std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
         
                     auto result = get_info_of_unmatched_users(uid, uids_seen);
-                    cout << "DB WORKS" << endl;
                     if (!result.has_value()) {
-                        respond_row_not_found(res, "Internal server error");
+                        respond_row_not_found(res, "No more users");
                         return;
                     }
-                    cout << "DB returned: \n" << result->dump(2) << endl;
-                    respond_ok(res, "application/json", result->dump());
+                    respond_ok_json_manual(res, *result);
                     
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, std::string("Error: ") + e.what());
+                        respond_json_error(res, e.what());
                     }
                 }
             });
@@ -490,31 +471,28 @@ int main() {
         
 
 
-        .post("/add_user_to_bar", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+        .post("/add_user_to_bar", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-            res->onData([res, req, body, conn, authHeader_ptr](std::string_view data, bool last) mutable {
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     string authHeader = *authHeader_ptr;
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        respond_json_error(res, "Invalid or missing Authorization header");
-                        return;
-                    }
-
-                    std::string token = authHeader.substr(7);
+                    int user_id = 1;
                     try {
-                        verify_token(token);
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
                     } catch (const std::exception& e) {
-                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
 
                     json parsed = json::parse(*body);
 
-                    int user_id = parsed["uid"];
                     int bar_id = parsed["bar_id"];
                     int table_num = parsed["table_num"];
                     cout << "USER ID: " << user_id << " BAR ID: " << bar_id << " Table NUM: " << table_num << endl;
@@ -522,14 +500,18 @@ int main() {
                     auto err = add_user_to_bar(user_id, bar_id, table_num);
                     if (err.has_value()) {
                         cout << "Something here" << endl;
-                        respond_db_error(res, error_message);
+                        respond_internal_server_error(res, error_message);
                         return;
                     }
+                    json response = {
+                        {"status", "success"},
+                        {"bar_id", std::to_string(bar_id)}
+                    };
 
-                    respond_ok(res, "application/json", "{\"status\":\"success\",\"bar_id\":" + std::to_string(bar_id) + "}");
+                    respond_ok_json_manual(res, response);
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, std::string("Exception: ") + e.what());
+                        respond_json_error(res, e.what());
                     }
                 }
             });
@@ -539,57 +521,98 @@ int main() {
             });
         })
 
-        .post("/check_user_bars", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+        // TODO entrie function is trash
+        // .del("/delete_user_from_bar", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+        //     std::shared_ptr<string> body = std::make_shared<string>();
+        //     std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+        //     res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
+        //         body->append(data);
+        //         if (!last) return;
+
+        //         try {
+        //             string authHeader = *authHeader_ptr;
+        //             try {
+        //                 int user_id = verify_token(authHeader);
+        //             } catch (const std::invalid_argument& e) {
+        //                 respond_unauthorized(res, e.what());
+        //                 return;
+        //             } catch (const std::exception& e) {
+        //                 respond_internal_server_error(res, e.what()); 
+        //                 return;
+        //             }
+
+        //             json parsed = json::parse(*body);
+
+        //             int bar_id = parsed["bar_id"];
+        //             int table_num = parsed["table_num"];
+        //             cout << "USER ID: " << user_id << " BAR ID: " << bar_id << " Table NUM: " << table_num << endl;
+        //             std::string error_message;
+        //             auto err = add_user_to_bar(user_id, bar_id, table_num);
+        //             if (err.has_value()) {
+        //                 cout << "Something here" << endl;
+        //                 respond_internal_server_error(res, error_message);
+        //                 return;
+        //             }
+
+
+        //             respond_ok_json(res, "application/json", "{\"status\":\"success\",\"bar_id\":" + std::to_string(bar_id) + "}");
+        //         } catch (const std::exception& e) {
+        //             if (!res->hasResponded()) {
+        //                 respond_json_error(res, e.what());
+        //             }
+        //         }
+        //     });
+        //     res->onAborted([]() {
+        //         std::cout << "Update aborted by client" << std::endl;
+        //     });
+        // })
+
+        .post("/check_user_bars", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-            res->onData([res, req, body, conn, authHeader_ptr](std::string_view data, bool last) mutable {
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     string authHeader = *authHeader_ptr;
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        respond_json_error(res, "Invalid or missing Authorization header");
-                        return;
-                    }
-
-                    std::string token = authHeader.substr(7);
+                    int user_id = -1;
                     try {
-                        verify_token(token);
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
                     } catch (const std::exception& e) {
-                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
 
                     json parsed = json::parse(*body);
-
-                    int user_id = parsed["uid"];
                     
-                    std::string error_message;
                     auto bar_id = check_user_bar(user_id);
                     if (!bar_id.has_value()) {
                         cout << "User is not in any bar" << endl;
-                        respond_row_not_found(res, error_message);
+                        respond_row_not_found(res, "User is not in any bar");
                         return;
                     }
                     auto location = get_bar_location(*bar_id);
                     if (!location.has_value()) {
-                        cout << "Bar location was unavailable" << endl;
-                        respond_db_error(res, error_message);
+                        cerr << "Bar location was unavailable" << endl;
+                        respond_internal_server_error(res, "Bar location was unavailable");
                         return;
                     }
                     auto [lat, lon] = *location;
-                    std::string json = 
-                        "{"
-                        "\"status\":\"success\","
-                        "\"bar_id\":" + std::to_string(*bar_id) + "," +
-                        "\"latitude\":" + std::to_string(lat) + "," +
-                        "\"longitude\":" + std::to_string(lon) +
-                        "}";
-                    respond_ok(res, "application/json", json);
+                    json response = {
+                        {"status", "success"},
+                        {"bar_id", std::to_string(*bar_id)},
+                        {"latitude", std::to_string(lat)},
+                        {"longitude", std::to_string(lon)}
+                    };
+
+                    respond_ok_json_manual(res, response);
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, std::string("Exception: ") + e.what());
+                        respond_json_error(res, e.what());
                     }
                 }
             });
@@ -599,31 +622,28 @@ int main() {
             });
         })
 
-        .put("/update_user", [conn](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+        .put("/update_user", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-            res->onData([res, req, body, conn, authHeader_ptr](std::string_view data, bool last) mutable {
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
 
                 try {
                     string authHeader = *authHeader_ptr;
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        respond_json_error(res, "Invalid or missing Authorization header");
-                        return;
-                    }
-
-                    std::string token = authHeader.substr(7);
+                    int user_id = -1;
                     try {
-                        verify_token(token);
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
                     } catch (const std::exception& e) {
-                        respond_json_error(res, std::string("Invalid token: ") + e.what());
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
 
                     json parsed = json::parse(*body);
 
-                    int id = parsed["id"];
                     string name;
                     string nickname;
                     string birthday;
@@ -636,23 +656,23 @@ int main() {
 
                     std::string error_message;
 
-                    if (name.empty() && nickname.empty() && birthday.empty()) {
-                        if (!update_user_bio_in_db(id, bio, error_message)) {
-                            respond_db_error(res, error_message);
+                    if (name.empty() && nickname.empty() && birthday.empty()) {  // TODO wtf???
+                        if (!update_user_bio_in_db(user_id, bio, error_message)) {
+                            respond_internal_server_error(res, error_message);
                             return;
                         }
                     } else {
-                        if (!update_user_in_db(id, name, nickname, birthday, bio, error_message)) {
-                            respond_db_error(res, error_message);
+                        if (!update_user_in_db(user_id, name, nickname, birthday, bio, error_message)) {
+                            respond_internal_server_error(res, error_message);
                             return;
                         }
                     }
 
-                    respond_ok(res, "text/plain", "User updated");
+                    respond_ok_json(res, "User updated");
 
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
-                        respond_json_error(res, std::string("Exception: ") + e.what());
+                        respond_json_error(res, e.what());
                     }
                 }
             });
@@ -664,7 +684,7 @@ int main() {
 
 
 
-        .post("/post_photo", [conn](auto* res, auto* req) {
+        .post("/post_photo", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
             std::string content_type(req->getHeader("content-type"));
@@ -676,7 +696,7 @@ int main() {
             }
             std::string boundary = content_type.substr(boundary_pos + 9);
         
-            res->onData([res, req, body, boundary, conn, authHeader_ptr](std::string_view data, bool last) {
+            res->onData([res, req, body, boundary, authHeader_ptr](std::string_view data, bool last) {
                 body->append(data);
                 if (!last) return;
         
@@ -691,18 +711,21 @@ int main() {
                         throw std::runtime_error("Missing required fields (uid or photo)");
                     }
         
-                    std::string uid_str = parts["uid"].content;
-                    int user_id = std::stoi(uid_str);
+                    
+                    
                     const auto& photo_data = parts["photo"].content;
         
                     std::string authHeader = *authHeader_ptr;
-                    if (authHeader.rfind("Bearer ", 0) != 0) {
-                        respond_parse_error(res, "Invalid or missing Authorization header");
+                    int user_id = -1;
+                    try {
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
-        
-                    std::string token = authHeader.substr(7);
-                    verify_token(token);
         
                     if (photo_data.empty()) {
                         throw std::runtime_error("Photo data is empty");
@@ -711,15 +734,15 @@ int main() {
                     std::optional<string> dbError = update_photo(user_id,
                         std::vector<uint8_t>(photo_data.begin(), photo_data.end()));
                     if (dbError.has_value()) {
-                        respond_db_error(res, dbError.value());
+                        respond_internal_server_error(res, dbError.value());
                         return;
                     }
         
-                    respond_ok(res, "text/plain", "Photo updated");
+                    respond_ok_json(res, "Photo updated");
         
                 } catch (const std::exception& e) {
                     std::cerr << "Error processing photo upload: " << e.what() << std::endl;
-                    respond_parse_error(res, std::string(e.what()));
+                    respond_parse_error(res, e.what());
                 }
             });
         
@@ -737,16 +760,19 @@ int main() {
                 if (!last) return;
 
                 try {
-                    std::string token = *authHeader_ptr;
-                    if (token.rfind("Bearer ", 0) != 0) {
-                        respond_json_error(res, "Invalid or missing Authorization header");
+                    std::string authHeader = *authHeader_ptr;
+                    int user_id = -1;
+                    try {
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
                         return;
                     }
 
-                    verify_token(token.substr(7)); // throws on error
-
                     json parsed = json::parse(*body);
-                    int user_id = parsed["user_id"];
                     std::string push_token = parsed["push_token"];
 
                     if (push_token.find("ExponentPushToken") == std::string::npos) {
@@ -756,12 +782,7 @@ int main() {
 
                     std::optional<std::string> err = save_push_token(user_id, push_token);
                     if (err.has_value()) {
-                        respond_db_error(res, err.value());
-                        return;
-                    }
-
-                    if (load_env()) {
-                        respond_json_error(res, "Failed to load environment variables");
+                        respond_internal_server_error(res, err.value());
                         return;
                     }
 
@@ -771,9 +792,9 @@ int main() {
                         return;
                     }
 
-                    respond_ok(res, "text/plain", "Push token saved successfully");
+                    respond_ok_json(res, "Push token saved successfully");
                 } catch (const std::exception& e) {
-                    respond_json_error(res, std::string("Exception: ") + e.what());
+                    respond_json_error(res, e.what());
                 }
             });
 
@@ -784,7 +805,7 @@ int main() {
 
 
 
-        .get("/get_photo", [conn](auto* res, auto* req) {
+        .get("/get_photo", [](auto* res, auto* req) {
             try {
                 std::string_view idParam = req->getQuery("id");
                 if (idParam.empty()) {
@@ -796,32 +817,27 @@ int main() {
 
                 std::string authHeader = std::string(req->getHeader("authorization"));
 
-                if (authHeader.rfind("Bearer ", 0) != 0) {
-                    if (!res->hasResponded())
-                        respond_json_error(res, "Invalid or missing Authorization header");
-                    return;
-                }
-
-                std::string token = authHeader.substr(7);
-
                 try {
-                    verify_token(token);
+                    verify_token(authHeader);
+                } catch (const std::invalid_argument& e) {
+                    respond_unauthorized(res, e.what());
+                    return;
                 } catch (const std::exception& e) {
-                    respond_json_error(res, string("Invalid token: ") + e.what());
+                    respond_internal_server_error(res, e.what()); 
                     return;
                 }
 
                 auto photoOpt = get_photo_by_id(user_id);
                 if (!photoOpt.has_value()) {
-                    respond_row_not_found(res, "User not found or no photo");
+                    respond_row_not_found(res, "User not found or has no photo");
                     return;
                 }
                 auto& photo = photoOpt.value();
-                respond_ok(res, "image/jpeg", std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
+                respond_ok_photo(res, std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
 
             } catch (const std::exception& e) {
                 if (!res->hasResponded()) {
-                    respond_json_error(res, string(e.what()));
+                    respond_json_error(res, e.what());
                 }
             }
 
@@ -886,6 +902,6 @@ int main() {
 
         .run();
         
-    PQfinish(conn);
+    PQfinish(db);
     return 0;
 }

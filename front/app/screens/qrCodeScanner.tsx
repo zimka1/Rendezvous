@@ -205,6 +205,7 @@ export default function UpdatePhoto() {
 
     getUserLocation()
   }, [])
+  // Function that calucaltes user distance from the bar
   const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
     console.log(lat1, lon1, lat2, lon2)
     const dx = lat2 - lat1;
@@ -213,11 +214,11 @@ export default function UpdatePhoto() {
   };
 
   if (!permission) {
-    // still loading
     return <ActivityIndicator style={styles.loader} size="large" />
+    // TODO probably here have to create a new alert
   }
   if (permission.status !== PermissionStatus.GRANTED) {
-    // not granted yet
+    // Ask for Permission to use camera for app
     return (
       <View style={styles.centered}>
         <Text style={styles.message}>Camera permission is required.</Text>

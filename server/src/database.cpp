@@ -6,7 +6,7 @@ using std::string;
 using std::cerr;
 using std::endl;
 
-PGconn* conn = nullptr;
+
 /* Function which will load .env file which contains neccessary data to connect to Postgress */
 bool load_env(){
     std::ifstream file("../server/src/.env");
@@ -43,7 +43,7 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
     const char* params[1] = { user_id_str.c_str() };
 
     PGresult* result = PQexecParams(
-        conn,
+        db,
         selectSQL,
         1,
         nullptr,
@@ -54,7 +54,7 @@ std::optional<vector<uint8_t>> get_photo_by_id(int user_id) {
     );
 
     if (PQresultStatus(result) != PGRES_TUPLES_OK) {
-        string err = PQerrorMessage(conn);
+        string err = PQerrorMessage(db);
         PQclear(result);
         return std::nullopt;
     }
@@ -131,7 +131,7 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     const char* params[1] = { uid_str.c_str() };
 
     PGresult* res = PQexecParams(
-        conn,
+        db,
         query.c_str(),
         1,            // one parameter
         nullptr,      // infer param type
@@ -142,7 +142,7 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     );
     if (PQresultStatus(res) != PGRES_TUPLES_OK) {
         std::cerr << "Error querying unmatched user ID: "
-                  << PQerrorMessage(conn);
+                  << PQerrorMessage(db);
         PQclear(res);
         return std::nullopt;
     }
@@ -177,7 +177,7 @@ std::optional<vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id,
     const char* params[1] = { uid_str.c_str() };
 
     PGresult* res = PQexecParams(
-        conn,
+        db,
         query.c_str(),
         1,            // one parameter
         nullptr,      // infer param type
@@ -188,7 +188,7 @@ std::optional<vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id,
     );
     if (PQresultStatus(res) != PGRES_TUPLES_OK) {
         std::cerr << "Error querying unmatched user ID: "
-                  << PQerrorMessage(conn);
+                  << PQerrorMessage(db);
         PQclear(res);
         return std::nullopt;
     }
@@ -211,7 +211,7 @@ std::optional<std::pair<float, float>> get_bar_location(int bar_id){
     std::string bar_id_str = std::to_string(bar_id);
     const char* params[1] = { bar_id_str.c_str() };
     PGresult* res = PQexecParams(
-        conn,
+        db,
         check_query,
         1,
         nullptr,
@@ -221,7 +221,7 @@ std::optional<std::pair<float, float>> get_bar_location(int bar_id){
         0
     );
     if (PQresultStatus(res) != PGRES_TUPLES_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         PQclear(res);
         return std::nullopt;
     }
@@ -251,7 +251,7 @@ std::optional<int> check_user_bar(int user_id)
     const char* params[1] = { user_id_str.c_str() };
 
     PGresult* res = PQexecParams(
-        conn,
+        db,
         check_query,
         1,
         nullptr,
@@ -262,7 +262,7 @@ std::optional<int> check_user_bar(int user_id)
     );
 
     if (PQresultStatus(res) != PGRES_TUPLES_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         PQclear(res);
         return std::nullopt;
     }
@@ -296,7 +296,7 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
     };
 
     PGresult* res = PQexecParams(
-        conn,
+        db,
         add_user,
         3,          
         nullptr,    // let the backend infer param types
@@ -307,7 +307,7 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
     );
 
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         std::cout << err << endl;
         PQclear(res);
         return err; //Didn't return any error
@@ -339,7 +339,7 @@ std::optional<std::string> match_users(string& u1, string& u2)
     };
 
     PGresult* res = PQexecParams(
-        conn,
+        db,
         match_users,
         2,          
         nullptr,    // let the backend infer param types
@@ -350,7 +350,7 @@ std::optional<std::string> match_users(string& u1, string& u2)
     );
 
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         std::cout << err << endl;
         PQclear(res);
         return err; //Didn't return any error
@@ -389,7 +389,7 @@ std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data)
     int paramFormats[2] = {1, 0};
 
     PGresult* result = PQexecParams(
-        conn,
+        db,
         "UPDATE users SET photo = $1 WHERE id = $2",
         2,
         nullptr,
@@ -400,7 +400,7 @@ std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data)
     );
     int rowsAffected = std::stoi(PQcmdTuples(result));
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         PQclear(result);
         return err;
     }
@@ -426,10 +426,10 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
             password_salt.c_str(), password_hash.c_str(), genderParam, preference.c_str(), bio.c_str(), role.c_str()
     };
 
-    PGresult* result = PQexecParams(conn, insertSQL, 11, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, insertSQL, 11, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_TUPLES_OK) {
-        error_out = PQerrorMessage(conn);
+        error_out = PQerrorMessage(db);
         PQclear(result);
         return std::nullopt;
     }
@@ -448,10 +448,10 @@ std::optional<std::string> login(string& email, string& password, int& user_id, 
     const char* query = "SELECT id, password_salt, password_hash, role, reviewed, theme FROM users WHERE email = $1";
     const char* params[1] = { email.c_str() };
 
-    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, query, 1, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_TUPLES_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         PQclear(result);
         return std::make_optional<std::string>("Database error");
     }
@@ -498,10 +498,10 @@ std::optional<std::string> delete_user_by_id(int user_id) {
     std::string uid_str = std::to_string(user_id);
     const char* params[1] = { uid_str.c_str() };
 
-    PGresult* result = PQexecParams(conn, deleteSQL, 1, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, deleteSQL, 1, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         PQclear(result);
         return err;
     }
@@ -519,7 +519,7 @@ std::optional<json> get_user_settings(int user_id) {
     std::string user_id_str = std::to_string(user_id);
     const char* params[1] = { user_id_str.c_str() };
 
-    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, query, 1, nullptr, params, nullptr, nullptr, 0);
     if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
         PQclear(result);
         return std::nullopt;
@@ -566,10 +566,10 @@ std::optional<std::string> update_user_settings(int id, bool show_age, bool show
             id_str.c_str()
     };
 
-    PGresult* result = PQexecParams(conn, sql, 7, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, sql, 7, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-        std::string err = PQerrorMessage(conn);
+        std::string err = PQerrorMessage(db);
         PQclear(result);
         return err;
     }
@@ -585,7 +585,7 @@ std::optional<json> get_user_by_id(int user_id) {
     )";
     std::string user_id_str = std::to_string(user_id);
     const char* params[1] = { user_id_str.c_str() };
-    PGresult* result = PQexecParams(conn, query, 1, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, query, 1, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_TUPLES_OK || PQntuples(result) == 0) {
         PQclear(result);
@@ -641,10 +641,10 @@ bool update_user_in_db(int id, const std::string& name, const std::string& nickn
             id_str.c_str()
     };
 
-    PGresult* result = PQexecParams(conn, sql, 5, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, sql, 5, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-        error_message = PQerrorMessage(conn);
+        error_message = PQerrorMessage(db);
         PQclear(result);
         return false;
     }
@@ -667,10 +667,10 @@ bool update_user_bio_in_db(int id, const std::string& bio, std::string& error_me
             id_str.c_str()
     };
 
-    PGresult* result = PQexecParams(conn, sql, 2, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, sql, 2, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
-        error_message = PQerrorMessage(conn);
+        error_message = PQerrorMessage(db);
         PQclear(result);
         return false;
     }
@@ -851,6 +851,7 @@ static bool create_db_messages(){
 
 // Initialize the database and create tables if they don't exist
 bool initDatabase() {
+    PGconn* conn = nullptr;
     if (load_env()) return 1; // Will load .env file which contains all neccessary information for Postgress connection
     const char* dbname = getenv("DB_NAME"); 
     const char* user = getenv("DB_USER");
@@ -882,55 +883,4 @@ bool initDatabase() {
 
 
     return 0;
-}
-
-
-// Get the last user ID from the database
-int getLastUserId(PGconn* conn) {
-    // SQL query to get the maximum user ID from the 'users' table
-    const char* getMaxIdSQL = "SELECT MAX(id) FROM users";
-
-    // Execute the SQL query
-    PGresult* res = PQexec(conn, getMaxIdSQL);
-
-    // Check if the query execution was successful
-    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
-        // Print an error message if the query failed
-        std::cerr << "Error executing query: " << PQerrorMessage(conn) << std::endl;
-
-        // Clean up the result object
-        PQclear(res);
-
-        // Return -1 to indicate an error
-        return -1;
-    }
-
-    // Variable to store the last user ID
-    int lastId = 0;
-
-    // Check if the query returned any rows
-    if (PQntuples(res) > 0) {
-        // Get the value from the first row and first column
-        std::string value = PQgetvalue(res, 0, 0);
-
-        // Check if the value is not empty
-        if (!value.empty()) {
-            try {
-                // Convert the string value to an integer
-                lastId = std::stoi(value);
-            } catch (const std::invalid_argument& e) {
-                // Handle the case where the value cannot be converted to an integer
-                std::cerr << "Error: Invalid argument in stoi: " << e.what() << std::endl;
-            } catch (const std::out_of_range& e) {
-                // Handle the case where the value is out of the range of an integer
-                std::cerr << "Error: Out of range in stoi: " << e.what() << std::endl;
-            }
-        }
-    }
-
-    // Clean up the result object
-    PQclear(res);
-
-    // Return the last user ID (or 0 if no users exist)
-    return lastId;
 }

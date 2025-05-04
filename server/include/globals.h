@@ -15,6 +15,4 @@ extern PGconn* db;
 // Map to track connected users (user ID -> connection status)
 extern std::unordered_map<int, uWS::WebSocket<false, true, UserData>*> connectedUsers;
 
-// Variable to store the latest user ID
-extern int latest_user_id;
 

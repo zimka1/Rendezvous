@@ -45,6 +45,3 @@ std::optional<int> check_user_bar(int user_id);
 std::optional<std::pair<float, float>> get_bar_location(int bar_id);
 void markMessagesAsRead(int user_from, int user_to);
 
-// Get the last user ID from the database
-int getLastUserId(PGconn* conn);
-
