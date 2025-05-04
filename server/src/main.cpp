@@ -853,7 +853,7 @@ int main() {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
 
-            res->onData([res, body, authHeader_ptr](std::string_view data, bool last) mutable {
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
                     std::string_view idParam = req->getQuery("id");
                     if (idParam.empty()) {
