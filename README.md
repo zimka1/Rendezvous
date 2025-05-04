@@ -12,7 +12,7 @@
 - [x] Light and dark theme (Assigned to Zinmitski)
 - [ ] Check if user left bar (Assigned to Kuzin)
 - [ ] Working in offline mode, probably queue for all calls of APIs(Assigned to Kuzin)
-- [ ] Notifiactions (Assigned to Zinmitski)
+- [x] Notifiactions (Assigned to Zinmitski)
 - [ ] Permission handling (Assigned to Kuzin)
 - [ ] App layout for tablet (Assigned to Both)
 - [ ] Flip photo after it was taken (Assigned to Kuzin)
