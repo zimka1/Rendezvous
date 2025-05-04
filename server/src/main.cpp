@@ -324,10 +324,11 @@ int main() {
             });
         })
 
-
+        /* Endpoint to get all settings that user has currently */
         .get("/get_settings", [](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+
             res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
                     std::string authHeader = *authHeader_ptr;
@@ -347,8 +348,8 @@ int main() {
                         respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
                     std::optional<json> settings = get_user_settings(user_id);
+                    
                     if (!settings.has_value()) {
                         respond_row_not_found(res, "User not found");
                         return;
@@ -358,12 +359,13 @@ int main() {
                 } catch (const std::exception& e) {
                     respond_json_error(res, e.what());
                 }
-                res->onAborted([]() {
-                    std::cout << "Get settings aborted by client" << std::endl;
-                });
+            });
+            res->onAborted([]() {
+                std::cout << "Get settings aborted by client" << std::endl;
             });
         })
 
+        /* Endpoint to update settings of user account */
         .put("/update_settings", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -413,7 +415,7 @@ int main() {
             });
         })
 
-
+        /* Endpoint to get all information on user */
         .get("/get_user", [](auto* res, auto* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -458,15 +460,26 @@ int main() {
             });
         })
 
+        /* Get information about user that wasn't seen by the user that sent request. There is an array that passed via 
+         * JSON to this function, array contains all users that were already seen by the active user */
         .post("/get_unmatched_user_info", [](auto* res, auto* req) {
-            // Accumulate body
-            auto body = std::make_shared<std::string>();
-            res->onData([res, body](std::string_view chunk, bool last) mutable {
+            std::shared_ptr<string> body = std::make_shared<std::string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, body, authHeader_ptr](std::string_view chunk, bool last) mutable {
                 body->append(chunk.data(), chunk.size());
                 if (!last) return;
         
                 try {
-                    // 1) Parse incoming JSON
+                    std::string authHeader = *authHeader_ptr;
+                    try {
+                        verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
                     json parsed = json::parse(*body);
                     if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
                         !parsed.contains("uids_seen") || !parsed["uids_seen"].is_array()) {
@@ -496,7 +509,7 @@ int main() {
         })
         
 
-
+        /* Join user to some bar */
         .post("/add_user_to_bar", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -506,7 +519,7 @@ int main() {
 
                 try {
                     string authHeader = *authHeader_ptr;
-                    int user_id = 1;
+                    int user_id = -1;
                     try {
                         user_id = verify_token(authHeader);
                     } catch (const std::invalid_argument& e) {
@@ -521,14 +534,14 @@ int main() {
 
                     int bar_id = parsed["bar_id"];
                     int table_num = parsed["table_num"];
-                    cout << "USER ID: " << user_id << " BAR ID: " << bar_id << " Table NUM: " << table_num << endl;
                     std::string error_message;
-                    auto err = add_user_to_bar(user_id, bar_id, table_num);
-                    if (err.has_value()) {
-                        cout << "Something here" << endl;
-                        respond_internal_server_error(res, error_message);
-                        return;
+                    try{
+                        add_user_to_bar(user_id, bar_id, table_num);
                     }
+                    catch(std::runtime_error& e){
+                        respond_internal_server_error(res, e.what());
+                    }
+                    
                     json response = {
                         {"status", "success"},
                         {"bar_id", std::to_string(bar_id)}
@@ -547,52 +560,58 @@ int main() {
             });
         })
 
-        // TODO entrie function is trash
-        // .del("/delete_user_from_bar", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
-        //     std::shared_ptr<string> body = std::make_shared<string>();
-        //     std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-        //     res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
-        //         body->append(data);
-        //         if (!last) return;
+        /* Delete user from some bar */
+        .del("/delete_user_from_bar", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
 
-        //         try {
-        //             string authHeader = *authHeader_ptr;
-        //             try {
-        //                 int user_id = verify_token(authHeader);
-        //             } catch (const std::invalid_argument& e) {
-        //                 respond_unauthorized(res, e.what());
-        //                 return;
-        //             } catch (const std::exception& e) {
-        //                 respond_internal_server_error(res, e.what()); 
-        //                 return;
-        //             }
+                try {
+                    string authHeader = *authHeader_ptr;
+                    int user_id = -1;
+                    try {
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
 
-        //             json parsed = json::parse(*body);
+            
+                    try{
+                        delete_user_from_bar(user_id);
+                    }
+                    catch(std::runtime_error& e){
+                        string msg = e.what();
+                        if (msg.find("No user found") != string::npos) {
+                            respond_row_not_found(res, "User not found");
+                        }
+                        else {
+                            respond_internal_server_error(res, msg);
+                        }
+                    }
 
-        //             int bar_id = parsed["bar_id"];
-        //             int table_num = parsed["table_num"];
-        //             cout << "USER ID: " << user_id << " BAR ID: " << bar_id << " Table NUM: " << table_num << endl;
-        //             std::string error_message;
-        //             auto err = add_user_to_bar(user_id, bar_id, table_num);
-        //             if (err.has_value()) {
-        //                 cout << "Something here" << endl;
-        //                 respond_internal_server_error(res, error_message);
-        //                 return;
-        //             }
+                    json response = {
+                        {"status", "success"}
+                    };
 
+                    respond_ok_json_manual(res, response);
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, e.what());
+                    }
+                }
+            });
+            res->onAborted([]() {
+                std::cout << "Update aborted by client" << std::endl;
+            });
+        })
 
-        //             respond_ok_json(res, "application/json", "{\"status\":\"success\",\"bar_id\":" + std::to_string(bar_id) + "}");
-        //         } catch (const std::exception& e) {
-        //             if (!res->hasResponded()) {
-        //                 respond_json_error(res, e.what());
-        //             }
-        //         }
-        //     });
-        //     res->onAborted([]() {
-        //         std::cout << "Update aborted by client" << std::endl;
-        //     });
-        // })
-
+        /* Check if user is already in some bar. Is used if the app was rebooted and the user is still active in some bar*/
         .post("/check_user_bars", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -616,8 +635,8 @@ int main() {
                     json parsed = json::parse(*body);
                     
                     auto bar_id = check_user_bar(user_id);
-                    if (!bar_id.has_value()) {
-                        cout << "User is not in any bar" << endl;
+                    if (!bar_id.has_value()) {  
+                        cout << "WARNING: User is not in any bar" << endl;
                         respond_row_not_found(res, "User is not in any bar");
                         return;
                     }
@@ -648,6 +667,8 @@ int main() {
             });
         })
 
+
+        /* Update user information */
         .put("/update_user", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
             std::shared_ptr<string> body = std::make_shared<string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -682,12 +703,13 @@ int main() {
 
                     std::string error_message;
 
-                    if (name.empty() && nickname.empty() && birthday.empty()) {  // TODO wtf???
+                    if (name.empty() && nickname.empty() && birthday.empty()) {  
                         if (!update_user_bio_in_db(user_id, bio, error_message)) {
                             respond_internal_server_error(res, error_message);
                             return;
                         }
-                    } else {
+                    } 
+                    else {
                         if (!update_user_in_db(user_id, name, nickname, birthday, bio, error_message)) {
                             respond_internal_server_error(res, error_message);
                             return;
@@ -709,7 +731,7 @@ int main() {
         })
 
 
-
+        /* Post photo for user */
         .post("/post_photo", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -727,17 +749,12 @@ int main() {
                 if (!last) return;
         
                 try {
-                    std::cout << "=== Raw Multipart Data ===" << std::endl;
-                    std::cout << "Size: " << body->size() << " bytes" << std::endl;
-                    std::cout << "Boundary: " << boundary << std::endl;
-        
                     auto parts = parse_multipart(*body, boundary);
         
                     if (parts.count("uid") == 0 || parts.count("photo") == 0) {
                         throw std::runtime_error("Missing required fields (uid or photo)");
                     }
         
-                    
                     
                     const auto& photo_data = parts["photo"].content;
         
@@ -777,6 +794,7 @@ int main() {
             });
         })
 
+        /* Save token that is used for notifiactions */
         .post("/save_push_token", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
             std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
@@ -830,45 +848,50 @@ int main() {
         })
 
 
-
+        /* Get photo of some user */
         .get("/get_photo", [](auto* res, auto* req) {
-            try {
-                std::string_view idParam = req->getQuery("id");
-                if (idParam.empty()) {
-                    respond_json_error(res, "Missing user ID in query");
-                    return;
-                }
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
 
-                int user_id = std::stoi(std::string(idParam));
-
-                std::string authHeader = std::string(req->getHeader("authorization"));
-
+            res->onData([res, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
-                    verify_token(authHeader);
-                } catch (const std::invalid_argument& e) {
-                    respond_unauthorized(res, e.what());
-                    return;
+                    std::string_view idParam = req->getQuery("id");
+                    if (idParam.empty()) {
+                        respond_json_error(res, "Missing user ID in query");
+                        return;
+                    }
+
+                    int user_id = std::stoi(std::string(idParam));
+
+                    std::string authHeader = std::string(req->getHeader("authorization"));
+
+                    try {
+                        verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
+
+                    auto photoOpt = get_photo_by_id(user_id);
+                    if (!photoOpt.has_value()) {
+                        respond_row_not_found(res, "User not found or has no photo");
+                        return;
+                    }
+                    auto& photo = photoOpt.value();
+                    respond_ok_photo(res, std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
+
                 } catch (const std::exception& e) {
-                    respond_internal_server_error(res, e.what()); 
-                    return;
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, e.what());
+                    }
                 }
-
-                auto photoOpt = get_photo_by_id(user_id);
-                if (!photoOpt.has_value()) {
-                    respond_row_not_found(res, "User not found or has no photo");
-                    return;
-                }
-                auto& photo = photoOpt.value();
-                respond_ok_photo(res, std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
-
-            } catch (const std::exception& e) {
-                if (!res->hasResponded()) {
-                    respond_json_error(res, e.what());
-                }
-            }
+            });
 
             res->onAborted([]() {
-                cout << "Get photo aborted by client" << endl;
+                std::cout << "Get photo aborted by client\n";
             });
         })
 

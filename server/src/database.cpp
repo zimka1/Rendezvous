@@ -276,10 +276,46 @@ std::optional<int> check_user_bar(int user_id)
     return found_bar_id; 
 }
 
+void delete_user_from_bar(int user_id)
+{
+    const char* del_user = R"(
+        UPDATE bars_users SET is_active = FALSE WHERE user_id = $1
+    )";
+
+    std::string u1 = std::to_string(user_id);
+    const char* params[1] = {
+        u1.c_str()
+    };
+
+    PGresult* res = PQexecParams(
+        db,
+        del_user,
+        1,          
+        nullptr,    // let the backend infer param types
+        params,
+        nullptr,    // default lengths
+        nullptr,    // all text
+        0           // text results
+    );
+
+    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+        std::string err = PQerrorMessage(db);
+        PQclear(res);
+        throw std::runtime_error("DB error: " + err);
+    }
+    int affected_rows = std::stoi(PQcmdTuples(res));
+    if (affected_rows == 0) {
+        PQclear(res);
+        throw std::runtime_error("No user found with the given ID");
+    }
+
+
+    PQclear(res);
+}
 
 
 
-std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id)
+void add_user_to_bar(int user_id, int bar_id, int table_id)
 {
     const char* add_user = R"(
         INSERT INTO bars_users (user_id, bar_id, table_num, is_active)
@@ -308,13 +344,11 @@ std::optional<std::string> add_user_to_bar(int user_id, int bar_id, int table_id
 
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(db);
-        std::cout << err << endl;
         PQclear(res);
-        return err; //Didn't return any error
+        throw std::runtime_error("DB error: " + err);
     }
 
     PQclear(res);
-    return std::nullopt;
 }
 
 
