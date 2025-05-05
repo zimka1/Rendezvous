@@ -910,19 +910,19 @@ int main() {
                         cout << "Command: " << command << endl;
                         string token;
                         int user_id = -1;
-                        // if (!parsed.contains("token")) {
-                        //     //ws->send("Missing token", uWS::OpCode::TEXT);
-                        //     //ws->close();
-                        //     //return;
-                        //     cout << "missing token" << endl;
-                        // }
-                        // else{
-                        //     token = parsed["token"];
-                        //     user_id = verify_token(token);
-                        //     if(connectedUsers[user_id] == NULL){
-                        //         connectedUsers[user_id] = ws;
-                        //     }
-                        // }
+                        if (!parsed.contains("token")) {
+                            //ws->send("Missing token", uWS::OpCode::TEXT);
+                            //ws->close();
+                            //return;
+                            cout << "missing token" << endl;
+                        }
+                        else if(command == "login"){
+                            token = parsed["token"];
+                            user_id = verify_token(token);
+                            if(connectedUsers[user_id] == NULL){
+                                connectedUsers[user_id] = ws;
+                            }
+                        }
 
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;
