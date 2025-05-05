@@ -17,6 +17,7 @@ type WebSocketContextType = {
   dismissConnectionAlert: () => void;
   setInChat: () => void;
   setOutOfChat: () => void;
+  reconnect: () => void;
   inChat: boolean;
 };
 
@@ -29,6 +30,7 @@ const WebSocketContext = createContext<WebSocketContextType>({
   dismissConnectionAlert: () => {},
   setInChat: () => {},
   setOutOfChat: () => {},
+  reconnect: () => {},
   inChat: false,
 });
 
@@ -107,6 +109,53 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     };
   }, [isRestoring, token]);
 
+  useEffect(() => {
+    if (!showConnectionAlert) return;
+  
+    const interval = setInterval(() => {
+      console.log("[WebSocket] Trying to reconnect...");
+      reconnect();
+    }, 10000);
+  
+    return () => clearInterval(interval);
+  }, [showConnectionAlert]);
+
+  const reconnect = () => {
+    if (socketRef.current) {
+      console.log("[WebSocket] Closing existing socket...");
+      socketRef.current.close();
+    }
+  
+    const ws = new WebSocket("ws:" + WEBSOCKET_IP);
+    socketRef.current = ws;
+    setSocket(ws);
+  
+    ws.onopen = () => {
+      console.log("[WebSocket] Reconnected");
+      setShowConnectionAlert(false);
+      ws.send(JSON.stringify({ command: "login", token }));
+    };
+  
+    ws.onmessage = async (event) => {
+      if (inChatRef.current) return;
+      if (typeof event.data !== "string") return;
+      const trimmed = event.data.trim();
+      if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return;
+      const data = JSON.parse(trimmed);
+      await handleIncomingMessage(data);
+    };
+  
+    ws.onerror = (err) => {
+      console.error("WebSocket error during reconnect:", err);
+    };
+  
+    ws.onclose = () => {
+      console.warn("WebSocket closed after reconnect");
+      setShowConnectionAlert(true);
+    };
+  };
+  
+
   const sendJson = (data: any) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify(data));
@@ -161,6 +210,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         setInChat,
         setOutOfChat,
         inChat,
+        reconnect
       }}
     >
       {children}
