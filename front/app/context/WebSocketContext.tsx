@@ -68,7 +68,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       if (token) {
         ws.send(JSON.stringify({ command: "authenticate", token }));
       }
-      ws.send(JSON.stringify({ command: "login", user_id: userId}));
+      //ws.send(JSON.stringify({ command: "login", token}));
     };
 
     ws.onmessage = async (event) => {
