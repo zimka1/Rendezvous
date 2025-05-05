@@ -39,7 +39,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
-  const { token, userId } = useUser();
+  const { token, userId, isRestoring } = useUser();
 
   // Обновляем ref при изменении состояния
   useEffect(() => {
@@ -59,16 +59,16 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   };
 
   useEffect(() => {
+    if (isRestoring || !token) return;
+
     const ws = new WebSocket("ws:" + WEBSOCKET_IP);
     socketRef.current = ws;
     setSocket(ws);
 
     ws.onopen = () => {
       console.log("WebSocket connected");
-      if (token) {
-        ws.send(JSON.stringify({ command: "authenticate", token }));
-      }
-      //ws.send(JSON.stringify({ command: "login", token}));
+      console.log(token);
+      ws.send(JSON.stringify({ command: "login", token }));
     };
 
     ws.onmessage = async (event) => {
@@ -105,7 +105,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     return () => {
       ws.close();
     };
-  }, []);
+  }, [isRestoring, token]);
 
   const sendJson = (data: any) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {

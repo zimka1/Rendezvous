@@ -907,7 +907,6 @@ int main() {
                     try {
                         json parsed = json::parse(message);
                         string command = parsed["command"];
-                        cout << "Command: " << command << endl;
                         string token;
                         int user_id = -1;
                         if (!parsed.contains("token")) {
@@ -916,20 +915,17 @@ int main() {
                             //return;
                             cout << "missing token" << endl;
                         }
-                        else if(command == "login"){
-                            token = parsed["token"];
+                        if(command == "login"){
+                            token = "Bearer " + parsed["token"].get<string>();
                             user_id = verify_token(token);
-                            if(connectedUsers[user_id] == NULL){
-                                connectedUsers[user_id] = ws;
-                            }
                         }
 
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;
-
+                        
                         switch (it->second) {
                             case 1: process_private_msg(parsed, ws); break;
-                            case 2: process_login(parsed, ws); break;
+                            case 2: process_login(user_id, ws); break;
                             case 3: process_logout(ws); break;
                             case 4: process_user_list_from_db(ws); break;
                             case 5: process_get_messages(parsed, ws); break;

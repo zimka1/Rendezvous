@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
+import { useWebSocket } from "../context/WebSocketContext";
 
 
 type UserContextType = {
@@ -10,6 +11,7 @@ type UserContextType = {
   tableNum: number | null;
   theme: "dark" | "light";
   role: string | null;
+  isRestoring: boolean;
   setUserId: (id: number | null) => void;
   setToken: (token: string | null) => void;
   setBarId: (id: number | null) => void;
@@ -28,7 +30,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [tableNum, setTableNumState] = useState<number | null>(null);
   const [theme, setThemeState] = useState<"dark" | "light">("dark");
   const [role, setRoleState] = useState<string | null>(null);
-
+  const [isRestoring, setIsRestoring] = useState(true);
 
   // Wrap setters to update both state and AsyncStorage
   const setUserId = async (id: number | null) => {
@@ -92,6 +94,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }
       
+      setIsRestoring(false);
     };
 
     restoreSession();
@@ -100,10 +103,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme,
-        setUserId, setToken, setBarId, setTableNum, setTheme
+        userId, token, barId, tableNum, theme, role,
+        setUserId, setToken, setBarId, setTableNum, setTheme, setRole,
+        isRestoring
       }}
     >
+
       {children}
     </UserContext.Provider>
   );

@@ -140,7 +140,6 @@ export default function LoginScreen() {
 
             sendJson({
                 command: "login",
-                user_id: json.user_id,
                 token: json.token,
             });
 
