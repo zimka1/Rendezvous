@@ -26,27 +26,41 @@ void process_match_two_users(nlohmann::json parsed_data,
         // Extract the IDs
         std::string uid1_str = parsed_data["uid1"].get<std::string>();
         std::string uid2_str = parsed_data["uid2"].get<std::string>();
-        auto result = match_users(uid1_str, uid2_str);
-        if(result.has_value()){
+        bool result = false;
+        try{
+            result = match_users(uid1_str, uid2_str);
+        }
+        catch(std::runtime_error& e){
             ws->send(R"({"error":"Internal server error"})", uWS::OpCode::TEXT);
+            std::cout << "error occured during running DB" << std::endl;
         }
         int uid1, uid2;
         try {
             uid1 = std::stoi(uid1_str);
             uid2 = std::stoi(uid2_str);
         } catch (const std::invalid_argument&) {
+            std::cout << "error occured during conversion" << std::endl;
             ws->send(R"({"error":"UIDs must be valid integer strings."})", uWS::OpCode::TEXT);
             return;
         } catch (const std::out_of_range&) {
+            std::cout << "error occured during conversion" << std::endl;
             ws->send(R"({"error":"UID value out of int range."})", uWS::OpCode::TEXT);
             return;
         }
-
+        std::cout << "This part works" << std::endl;
         nlohmann::json response = {
             { "action", "matched_two_users1" }
         }; // TODO somewhere here segmentation fault, probably connectedUsers
-        if(connectedUsers[uid1] != NULL) connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
-        if(connectedUsers[uid2] != NULL) connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
+        if(result){
+            if(connectedUsers[uid1] != NULL) {
+                connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
+                std::cout << "Sending match signal to " << uid1 << endl;
+            }
+            if(connectedUsers[uid2] != NULL) {
+                connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
+                std::cout << "Sending match signal to " << uid2 << endl;
+            }
+        } 
         
     } catch (const std::exception& e) {
         
@@ -175,17 +189,18 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
 
 // Process login and subscribe user to channels
 void process_login(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
+    std::cout << "Starting process login" << std::endl;
     // Extract user_id from the received JSON data
     int user_id = parsed_data["user_id"];
 
     // Store user_id and chat channel in the user data
-    auto* udata = ws->getUserData();
-    udata->id = user_id;
-    udata->hisChat = "user" + std::to_string(user_id); // personal channel name
+    //auto* udata = ws->getUserData();
+    //udata->id = user_id;
+    //udata->hisChat = "user" + std::to_string(user_id); // personal channel name
 
     // Subscribe the socket to the public and personal channels
-    ws->subscribe("public");
-    ws->subscribe(udata->hisChat);
+    //ws->subscribe("public");
+    //ws->subscribe(udata->hisChat);
 
     // Add user to the connected users map
     connectedUsers[user_id] = ws;
@@ -195,13 +210,13 @@ void process_login(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) 
             {"command", "logged_in"},
             {"user_id", user_id}
     };
-    ws->send(response.dump(), uWS::OpCode::TEXT);
+   // ws->send(response.dump(), uWS::OpCode::TEXT);
 
     // Log to server console
     std::cout << "User logged in with ID: " << user_id << std::endl;
 
     // Notify all in public channel
-    ws->publish("public", "User " + std::to_string(user_id) + " logged in");
+    //ws->publish("public", "User " + std::to_string(user_id) + " logged in");
 }
 
 

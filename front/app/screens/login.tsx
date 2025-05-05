@@ -119,7 +119,7 @@ export default function LoginScreen() {
 
             if (!response.ok) {
                 const errorText = await response.text();
-                showAlert("Login Failed", errorText, "OK");
+                showAlert("Login could not be done", "Yout account is waiting for verification by waiter", "OK");
                 return;
             }
 

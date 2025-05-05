@@ -199,7 +199,7 @@ export default function UpdatePhoto() {
         
 
       } catch (e) {
-        Alert.alert('Error', e.message || 'Failed to fetch bar location')
+        Alert.alert('Error', 'This bar is not in our database ☹️')
       }
     }
 
@@ -266,7 +266,7 @@ export default function UpdatePhoto() {
         console.log(distance)
         if (distance <= 100) {
           // User is within 30 meters of the bar, navigate to the next screen
-          router.replace('../mainDisplay') 
+          router.replace('./mainDisplay') 
         } else {
           Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
           router.replace('./qrCodeScanner')
@@ -276,12 +276,12 @@ export default function UpdatePhoto() {
 
 
       } catch (e) {
-        Alert.alert('Error', e.message || 'Failed to fetch bar location')
+        Alert.alert('Error', 'This bar is not in our database ☹️')
       }
 
       
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Failed to join bar')
+      Alert.alert('Error', 'Failed to join bar')
     }
   }
 
@@ -389,7 +389,7 @@ export default function UpdatePhoto() {
             />
           )}
         </View>
-        <Footer />
+        <Footer enableMainDisplay={true} />
       </View>
     </SafeAreaView>
   )

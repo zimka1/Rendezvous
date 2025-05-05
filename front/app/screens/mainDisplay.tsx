@@ -107,26 +107,32 @@ export default function meow() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Header LeftIcon={AppIcon} />
-      <View style={styles.content}>
-      {userInfo ? (
-          <UserCard
-            name={userInfo?.name || 'No name'}
-            age={userInfo?.age || 0}
-            bio={userInfo?.bio || 'No bio'}
-            photoBase64={userPhoto}
-            onSwipeLeft={handleMatch}
-            backgroundColor="#e3f2fd"
-          />
-        ) : (
-          <View style={styles.noPeopleContainer}>
-            <Text style={styles.noPeopleText}>😕 There are no people in bar.</Text>
-            <Text style={styles.noPeopleSubtext}>Check the app later, grab a drink now</Text>
-          </View>
-        )}
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.mainContainer}>
+        <Header LeftIcon={AppIcon} />
+        
+        <View style={styles.contentContainer}>
+          {userInfo ? (
+            <UserCard
+              name={userInfo?.name || 'No name'}
+              age={userInfo?.age || 0}
+              bio={userInfo?.bio || 'No bio'}
+              photoBase64={userPhoto}
+              onSwipeLeft={handleMatch}
+              backgroundColor="#e3f2fd"
+            />
+          ) : (
+            <View style={styles.noPeopleWrapper}>
+              <View style={styles.noPeopleContainer}>
+                <Text style={styles.noPeopleText}>😕 There are no people in bar.</Text>
+                <Text style={styles.noPeopleSubtext}>Check the app later, grab a drink now</Text>
+              </View>
+            </View>
+          )}
+        </View>
+        
+        <Footer active="match"/>
       </View>
-       <Footer />
     </SafeAreaView>
   )
 }
@@ -135,26 +141,27 @@ export default function meow() {
 //const currentTheme = themes[theme];
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: '#111',
-    justifyContent: "space-between",
-    alignItems: "center"
-  },  
-  content: {
-    flex: 1,
-    width: '100%',
-    justifyContent: 'center',
-    alignItems: "center",
-    paddingBottom: '20%'
   },
-  value: {
-    color: '#fff',
-    fontSize: 16,
+  mainContainer: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  contentContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingBottom: '20%', //TODO fix somehow
+    alignItems: 'center',
+  },
+  noPeopleWrapper: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   noPeopleContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
     padding: 20,
   },
   noPeopleText: {
@@ -162,9 +169,11 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 10,
+    textAlign: 'center',
   },
   noPeopleSubtext: {
     color: '#aaa',
     fontSize: 16,
+    textAlign: 'center',
   },
 })

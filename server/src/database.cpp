@@ -352,9 +352,8 @@ void add_user_to_bar(int user_id, int bar_id, int table_id)
 }
 
 
-std::optional<std::string> match_users(string& u1, string& u2)
+bool match_users(string& u1, string& u2)
 {
-    std::cout << "Running match from DB" << endl;
     const char* match_users = R"(
         INSERT INTO matches (user1_id, user2_id, active)
         VALUES (
@@ -387,23 +386,19 @@ std::optional<std::string> match_users(string& u1, string& u2)
         std::string err = PQerrorMessage(db);
         std::cout << err << endl;
         PQclear(res);
-        return err; //Didn't return any error
+        throw std::runtime_error("DB failed to execute command");
     }
     
-    const char* cmdTag = PQcmdStatus(res);        // e.g. "INSERT 0 1" or "UPDATE 1"
-    const char* tuples = PQcmdTuples(res);        // e.g. "1"
-    std::cerr << "match_users: " << cmdTag
-              << ", rows affected = " << tuples << "\n";
-
-    long affected = std::stol(PQcmdTuples(res));
-    if(!affected){
-        std::string err = "No rows were affected";
-        std::cout << err << endl;
-        return err;
+    bool was_updated = false;
+    if (PQntuples(res) > 0) {
+        was_updated = false;
+    } else {
+        was_updated = true;
     }
 
     PQclear(res);
-    return std::nullopt;
+    std::cout << "The function worked with was_updated = " << was_updated << std::endl;
+    return was_updated;
 }
 
 

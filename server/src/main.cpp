@@ -907,6 +907,7 @@ int main() {
                     try {
                         json parsed = json::parse(message);
                         string command = parsed["command"];
+                        cout << "Command: " << command << endl;
 
 //                        if (!parsed.contains("token")) {
 //                            ws->send("Missing token", uWS::OpCode::TEXT);

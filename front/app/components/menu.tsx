@@ -71,10 +71,11 @@ export function Header({
 
 // Sticks to the bottom, full-width background #000
 interface FooterProps {
-  active?: "chat" | "match" | "profile"
+  active?: "chat" | "match" | "profile",
+  enableMainDisplay?: true | false
 }
 
-export function Footer({ active }: FooterProps) {
+export function Footer({ active, enableMainDisplay }: FooterProps) {
   const router = useRouter()
   const { userId } = useUser()
   const { theme } = useUser()
@@ -106,11 +107,19 @@ export function Footer({ active }: FooterProps) {
           <ChatIcon size={40} color={active === "chat" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.replace(`/screens/mainDisplay`)}>
+      {enableMainDisplay ? (
+        <TouchableOpacity onPress={() => router.replace(`/screens/qrCodeScanner`)}>
+        <Text style={styles.footerIcon}>
+          <HeartIcon size={40} color={"#F77F00"} />
+        </Text>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity onPress={() => router.replace(`/screens/mainDisplay`)}>
         <Text style={styles.footerIcon}>
           <HeartIcon size={40} color={active === "match" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
+      )}
       <TouchableOpacity onPress={() => router.replace(`/screens/profile/${userId}`)}>
         <Text style={styles.footerIcon}>
           <ProfileIcon size={40} color={active === "profile" ? "#F77F00" : currentTheme.footerIconsOffColor} />

@@ -39,7 +39,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
-  const { token } = useUser();
+  const { token, userId } = useUser();
 
   // Обновляем ref при изменении состояния
   useEffect(() => {
@@ -68,11 +68,11 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       if (token) {
         ws.send(JSON.stringify({ command: "authenticate", token }));
       }
+      ws.send(JSON.stringify({ command: "login", user_id: userId}));
     };
 
     ws.onmessage = async (event) => {
       try {
-        // Используем актуальное значение из ref
         if (inChatRef.current) {
           console.log("Ignoring message because in chat");
           return;
@@ -124,6 +124,11 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     listenersRef.current = listenersRef.current.filter((fn) => fn !== cb);
   };
 
+  const handleMatchSignal = (data: any) => {
+    alert("Найден матч!"); // Заменить на нормальный UI
+    
+  };
+
   const handleIncomingMessage = async (data: any) => {
     console.log("Incoming message:", data);
     if (data.command === "private_msg") {
@@ -136,6 +141,11 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         hasBeenRead: 0,
         token,
       });
+    }
+    if (data.command === "match") {
+      console.log("[Global] match signal received");
+
+      handleMatchSignal(data);
     }
   };
 
