@@ -34,7 +34,7 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme } = useUser()
+  const { userId, token, theme, setUidsSeen } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false)
   const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null)
@@ -195,6 +195,7 @@ export default function UpdatePhoto() {
           router.replace('./mainDisplay') // replace with the actual next screen route
         } else {
           Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
+          setUidsSeen([]) // TODO maybe fix
         }
         
 
@@ -269,7 +270,8 @@ export default function UpdatePhoto() {
           router.replace('./mainDisplay') 
         } else {
           Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
-          router.replace('./qrCodeScanner')
+          setUidsSeen([])
+          //router.replace('./qrCodeScanner')
           return;
         }
         

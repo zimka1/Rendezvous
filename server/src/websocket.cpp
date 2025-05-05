@@ -48,15 +48,20 @@ void process_match_two_users(nlohmann::json parsed_data,
             return;
         }
         std::cout << "This part works" << std::endl;
-        nlohmann::json response = {
-            { "action", "matched_two_users1" }
-        }; // TODO somewhere here segmentation fault, probably connectedUsers
         if(result){
             if(connectedUsers[uid1] != NULL) {
+                nlohmann::json response = {
+                    { "command", "match"},
+                    { "uid", uid2}
+                }; 
                 connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
                 std::cout << "Sending match signal to " << uid1 << endl;
             }
             if(connectedUsers[uid2] != NULL) {
+                nlohmann::json response = {
+                    { "command", "match"},
+                    { "uid", uid1}
+                }; 
                 connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
                 std::cout << "Sending match signal to " << uid2 << endl;
             }

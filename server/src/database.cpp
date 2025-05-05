@@ -117,7 +117,7 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     std::ostringstream sql;
     sql << "SELECT bars_users.user_id FROM bars_users WHERE user_id <> $1";
     if (!seen_ids.empty()) {
-        sql << " AND id NOT IN (";
+        sql << " AND user_id NOT IN (";
         for (size_t i = 0; i < seen_ids.size(); ++i) {
             if (i) sql << ",";
             sql << seen_ids[i];
@@ -159,49 +159,6 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     return get_user_by_id(found_id);
 }
 
-
-std::optional<vector<uint8_t>> get_photo_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
-    std::ostringstream sql;
-    sql << "SELECT id FROM bars_users WHERE id <> $1";
-    if (!seen_ids.empty()) {
-        sql << " AND id NOT IN (";
-        for (size_t i = 0; i < seen_ids.size(); ++i) {
-            if (i) sql << ",";
-            sql << seen_ids[i];
-        }
-        sql << ")";
-    }
-    sql << " ORDER BY id LIMIT 1";
-    std::string query = sql.str();
-    std::string uid_str = std::to_string(current_user_id);
-    const char* params[1] = { uid_str.c_str() };
-
-    PGresult* res = PQexecParams(
-        db,
-        query.c_str(),
-        1,            // one parameter
-        nullptr,      // infer param type
-        params,
-        nullptr,      // default lengths
-        nullptr,      // text format
-        0             // text results
-    );
-    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
-        std::cerr << "Error querying unmatched user ID: "
-                  << PQerrorMessage(db);
-        PQclear(res);
-        return std::nullopt;
-    }
-
-    if (!PQntuples(res)) {
-        // no unseen users left
-        PQclear(res);
-        return std::nullopt;
-    }
-    int found_id = std::stoi(PQgetvalue(res, 0, 0));
-    PQclear(res);
-    return get_photo_by_id(found_id);
-}
 
 std::optional<std::pair<float, float>> get_bar_location(int bar_id){
     const char* check_query = R"(
@@ -362,10 +319,10 @@ bool match_users(string& u1, string& u2)
           FALSE
         )
         ON CONFLICT (user1_id, user2_id)
-          DO UPDATE SET active = TRUE;
+          DO UPDATE SET active = TRUE
+        RETURNING active;
     )";
     
-
     const char* params[2] = {
         u1.c_str(),
         u2.c_str()
@@ -382,20 +339,17 @@ bool match_users(string& u1, string& u2)
         0           // text results
     );
 
-    if (PQresultStatus(res) != PGRES_COMMAND_OK) {
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
         std::string err = PQerrorMessage(db);
         std::cout << err << endl;
         PQclear(res);
         throw std::runtime_error("DB failed to execute command");
     }
-    
     bool was_updated = false;
-    if (PQntuples(res) > 0) {
-        was_updated = false;
-    } else {
+    char* active_value = PQgetvalue(res, 0, 0);
+    if (*active_value == 't'){
         was_updated = true;
     }
-
     PQclear(res);
     std::cout << "The function worked with was_updated = " << was_updated << std::endl;
     return was_updated;

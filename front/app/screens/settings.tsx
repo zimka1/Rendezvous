@@ -21,7 +21,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function SettingsScreen() {
     const router = useRouter();
-    const { userId, token, theme, setTheme, setToken, setUserId } = useUser();
+    const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext } = useUser();
 
 
     const [settings, setSettings] = useState({
@@ -47,8 +47,12 @@ export default function SettingsScreen() {
 
     const handleLogout = async () => {
         await AsyncStorage.clear();
-        setToken(null);
-        setUserId(null);
+        try {
+            await resetUserContext();
+            router.replace("/");
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
         setTheme("dark");
         router.replace("/");
     };

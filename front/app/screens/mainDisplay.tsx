@@ -17,78 +17,96 @@ import { themes } from "../components/colors";
 import UserCard from '../components/userCard'
 
 export default function meow() {
-  const { userId, token } = useUser()
+  const { userId, token, uids_seen, addUidSeen, setUidsSeen } = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [showUser, setshowUser] = useState(true)
   const [error, setError] = useState('')
   const { socket, sendJson } = useWebSocket();
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
 
   useEffect(() => {
-    async function fetchUnmatchedUser() {
-      try {
-        const response = await fetch(`${SERVER_IP}/get_unmatched_user_info`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({ uid: userId, uids_seen: [] }),
-        })
-        if(response.ok){
-          const json = await response.json()
-          setUserInfo(json)
-          fetchUserPhoto(json.id)
-        }
-        
-        
-      } catch (e) {
-        setError(e.message)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    async function fetchUserPhoto(uid: number) {
-      try {
-        const res = await fetch(`${SERVER_IP}/get_photo?id=${uid}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-        if (!res.ok) throw new Error('Failed to fetch photo');
-    
-        const blob = await res.blob();
-        const mime = res.headers.get('Content-Type') || 'image/jpeg';
-        const base64data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            const result = reader.result as string;
-            resolve(result);
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-    
-        setUserPhoto(base64data); 
-      } catch (err) {
-        console.error('Photo load error:', err);
-      }
-    }
-    
-
     fetchUnmatchedUser()
+    //fetchUnmatchedUser()
   }, [userId, token])
 
-  const handleMatch = () => {
-    if (userInfo) {
-      sendJson({
-        command: 'match',
-        uid1: userId.toString(),
-        uid2: userInfo.id.toString(),
-        token,
+  async function fetchUnmatchedUser() {
+    try {
+      if (!uids_seen) {
+        setUidsSeen([])
+      }
+      const response = await fetch(`${SERVER_IP}/get_unmatched_user_info`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ uid: userId, uids_seen: uids_seen }),
       })
+      console.log('Current uids_seen:', uids_seen); 
+      console.log(JSON.stringify({ uid: userId, uids_seen: uids_seen }))
+      if(response.ok){
+        const json = await response.json()
+        setUserInfo(json)
+        console.log("Adding new uid ", json.id)
+        addUidSeen(json.id); 
+        fetchUserPhoto(json.id)
+      }
+      if (response.status === 404) {
+        setshowUser(false)
+        setUserInfo(null)
+      }
+      
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
     }
+  }
+
+  async function fetchUserPhoto(uid: number) {
+    try {
+      const res = await fetch(`${SERVER_IP}/get_photo?id=${uid}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!res.ok) throw new Error('Failed to fetch photo');
+  
+      const blob = await res.blob();
+      const mime = res.headers.get('Content-Type') || 'image/jpeg';
+      const base64data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = reader.result as string;
+          resolve(result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+  
+      setUserPhoto(base64data); 
+    } catch (err) {
+      console.error('Photo load error:', err);
+    }
+  }
+
+  const handleMatch = () => {
+    if(!userInfo){
+      return;
+    }
+    const newUidsSeen = [...uids_seen, userInfo.id];
+    setUidsSeen(newUidsSeen);  
+   
+    sendJson({
+      command: 'match',
+      uid1: userId.toString(),
+      uid2: userInfo.id.toString(),
+      token,
+    })
+    
+    fetchUnmatchedUser()
+    console.log('Current uids_seen:', uids_seen); 
   }
 
   if (loading) {
@@ -112,7 +130,7 @@ export default function meow() {
         <Header LeftIcon={AppIcon} />
         
         <View style={styles.contentContainer}>
-          {userInfo ? (
+          {userInfo && showUser ? (
             <UserCard
               name={userInfo?.name || 'No name'}
               age={userInfo?.age || 0}

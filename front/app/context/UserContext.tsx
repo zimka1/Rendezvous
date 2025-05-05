@@ -12,12 +12,16 @@ type UserContextType = {
   theme: "dark" | "light";
   role: string | null;
   isRestoring: boolean;
+  uids_seen: number[];
   setUserId: (id: number | null) => void;
   setToken: (token: string | null) => void;
   setBarId: (id: number | null) => void;
   setTableNum: (num: number | null) => void;
   setTheme: (theme: "dark" | "light") => void;
   setRole: (role: string | null) => void;
+  setUidsSeen: (ids: number[]) => void;
+  addUidSeen: (id: number) => void; 
+  resetUserContext: () => Promise<void>;
 };
 
 
@@ -31,14 +35,49 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [theme, setThemeState] = useState<"dark" | "light">("dark");
   const [role, setRoleState] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
-
+  const [uids_seen, setUidsSeenState] = useState<number[]>([]);
   // Wrap setters to update both state and AsyncStorage
   const setUserId = async (id: number | null) => {
     setUserIdState(id);
     if (id !== null) await AsyncStorage.setItem("user_id", id.toString());
     else await AsyncStorage.removeItem("user_id");
   };
+  const setUidsSeen = async (ids: number[]) => {
+    console.log('SET uids_seen:', ids);
+    await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
+    setUidsSeenState(ids);
+  };
+  
+  // Гарантированное добавление с проверкой дубликатов
+  const addUidSeen = async (id: number) => {
+    console.log('ADDING uid:', id, 'to:', uids_seen);
+    setUidsSeenState(prev => {
+      const newUids = prev.includes(id) ? prev : [...prev, id];
+      console.log('NEW uids_seen:', newUids);
+      AsyncStorage.setItem('uids_seen', JSON.stringify(newUids)); // Не ждём завершения
+      return newUids;
+    });
+  };
+  const resetUserContext = async () => {
+    setUserIdState(null);
+    setTokenState(null);
+    setBarIdState(null);
+    setTableNumState(null);
+    setThemeState("dark");
+    setRoleState(null);
+    setUidsSeen([]);
+  
+    await AsyncStorage.multiRemove([
+      "user_id",
+      "token",
+      "bar_id",
+      "table_num",
+      "theme",
+      "role"
+    ]);
+  };
 
+ 
   const setRole = async (role: string | null) => {
     setRoleState(role);
     if (role) await AsyncStorage.setItem("role", role);
@@ -103,8 +142,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme, role,
-        setUserId, setToken, setBarId, setTableNum, setTheme, setRole,
+        userId, token, barId, tableNum, theme, role, uids_seen,
+        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setUidsSeen, addUidSeen, resetUserContext,
         isRestoring
       }}
     >
