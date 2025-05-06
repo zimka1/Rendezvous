@@ -20,4 +20,3 @@
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
 - [ ] Swipe and like mechanism via web socket (Assigned to Kuzin)
-- [ ] Firebase for google (Assigned to Both)
