@@ -45,12 +45,9 @@ export default function UpdatePhoto() {
 
   const styles = StyleSheet.create({
     withoutPhotoLink: {
-      paddingVertical: 10,
     },
     retakeWrapper: {
-      position: 'absolute',
-      bottom: 45,
-      alignSelf: 'center',
+
     },
     withoutPhotoText: {
       color: currentTheme.textLinkColor,
@@ -231,7 +228,7 @@ export default function UpdatePhoto() {
           onPress={() => router.replace(`./editProfile/${userId}`)}
           style={{
             position: 'absolute',
-            top: 40,
+            top: 10,
             left: 20,
             zIndex: 10,
           }}
@@ -243,7 +240,13 @@ export default function UpdatePhoto() {
       {photoUri ? (
         <>
           <Text style={styles.confirmTitle}> Looking great! </Text>
-          <Image source={{ uri: photoUri }} style={styles.preview} />
+          <Image
+            source={{ uri: photoUri }}
+            style={[
+              styles.preview,
+              facing === 'front' && { transform: [{ scaleX: -1 }] },
+            ]}
+          />
           <GradientButton
             title="Upload"
             onPress={uploadPicture}
