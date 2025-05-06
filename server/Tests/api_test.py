@@ -7,7 +7,6 @@ BASE_URL = "http://147.175.160.33:8080"
 WS_URL = "ws://147.175.160.33:8080"
 
 def test_register_and_verify():
-    # === Регистрация ===
     payload = {
         "name": "Alice",
         "email": "alice4@example.com",
@@ -35,7 +34,6 @@ def test_register_and_verify():
     login_data = r.json()
     assert login_data["user_id"] == user_id
 
-    # === Добавление в бар ===
     headers = {"Authorization": f"Bearer {token}"}
     verify_payload = {
         "uid": user_id,
@@ -46,7 +44,6 @@ def test_register_and_verify():
     r = requests.post(f"{BASE_URL}/add_user_to_bar", json=verify_payload, headers=headers)
     assert r.status_code == 200
 
-    # === Верификация через WebSocket ===
     asyncio.run(ws_verify_user(user_id))
 
 async def ws_verify_user(user_id):

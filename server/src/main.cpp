@@ -489,6 +489,7 @@ int main() {
                     }
                     int uid = parsed["uid"].get<int>();
                     int bar_id = parsed["bar_id"].get<int>();
+                    cout << "bar id " <<  bar_id << endl;
                     std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
         
                     auto result = get_info_of_unmatched_users(uid, uids_seen, bar_id);

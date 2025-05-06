@@ -265,3 +265,22 @@ json getLastMessage(int user_from, int user_to) {
 
     return lastMessage;
 }
+
+bool checkMessagesExist(int user1, int user2) {
+    const char* checkMessagesSQL = "SELECT COUNT(*) FROM messages WHERE (user_from = $1 AND user_to = $2)";
+
+    PGresult* res = PQexecParams(db, checkMessagesSQL, 2, nullptr,
+                                 (const char*[]){std::to_string(user1).c_str(), std::to_string(user2).c_str()},
+                                 nullptr, nullptr, 0);
+
+    int messageCount = 0;
+
+    if (PQresultStatus(res) == PGRES_TUPLES_OK) {
+        messageCount = std::stoi(PQgetvalue(res, 0, 0));
+    } else {
+        std::cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;
+    }
+    PQclear(res);
+
+    return messageCount > 0;
+}

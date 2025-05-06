@@ -16,3 +16,4 @@ json getOnlyUnreadMessages(int user_from, int user_to);
 int getUnreadMessagesCount(int user_from, int user_to);
 json getUserInfo(int user_id);
 json getLastMessage(int user_from, int user_to);
+bool checkMessagesExist(int user1, int user2);

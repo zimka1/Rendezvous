@@ -1,12 +1,60 @@
 #include "../include/globals.h"
 #include "../include/websocket.h"
 #include "../include/messagedb.h"
+#include <chrono>
+#include <thread>
+#include <atomic>
 
 #include <curl/curl.h>
 
 using namespace std;
 // …
 
+
+bool send_push_notification(const std::string& push_token, const std::string& title, const std::string& body) {
+    CURL* curl = curl_easy_init();
+    if (!curl) return false;
+
+    std::string payload = R"({
+        "to": ")" + push_token + R"(",
+        "title": ")" + title + R"(",
+        "body": ")" + body + R"("
+    })";
+
+    struct curl_slist* headers = nullptr;
+    headers = curl_slist_append(headers, "Content-Type: application/json");
+    headers = curl_slist_append(headers, "accept: application/json");
+    headers = curl_slist_append(headers, "expo-project-id: 5aba8bc5-63ce-4f1c-930d-47e73f9bf21e");
+
+    curl_easy_setopt(curl, CURLOPT_URL, "https://exp.host/--/api/v2/push/send");
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload.c_str());
+
+    CURLcode res = curl_easy_perform(curl);
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+
+    return (res == CURLE_OK);
+}
+
+
+void startMatchTimer(int user1, int user2) {
+    std::this_thread::sleep_for(std::chrono::seconds(10));
+
+    if (!checkMessagesExist(user1, user2)) {
+        auto push_token_opt = get_push_token_by_user_id(user1);
+        if (push_token_opt.has_value()) {
+            send_push_notification(push_token_opt.value(), "You haven't replied", "Please respond to your match!");
+        }
+    }
+
+    if (!checkMessagesExist(user2, user1)) {
+        auto push_token_opt = get_push_token_by_user_id(user2);
+        if (push_token_opt.has_value()) {
+            send_push_notification(push_token_opt.value(), "You haven't replied", "Please respond to your match!");
+        }
+    }
+}
 
 
 // auto push_token_opt = get_push_token_by_user_id(user_to);
@@ -71,6 +119,9 @@ void process_match_two_users(nlohmann::json parsed_data,
                 connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
                 std::cout << "Sending match signal to " << uid2 << endl;
             }
+            std::thread([uid1, uid2]() {
+                startMatchTimer(uid1, uid2);
+            }).detach();
         } 
         
     } catch (const std::exception& e) {
@@ -133,33 +184,6 @@ void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
 
     ws->send(json({{"command", "user_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
 }
-
-bool send_push_notification(const std::string& push_token, const std::string& title, const std::string& body) {
-    CURL* curl = curl_easy_init();
-    if (!curl) return false;
-
-    std::string payload = R"({
-        "to": ")" + push_token + R"(",
-        "title": ")" + title + R"(",
-        "body": ")" + body + R"("
-    })";
-
-    struct curl_slist* headers = nullptr;
-    headers = curl_slist_append(headers, "Content-Type: application/json");
-    headers = curl_slist_append(headers, "accept: application/json");
-    headers = curl_slist_append(headers, "expo-project-id: 5aba8bc5-63ce-4f1c-930d-47e73f9bf21e");
-
-    curl_easy_setopt(curl, CURLOPT_URL, "https://exp.host/--/api/v2/push/send");
-    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
-    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, payload.c_str());
-
-    CURLcode res = curl_easy_perform(curl);
-    curl_slist_free_all(headers);
-    curl_easy_cleanup(curl);
-
-    return (res == CURLE_OK);
-}
-
 
 // Process private message
 void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
