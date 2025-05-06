@@ -13,7 +13,7 @@
 - [x] Flip photo after it was taken (Assigned to Kuzin)
 - [x] QR code checker (Assigned to Kuzin)
 - [ ] Check if user left bar (Assigned to Kuzin)
-- [ ] Notification after 5 mins (Assigned to Zinmitski)
+- [x] Notification after 5 mins (Assigned to Zinmitski)
 - [ ] Permission handling (Assigned to Kuzin)
 - [ ] Working in offline mode, probably queue for all calls of APIs(Assigned to Kuzin)
 ## Server side:
