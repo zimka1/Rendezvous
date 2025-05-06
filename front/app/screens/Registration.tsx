@@ -38,7 +38,7 @@ export default function RegistrationScreen() {
   const [showError, setShowError] = useState(false);
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const { setUserId, setToken, theme } = useUser();
-  const currentTheme = themes["light"];
+  const currentTheme = themes[theme];
 
   const styles = StyleSheet.create({
     container: {

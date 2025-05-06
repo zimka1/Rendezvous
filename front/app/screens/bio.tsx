@@ -25,7 +25,7 @@ export default function BioScreen() {
     const router = useRouter();
     const { userId, token, theme } = useUser();
 
-    const currentTheme = themes["light"]; // or themes[theme] if dynamic
+    const currentTheme = themes[theme];
 
     const styles = StyleSheet.create({
         container: {

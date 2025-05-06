@@ -28,7 +28,7 @@ const FloatingDatePicker = ({
   const animatedLabel = useState(new Animated.Value(value ? 1 : 0))[0];
 
   const { theme } = useUser();
-  const currentTheme = themes["light"];
+  const currentTheme = themes[theme];
 
   const styles = StyleSheet.create({
     pressable: {

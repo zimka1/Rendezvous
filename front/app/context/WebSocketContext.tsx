@@ -7,6 +7,8 @@ import React, {
   useState,
 } from "react";
 import { useUser } from "../context/UserContext";
+import { AppState, AppStateStatus } from "react-native";
+
 
 type WebSocketContextType = {
   socket: WebSocket | null;
@@ -41,8 +43,11 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
-  const isWaitingReconnectRef = useRef(false); // 🧠 используем для "паузы"
+  const isWaitingReconnectRef = useRef(false);
   const { token, isRestoring } = useUser();
+
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const [appState, setAppState] = useState(AppState.currentState);
 
   useEffect(() => {
     inChatRef.current = inChat;
@@ -86,18 +91,41 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       console.error("WebSocket error:", err);
     };
 
-    ws.onclose = () => {
+    ws.onclose = (e) => {
       console.warn("[WebSocket] Disconnected");
-      if (!isWaitingReconnectRef.current) {
+      if (!isWaitingReconnectRef.current && appStateRef.current === "active") {
         setShowConnectionAlert(true);
       }
     };
   };
 
   useEffect(() => {
-    if (isRestoring || !token) return;
-    connectWebSocket();
-  }, [isRestoring, token]);
+    const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      appStateRef.current = nextAppState;
+      setAppState(nextAppState);
+
+      if (nextAppState === "background" || nextAppState === "inactive") {
+        console.log("[WebSocket] App moved to background, closing socket");
+        if (socketRef.current) {
+          socketRef.current.onclose = null;
+          socketRef.current.close();
+        }
+      }
+    };
+
+    const subscription = AppState.addEventListener("change", handleAppStateChange);
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isRestoring && token && appState === "active") {
+      console.log("[WebSocket] Connecting from effect");
+      connectWebSocket();
+    }
+  }, [token, isRestoring, appState]);
 
   const reconnect = () => {
     if (socketRef.current) {
@@ -105,7 +133,6 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     }
 
     isWaitingReconnectRef.current = true;
-
     connectWebSocket();
 
     setTimeout(() => {
@@ -136,7 +163,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   };
 
   const handleMatchSignal = (data: any) => {
-    alert("Найден матч!");
+    alert("\u041d\u0430\u0439\u0434\u0435\u043d \u043c\u0430\u0442\u0447!");
   };
 
   const handleIncomingMessage = async (data: any) => {
@@ -154,7 +181,6 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       handleMatchSignal(data);
     }
     listenersRef.current.forEach((cb) => cb(data));
-
   };
 
   return (
