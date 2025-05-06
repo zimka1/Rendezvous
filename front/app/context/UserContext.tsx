@@ -48,7 +48,6 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     setUidsSeenState(ids);
   };
   
-  // Гарантированное добавление с проверкой дубликатов
   const addUidSeen = async (id: number) => {
     console.log('ADDING uid:', id, 'to:', uids_seen);
     setUidsSeenState(prev => {
@@ -58,6 +57,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       return newUids;
     });
   };
+
   const resetUserContext = async () => {
     setUserIdState(null);
     setTokenState(null);

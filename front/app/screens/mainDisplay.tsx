@@ -49,8 +49,6 @@ export default function meow() {
       if(response.ok){
         const json = await response.json()
         setUserInfo(json)
-        console.log("Adding new uid ", json.id)
-        addUidSeen(json.id); 
         fetchUserPhoto(json.id)
       }
       if (response.status === 404) {
@@ -96,6 +94,8 @@ export default function meow() {
     if(!userInfo){
       return;
     }
+    console.log("Usserinfo", userInfo.id)
+    addUidSeen(userInfo.id); 
     const newUidsSeen = [...uids_seen, userInfo.id];
     setUidsSeen(newUidsSeen);  
    

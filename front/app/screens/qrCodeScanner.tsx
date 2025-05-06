@@ -44,7 +44,7 @@ export default function UpdatePhoto() {
   const [alertButtonText, setAlertButtonText] = useState("");
   const [alertVisible, setAlertVisible] = useState(false);  
   const currentTheme = themes[theme];
-
+  const lastScanTime = useRef(0);
 
   const WIDTH = 300
   const HEIGHT = 350
@@ -159,6 +159,7 @@ export default function UpdatePhoto() {
     setAlertButtonText(buttonText);
     setAlertVisible(true);
   };
+
   const checkLocation = async (res: Response) => {
     const barData = await res.json()
     console.log(barData)
@@ -174,6 +175,10 @@ export default function UpdatePhoto() {
 
     if (distance <= 500) {
       // User is within 100 meters of the bar, navigate to the next screen
+      if (cameraRef.current) {
+        cameraRef.current.pausePreview();
+        cameraRef.current = null; 
+      }
       router.replace('./mainDisplay') // replace with the actual next screen route
     } 
     else {
@@ -286,58 +291,75 @@ export default function UpdatePhoto() {
   const handleBarcodeScanned = ({ data }: BarcodeScanningResult) => {
     if(alertShownRef.current) return
     if (processingRef.current) return
+    const now = Date.now();
+    if (now - lastScanTime.current < 1500) return; // 1,5 second between each scan
+    lastScanTime.current = now;
     processingRef.current = true
     setScanning(false)
+    try{
+      // Parser for the QR code
+      const parts = data.split(';')
+      const obj: Record<string, number> = {}
 
-    // Parser for the QR code
-    const parts = data.split(';')
-    const obj: Record<string, number> = {}
+      for (let part of parts) {
+        const [key, val] = part.split('=')
+        if ((!key || !val) && !alertShownRef.current) {
+          processingRef.current = false
+          alertShownRef.current = true
+          showAlert("Invalid QR" , "", "Scan new")
+          return;
+        }
+        obj[key.trim()] = parseInt(val, 10)
+      }
 
-    for (let part of parts) {
-      const [key, val] = part.split('=')
-      if ((!key || !val) && !alertShownRef.current) {
+      const bar_id = obj['bar_id']
+      const table_num = obj['table_num']
+
+      if (typeof bar_id !== 'number' || typeof table_num !== 'number') {
         processingRef.current = false
         alertShownRef.current = true
         showAlert("Invalid QR" , "", "Scan new")
         return;
       }
-      obj[key.trim()] = parseInt(val, 10)
+
+      Alert.alert(
+        'Join Bar?',
+        `Bar #${bar_id}, table #${table_num}`,
+        [
+          {
+            text: 'Cancel', style: 'cancel', onPress: () => {
+              setTimeout(() => setScanning(true), 1000);
+            }
+          },
+          {
+            text: 'Join', onPress: async () => {
+              await uploadBarInfo(bar_id, table_num)
+            }
+          }
+        ],
+        { cancelable: false }
+    
+      )
+    }
+    catch(error){
+      console.error('Scan error:', error);
+      processingRef.current = false;
+      setScanning(true);
     }
 
-    const bar_id = obj['bar_id']
-    const table_num = obj['table_num']
-
-    if (typeof bar_id !== 'number' || typeof table_num !== 'number') {
-      processingRef.current = false
-      alertShownRef.current = true
-      showAlert("Invalid QR" , "", "Scan new")
-      return;
-    }
-
-    Alert.alert(
-      'Join Bar?',
-      `Bar #${bar_id}, table #${table_num}`,
-      [
-        {
-          text: 'Cancel', style: 'cancel', onPress: () => {
-            setTimeout(() => setScanning(true), 1000);
-          }
-        },
-        {
-          text: 'Join', onPress: async () => {
-            await uploadBarInfo(bar_id, table_num)
-          }
-        }
-      ],
-      { cancelable: false }
-    )
   }
 
   const resetScanner = () => {
+    console.log("Pressed");
     setAlertVisible(false)
-    processingRef.current = false
     setScannerEnabled(false)
+    processingRef.current = false
     alertShownRef.current = false
+    if (cameraRef.current) {
+      cameraRef.current.pausePreview();
+      cameraRef.current.resumePreview();
+    }
+    //setScanning(true);
   }
 
   return (
@@ -382,7 +404,6 @@ export default function UpdatePhoto() {
             </>
           )}
 
-          {/* cancel/back button if you like */}
           {scannerEnabled && (
             <GradientButton
               title="Cancel"
@@ -390,9 +411,7 @@ export default function UpdatePhoto() {
               width={200}
               height={60}
               containerStyle={{
-                marginTop: 40,         // push it down 40px
-                // or marginBottom: 20, // pull it up 20px from bottom if your parent is flex-column
-                // paddingHorizontal: 20 // if you wanted extra tappable area inside
+                marginTop: 40,         
               }}
             />
           )}

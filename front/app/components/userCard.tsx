@@ -5,10 +5,10 @@ interface UserCardProps {
   name: string;
   age: number;
   bio: string;
-  photoBase64?: string; // Made optional
-  onSwipeLeft?: () => void; // Already optional
-  onSwipeRight?: () => void; // Already optional
-  backgroundColor?: string; // Added for when no photo is provided
+  photoBase64?: string; 
+  onSwipeLeft?: () => void; 
+  onSwipeRight?: () => void; 
+  backgroundColor?: string; 
 }
 
 const UserCard: React.FC<UserCardProps> = ({ 
@@ -114,7 +114,7 @@ const UserCard: React.FC<UserCardProps> = ({
         }
   
         // Handle card swipe only if handlers are provided
-        if (Math.abs(gestureState.dx) > 150 && (onSwipeLeft || onSwipeRight)) {
+        if (Math.abs(gestureState.dx) > 150) {
           Animated.timing(pan, {
             toValue: { 
               x: gestureState.dx > 0 ? 500 : -500, 
@@ -123,10 +123,11 @@ const UserCard: React.FC<UserCardProps> = ({
             duration: 200,
             useNativeDriver: false,
           }).start(() => {
-            if (gestureState.dx > 0 && onSwipeRight) {
-              onSwipeRight();
-            } else if (onSwipeLeft) {
-              onSwipeLeft();
+            
+            if (gestureState.dx > 0) {
+              onSwipeRight?.(); 
+            } else {
+              onSwipeLeft?.(); 
             }
             pan.setValue({ x: 0, y: 0 });
           });
