@@ -96,12 +96,6 @@ export default function ChatListScreen() {
             if (socket.readyState === WebSocket.OPEN) {
                 // Request user list if socket is already open
                 sendJson({ command: "user_list_db", token: token });
-            } else {
-                // Set up open handler if socket isn't ready
-                socket.onopen = () => {
-                    console.log("WebSocket connected (ChatListScreen)");
-                    sendJson({ command: "user_list_db", token: token });
-                };
             }
         };
 

@@ -247,8 +247,14 @@ export default function ChatScreen() {
         if (!socket || !userId) return;
 
         const handleMessage = (event: MessageEvent) => {
-            const raw = event.data?.trim();
+            if (typeof event.data !== "string") {
+                console.warn("Received non-string WebSocket message:", event.data);
+                return;
+            }
+            
+            const raw = event.data.trim();
             if (!raw.startsWith("{") && !raw.startsWith("[")) return;
+            
 
             try {
                 const data = JSON.parse(raw);
@@ -324,16 +330,24 @@ export default function ChatScreen() {
         socket.addEventListener("message", handleMessage);
 
         // On initial connect, load messages
-        if (socket.readyState === WebSocket.OPEN) {
+        const loadMessages = () => {
             sendJson({
                 command: "get_messages",
                 user_id: targetUserId,
                 token: token
             });
+        };
+        
+        if (socket.readyState === WebSocket.OPEN) {
+            loadMessages();
+        } else {
+            socket.addEventListener("open", loadMessages);
         }
-
+        
+        // Clean up after effect
         return () => {
             socket.removeEventListener("message", handleMessage);
+            socket.removeEventListener("open", loadMessages);
         };
     }, [socket, userId]);
 

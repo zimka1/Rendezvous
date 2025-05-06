@@ -41,127 +41,89 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
-  const { token, userId, isRestoring } = useUser();
+  const isWaitingReconnectRef = useRef(false); // 🧠 используем для "паузы"
+  const { token, isRestoring } = useUser();
 
-  // Обновляем ref при изменении состояния
   useEffect(() => {
     inChatRef.current = inChat;
   }, [inChat]);
 
   const dismissConnectionAlert = () => setShowConnectionAlert(false);
-  
+
   const setInChat = () => {
     setInChatState(true);
     inChatRef.current = true;
   };
-  
+
   const setOutOfChat = () => {
     setInChatState(false);
     inChatRef.current = false;
   };
 
-  useEffect(() => {
-    if (isRestoring || !token) return;
-
+  const connectWebSocket = () => {
     const ws = new WebSocket("ws:" + WEBSOCKET_IP);
     socketRef.current = ws;
     setSocket(ws);
 
     ws.onopen = () => {
-      console.log("WebSocket connected");
-      console.log(token);
-      ws.send(JSON.stringify({ command: "login", token }));
-    };
-
-    ws.onmessage = async (event) => {
-      try {
-        if (inChatRef.current) {
-          console.log("Ignoring message because in chat");
-          return;
-        }
-
-        if (typeof event.data !== "string") {
-          console.warn("Non-string message received:", event.data);
-          return;
-        }
-
-        const trimmed = event.data.trim();
-        if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return;
-
-        const data = JSON.parse(trimmed);
-        await handleIncomingMessage(data);
-      } catch (e) {
-        console.error("Invalid WebSocket message", e);
-      }
-    };
-
-    ws.onerror = (error) => {
-      console.error("WebSocket error:", error);
-    };
-
-    ws.onclose = () => {
-      console.log("WebSocket disconnected");
-      setShowConnectionAlert(true);
-    };
-
-    return () => {
-      ws.close();
-    };
-  }, [isRestoring, token]);
-
-  useEffect(() => {
-    if (!showConnectionAlert) return;
-  
-    const interval = setInterval(() => {
-      console.log("[WebSocket] Trying to reconnect...");
-      reconnect();
-    }, 10000);
-  
-    return () => clearInterval(interval);
-  }, [showConnectionAlert]);
-
-  const reconnect = () => {
-    if (socketRef.current) {
-      console.log("[WebSocket] Closing existing socket...");
-      socketRef.current.close();
-    }
-  
-    const ws = new WebSocket("ws:" + WEBSOCKET_IP);
-    socketRef.current = ws;
-    setSocket(ws);
-  
-    ws.onopen = () => {
-      console.log("[WebSocket] Reconnected");
+      console.log("[WebSocket] Connected");
+      isWaitingReconnectRef.current = false;
       setShowConnectionAlert(false);
       ws.send(JSON.stringify({ command: "login", token }));
     };
-  
+
     ws.onmessage = async (event) => {
       if (inChatRef.current) return;
       if (typeof event.data !== "string") return;
       const trimmed = event.data.trim();
       if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return;
+
       const data = JSON.parse(trimmed);
       await handleIncomingMessage(data);
     };
-  
+
     ws.onerror = (err) => {
-      console.error("WebSocket error during reconnect:", err);
+      console.error("WebSocket error:", err);
     };
-  
+
     ws.onclose = () => {
-      console.warn("WebSocket closed after reconnect");
-      setShowConnectionAlert(true);
+      console.warn("[WebSocket] Disconnected");
+      if (!isWaitingReconnectRef.current) {
+        setShowConnectionAlert(true);
+      }
     };
   };
-  
+
+  useEffect(() => {
+    if (isRestoring || !token) return;
+    connectWebSocket();
+  }, [isRestoring, token]);
+
+  const reconnect = () => {
+    if (socketRef.current) {
+      socketRef.current.close();
+    }
+
+    isWaitingReconnectRef.current = true;
+
+    connectWebSocket();
+
+    setTimeout(() => {
+      const ready = socketRef.current?.readyState;
+      if (ready !== WebSocket.OPEN) {
+        console.warn("[WebSocket] Still disconnected after 10s");
+        setShowConnectionAlert(true);
+        isWaitingReconnectRef.current = false;
+      }
+    }, 10000);
+  };
 
   const sendJson = (data: any) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify(data));
-      console.log("WebSocket sent:", data);
+      console.log("[WebSocket] Sent:", data);
     } else {
-      console.warn("WebSocket not open, message not sent:", data);
+      console.warn("[WebSocket] Not open:", data);
     }
   };
 
@@ -174,14 +136,12 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   };
 
   const handleMatchSignal = (data: any) => {
-    alert("Найден матч!"); // Заменить на нормальный UI
-    
+    alert("Найден матч!");
   };
 
   const handleIncomingMessage = async (data: any) => {
-    console.log("Incoming message:", data);
+    console.log("[WebSocket] Message:", data);
     if (data.command === "private_msg") {
-      console.log("[Global] private_msg received (outside chat):", data);
       sendJson({
         command: "save_read_private_msg",
         user_to: data.user_to,
@@ -190,10 +150,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         hasBeenRead: 0,
         token,
       });
-    }
-    if (data.command === "match") {
-      console.log("[Global] match signal received");
-
+    } else if (data.command === "match") {
       handleMatchSignal(data);
     }
   };
@@ -210,7 +167,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         setInChat,
         setOutOfChat,
         inChat,
-        reconnect
+        reconnect,
       }}
     >
       {children}
