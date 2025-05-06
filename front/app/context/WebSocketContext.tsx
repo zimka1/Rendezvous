@@ -44,6 +44,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
   const isWaitingReconnectRef = useRef(false);
+  const isManualReconnectRef = useRef(false);
   const { token, isRestoring } = useUser();
 
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
@@ -73,6 +74,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     ws.onopen = () => {
       console.log("[WebSocket] Connected");
       isWaitingReconnectRef.current = false;
+      isManualReconnectRef.current = false;
       setShowConnectionAlert(false);
       ws.send(JSON.stringify({ command: "login", token }));
     };
@@ -88,6 +90,10 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     };
 
     ws.onerror = (err) => {
+      if (isManualReconnectRef.current) {
+        console.warn("[WebSocket] Silent error during manual reconnect");
+        return;
+      }
       console.error("WebSocket error:", err);
     };
 
@@ -132,6 +138,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       socketRef.current.close();
     }
 
+    isManualReconnectRef.current = true;
     isWaitingReconnectRef.current = true;
     connectWebSocket();
 
@@ -141,6 +148,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         console.warn("[WebSocket] Still disconnected after 10s");
         setShowConnectionAlert(true);
         isWaitingReconnectRef.current = false;
+        isManualReconnectRef.current = false;
       }
     }, 10000);
   };
