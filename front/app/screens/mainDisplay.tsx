@@ -17,7 +17,7 @@ import { themes } from "../components/colors";
 import UserCard from '../components/userCard'
 
 export default function meow() {
-  const { userId, token, uids_seen, addUidSeen, setUidsSeen } = useUser()
+  const { userId, token, uids_seen, barId, addUidSeen, setUidsSeen } = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showUser, setshowUser] = useState(true)
@@ -41,8 +41,9 @@ export default function meow() {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ uid: userId, uids_seen: uids_seen }),
+        body: JSON.stringify({ uid: userId, uids_seen: uids_seen, bar_id: barId }),
       })
+      console.log('Bar', barId);
       console.log('Current uids_seen:', uids_seen); 
       console.log(JSON.stringify({ uid: userId, uids_seen: uids_seen }))
       if(response.ok){

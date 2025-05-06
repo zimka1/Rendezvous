@@ -34,7 +34,7 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme, setUidsSeen } = useUser()
+  const { userId, token, theme, setUidsSeen, setBarId } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false) 
   const alertShownRef = useRef(false)
@@ -172,7 +172,7 @@ export default function UpdatePhoto() {
     )
     console.log(distance)
 
-    if (distance <= 100) {
+    if (distance <= 500) {
       // User is within 100 meters of the bar, navigate to the next screen
       router.replace('./mainDisplay') // replace with the actual next screen route
     } 
@@ -247,6 +247,7 @@ export default function UpdatePhoto() {
   const uploadBarInfo = async (barId: number, tableId: number) => {
     console.log(barId, userId, tableId)
     try {
+      setBarId(barId);
       const res = await fetch(`${SERVER_IP}/add_user_to_bar`, {
         method: 'POST',
         headers: {
