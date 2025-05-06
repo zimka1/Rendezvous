@@ -20,22 +20,18 @@ import { SunIcon, MoonIcon } from "../components/waiterIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LogoutIcon } from "../components/logoutIcon";
 
-
-
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
     UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
 export default function WaiterScreen() {
     const router = useRouter();
-    const { sendJson, addMessageListener, removeMessageListener } = useWebSocket();
+    const { socket, sendJson, addMessageListener, removeMessageListener } = useWebSocket();
     const [pendingUsers, setPendingUsers] = useState<any[]>([]);
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [dropdownVisible, setDropdownVisible] = useState(false);
-
-
 
     const { userId, token, theme, setTheme, setToken, setUserId } = useUser();
     const [settings, setSettings] = useState<any>({});
@@ -58,7 +54,6 @@ export default function WaiterScreen() {
         },
         headerContainer: {
             width: "100%",
-            display: "flex",
             justifyContent: "center",
             alignItems: "center",
             backgroundColor: currentTheme.headerFooterColor,
@@ -67,12 +62,8 @@ export default function WaiterScreen() {
         },
         headerInner: {
             width: "90%",
-            display: "flex",
             flexDirection: "row",
             justifyContent: "space-between",
-        },
-        settingsIcon: {
-
         },
         headerText: {
             color: "#fff",
@@ -86,8 +77,7 @@ export default function WaiterScreen() {
             marginBottom: 12,
             width: "80%",
             marginTop: 20,
-            marginLeft: "auto",
-            marginRight: "auto"
+            alignSelf: "center",
         },
         info: {
             padding: 10,
@@ -103,8 +93,6 @@ export default function WaiterScreen() {
             marginBottom: 15,
         },
         que: {
-            width: "100%",
-            display: "flex",
             justifyContent: "center",
             marginBottom: 20,
         },
@@ -117,8 +105,7 @@ export default function WaiterScreen() {
             width: "70%",
             flexDirection: "row",
             justifyContent: "space-between",
-            marginLeft: "auto",
-            marginRight: "auto",
+            alignSelf: "center",
         },
         yes: {
             width: 75,
@@ -169,29 +156,55 @@ export default function WaiterScreen() {
         },
         dropdownItem: {
             marginVertical: 5,
-        }
+        },
     });
-
+    
     useEffect(() => {
-        sendJson({ command: "get_pending_users" });
+        if (!token || !userId) return;
 
-        const listener = (msg: any) => {
+        const fetchUsers = () => {
+            console.log("🔁 Fetching pending users...");
+            sendJson({ command: "get_pending_users", token });
+        };
+
+        fetchUsers();
+
+        const listener = (raw: any) => {
+            let msg;
+            try {
+                msg = typeof raw === "string" ? JSON.parse(raw) : raw;
+            } catch (e) {
+                console.warn("Invalid JSON from WebSocket:", raw);
+                return;
+            }
+
             if (msg.command === "pending_users") {
-                setPendingUsers([...msg.users]);
+                setPendingUsers(msg.users);
             } else if (msg.command === "user_verified" || msg.command === "user_rejected") {
-                sendJson({ command: "get_pending_users" });
+                fetchUsers();
             }
         };
 
         addMessageListener(listener);
-        return () => removeMessageListener(listener);
-    }, []);
+
+        if (socket) {
+            socket.addEventListener("open", fetchUsers);
+        }
+
+        return () => {
+            removeMessageListener(listener);
+            if (socket) {
+                socket.removeEventListener("open", fetchUsers);
+            }
+        };
+    }, [token, userId, socket]);
+    
 
     useEffect(() => {
         const loadSettings = async () => {
             try {
                 const response = await fetch(`${SERVER_IP}/get_settings?id=${userId}`, {
-                    headers: { 'Authorization': `Bearer ${token}` },
+                    headers: { Authorization: `Bearer ${token}` },
                 });
                 if (!response.ok) throw new Error("Failed to load settings");
                 const data = await response.json();
@@ -204,7 +217,7 @@ export default function WaiterScreen() {
     }, []);
 
     const handleVerify = (id: number) => {
-        sendJson({ command: "verify_user", user_id: id });
+        sendJson({ command: "verify_user", user_id: id, token});
         setPendingUsers((prev) => prev.filter((user) => user.id !== id));
     };
 
@@ -221,7 +234,6 @@ export default function WaiterScreen() {
     const handleThemeChange = async () => {
         const newTheme = theme === "dark" ? "light" : "dark";
         setTheme(newTheme);
-
         try {
             const updated = { ...settings, theme: newTheme };
             setSettings(updated);
@@ -230,7 +242,7 @@ export default function WaiterScreen() {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`,
+                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify({ id: userId, ...updated }),
             });
@@ -254,14 +266,13 @@ export default function WaiterScreen() {
                     {isExpanded && (
                         <View>
                             <View style={styles.divider} />
-
                             <View style={styles.que}>
                                 <Text style={styles.sex}>
                                     {item.sex === "male"
                                         ? "Is man?"
                                         : item.sex === "female"
-                                            ? "Is woman?"
-                                            : "Other"}
+                                        ? "Is woman?"
+                                        : "Other"}
                                 </Text>
                             </View>
 
@@ -290,34 +301,25 @@ export default function WaiterScreen() {
                         <TouchableOpacity onPress={() => setDropdownVisible(!dropdownVisible)} style={styles.themeToggle}>
                             <Text style={{ fontSize: 40, color: "#fff" }}>☰</Text>
                         </TouchableOpacity>
-
                     </View>
                     {dropdownVisible && (
                         <View style={styles.dropdown}>
                             <TouchableOpacity style={styles.dropdownItem} onPress={handleThemeChange}>
                                 {theme === "dark" ? <SunIcon size={35} color="#fff" /> : <MoonIcon size={35} color="#fff" />}
                             </TouchableOpacity>
-                            <View style={{
-                                height: 1,
-                                width: "100%",
-                                backgroundColor: "#666",
-                                marginVertical: 5,
-                            }} />
+                            <View style={{ height: 1, width: "100%", backgroundColor: "#666", marginVertical: 5 }} />
                             <TouchableOpacity style={styles.dropdownItem} onPress={handleLogout}>
                                 <LogoutIcon size={30} color="#FF3B30" />
                             </TouchableOpacity>
                         </View>
                     )}
-
                 </View>
                 <View style={styles.container}>
-
-
                     <FlatList
                         data={pendingUsers}
                         keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
                         renderItem={renderUser}
-                        contentContainerStyle={styles.container}
+                        contentContainerStyle={{ paddingBottom: 30 }}
                         ListEmptyComponent={<Text style={styles.empty}>No pending users</Text>}
                     />
                     {showModal && selectedUserId !== null && (
@@ -325,7 +327,7 @@ export default function WaiterScreen() {
                             visible={showModal}
                             onClose={() => setShowModal(false)}
                             onConfirm={() => {
-                                sendJson({ command: "reject_user", user_id: selectedUserId });
+                                sendJson({ command: "reject_user", user_id: selectedUserId, token });
                                 setShowModal(false);
                             }}
                             title="Confirm rejection"

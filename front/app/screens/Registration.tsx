@@ -7,7 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   Animated,
-  StyleSheet
+  StyleSheet,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
@@ -18,37 +18,27 @@ import { SERVER_IP } from "../config";
 import { useUser } from "../context/UserContext";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { themes } from "../components/colors";
+import * as Haptics from "expo-haptics";
+import FloatingDatePicker from "../components/FloatingDatePickerForReg";
 
-
-// Main registration component
 export default function RegistrationScreen() {
   const router = useRouter();
-
-  // Animation values for gender input visibility
-  const genderOpacity = useRef(new Animated.Value(0)).current;
-
-  // State variables for form fields
+  const genderHeight = useRef(new Animated.Value(70)).current;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [nickname, setNickname] = useState("");
   const [password, setPassword] = useState("");
   const [gender, setGender] = useState<string | null>(null);
-  const [day, setDay] = useState("");
-  const [month, setMonth] = useState("");
-  const [year, setYear] = useState("");
-  const [sex, setSex] = useState("other"); // male | female | other
-  const [preference, setPreference] = useState("all"); // men | women | all
-
-  // Controls animated height for gender input based on selected sex
-  const genderHeight = useRef(new Animated.Value(sex === "other" ? 70 : 0)).current;
+  const [birthday, setBirthday] = useState("");
+  const [birthdayDate, setBirthdayDate] = useState(new Date());
+  const [sex, setSex] = useState("other");
+  const [preference, setPreference] = useState("all");
   const [errorTitle, setErrorTitle] = useState("Error");
   const [errorMessage, setErrorMessage] = useState("");
   const [showError, setShowError] = useState(false);
-
+  const [missingFields, setMissingFields] = useState<string[]>([]);
   const { setUserId, setToken, theme } = useUser();
-
   const currentTheme = themes["light"];
-
 
   const styles = StyleSheet.create({
     container: {
@@ -100,7 +90,6 @@ export default function RegistrationScreen() {
       zIndex: 2,
     },
     toggle_female: {
-      textAlign: "center",
       backgroundColor: currentTheme.inputColor,
       borderTopRightRadius: 20,
       borderBottomRightRadius: 20,
@@ -116,37 +105,6 @@ export default function RegistrationScreen() {
     },
     selected_female: {
       backgroundColor: "#FF4081",
-    },
-    symbol: {
-      color: "white",
-      fontSize: 18,
-    },
-    dateInput: {
-      backgroundColor: currentTheme.inputColor,
-      color: currentTheme.textColor,
-      width: 40,
-      paddingTop: 10,
-      paddingBottom: 10,
-      fontSize: 15,
-      textAlign: "center",
-    },
-    input_dd: {
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 0,
-      borderBottomRightRadius: 0,
-      borderBottomLeftRadius: 20,
-    },
-    input_mm: {
-      borderLeftWidth: 1,
-      borderRightWidth: 1,
-      borderColor: "black",
-    },
-    input_yy: {
-      width: 60,
-      borderTopLeftRadius: 0,
-      borderTopRightRadius: 20,
-      borderBottomRightRadius: 20,
-      borderBottomLeftRadius: 0,
     },
     input_gender: {
       width: "100%",
@@ -181,7 +139,6 @@ export default function RegistrationScreen() {
       fontSize: 16,
       lineHeight: 60,
       textAlign: "center",
-      alignItems: "center",
       color: currentTheme.textColor,
     },
     gradient: {
@@ -207,8 +164,6 @@ export default function RegistrationScreen() {
     },
   });
 
-
-
   useEffect(() => {
     Animated.timing(genderHeight, {
       toValue: sex === "other" ? 70 : 0,
@@ -223,31 +178,46 @@ export default function RegistrationScreen() {
   };
 
   const handleRegister = async () => {
-    // if (!isValidEmail(email)) {
-    //   setErrorTitle("Invalid Email");
-    //   setErrorMessage("Please enter a valid email address.");
-    //   setShowError(true);
-    //   return;
-    // }
-    
-    
+    const required = [];
+    if (!name.trim()) required.push("name");
+    if (!email.trim()) required.push("email");
+    if (!nickname.trim()) required.push("nickname");
+    if (!password.trim()) required.push("password");
+    if (!birthday.trim()) required.push("birthday");
+    if (sex === "other" && !gender?.trim()) required.push("gender");
+
+    setMissingFields(required);
+
+    if (required.length > 0) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorTitle("Missing Fields");
+      setErrorMessage("Please fill in all required fields.");
+      setShowError(true);
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorTitle("Invalid Email");
+      setErrorMessage("Please enter a valid email address.");
+      setShowError(true);
+      return;
+    }
 
     try {
       const response = await fetch(SERVER_IP + "/register", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
           email,
           nickname,
           password,
           sex,
-          birthday: `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`,
+          birthday,
           gender: gender || "",
           preference,
-          bio: "", // bio is empty at registration
+          bio: "",
         }),
       });
 
@@ -258,147 +228,86 @@ export default function RegistrationScreen() {
         setShowError(true);
         return;
       }
-      
-      
 
       const json = await response.json();
-      console.log("Registration success:", json);
-
       setUserId(json.user_id);
-      setToken(json.token);  
-
+      setToken(json.token);
       router.push("./bio");
     } catch (error: any) {
       setErrorTitle("Network Error");
       setErrorMessage(error.message);
       setShowError(true);
     }
-    
-    
   };
+
+  const inputStyle = (field: string) => [styles.input, missingFields.includes(field) && { borderColor: "red", borderWidth: 2 }];
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
-        <KeyboardAwareScrollView
-                        contentContainerStyle={styles.container}
-                        enableOnAndroid={true}
-                        extraScrollHeight={20}
-                        keyboardOpeningTime={0}
-                        keyboardShouldPersistTaps="handled"
-                        enableAutomaticScroll={true}
-                    >
+          <KeyboardAwareScrollView contentContainerStyle={styles.container}>
             <Text style={styles.title}>Registration</Text>
 
-            {/* Basic user info */}
-            <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={currentTheme.inputLableColor} style={styles.input} />
-            <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={currentTheme.inputLableColor} style={styles.input} />
+            <TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={currentTheme.inputLableColor} style={inputStyle("name")} />
+            <TextInput value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={currentTheme.inputLableColor} style={inputStyle("email")} />
 
-            {/* Sex selection and date of birth */}
             <View style={[styles.row, styles.row_for_sex_and_date]}>
               <View style={styles.row}>
-                <TouchableOpacity
-                  style={[styles.toggle_male, sex === "male" && styles.selected_male]}
-                  onPress={() => setSex("male")}
-                >
-                  <View style={{ alignItems: "center" }}>
-                    <MaleIcon size={20} color="#000000" />
-                  </View>
+                <TouchableOpacity style={[styles.toggle_male, sex === "male" && styles.selected_male]} onPress={() => setSex("male")}>
+                  <MaleIcon size={20} color="#000000" />
                 </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.toggle_all, sex === "other" && styles.selected_all]}
-                  onPress={() => setSex("other")}
-                >
-                  <View style={{ alignItems: "center" }}>
-                    <Text style={styles.symbol}></Text>
-                  </View>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.toggle_female, sex === "female" && styles.selected_female]}
-                  onPress={() => setSex("female")}
-                >
-                  <View style={{ alignItems: "center" }}>
-                    <FemaleIcon size={20} color="#000000" />
-                  </View>
+                <TouchableOpacity style={[styles.toggle_all, sex === "other" && styles.selected_all]} onPress={() => setSex("other")} />
+                <TouchableOpacity style={[styles.toggle_female, sex === "female" && styles.selected_female]} onPress={() => setSex("female")}>
+                  <FemaleIcon size={20} color="#000000" />
                 </TouchableOpacity>
               </View>
-
-              <View style={styles.row}>
-                <TextInput value={day} onChangeText={setDay} placeholder="DD" placeholderTextColor={currentTheme.inputLableColor} style={[styles.dateInput, styles.input_dd]} />
-                <TextInput value={month} onChangeText={setMonth} placeholder="MM" placeholderTextColor={currentTheme.inputLableColor} style={[styles.dateInput, styles.input_mm]} />
-                <TextInput value={year} onChangeText={setYear} placeholder="YYYY" placeholderTextColor={currentTheme.inputLableColor} style={[styles.dateInput, styles.input_yy]} />
-              </View>
+              <FloatingDatePicker
+                label="Date of birth"
+                value={birthday}
+                onChange={(formattedDate, rawDate) => {
+                  setBirthday(formattedDate);
+                  setBirthdayDate(rawDate);
+                }}
+              />
             </View>
 
-            {/* Optional gender input if "other" is selected */}
-            <Animated.View
-              pointerEvents={sex === "other" ? "auto" : "none"}
-              style={{
-                width: "85%",
-                overflow: "hidden",
-                height: genderHeight,
-              }}
-            >
-              {sex === "other" || (genderHeight as any)._value > 0 ? (
+            <Animated.View pointerEvents={sex === "other" ? "auto" : "none"} style={{ width: "85%", overflow: "hidden", height: genderHeight }}>
+              {sex === "other" && (
                 <TextInput
                   value={gender ?? ""}
                   onChangeText={(text) => setGender(text === "" ? null : text)}
                   placeholder="Gender"
                   placeholderTextColor={currentTheme.inputLableColor}
-                  style={[styles.input, styles.input_gender]}
+                  style={[...inputStyle("gender"), styles.input_gender]}
                 />
-              ) : null}
+              )}
             </Animated.View>
 
-            {/* Nickname and password */}
-            <TextInput value={nickname} onChangeText={setNickname} placeholder="Nickname" placeholderTextColor={currentTheme.inputLableColor} style={styles.input} />
-            <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor={currentTheme.inputLableColor} secureTextEntry style={styles.input} />
+            <TextInput value={nickname} onChangeText={setNickname} placeholder="Nickname" placeholderTextColor={currentTheme.inputLableColor} style={inputStyle("nickname")} />
+            <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor={currentTheme.inputLableColor} secureTextEntry style={inputStyle("password")} />
 
-            {/* Preference section heading */}
             <View style={styles.lineWithText}>
               <View style={styles.line} />
               <Text style={styles.subtitle}>My preferences</Text>
               <View style={styles.line} />
             </View>
 
-            {/* Preference toggle buttons */}
             <View style={[styles.row, styles.row_for_pref]}>
-              <TouchableOpacity
-                style={[styles.prefButton, preference === "men" && styles.selected_male]}
-                onPress={() => setPreference("men")}
-              >
-                <Text style={styles.prefText}>Men</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.prefButton, preference === "all" && styles.selected_all]}
-                onPress={() => setPreference("all")}
-              >
-                <Text style={styles.prefText}>All</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.prefButton, preference === "women" && styles.selected_female]}
-                onPress={() => setPreference("women")}
-              >
-                <Text style={styles.prefText}>Women</Text>
-              </TouchableOpacity>
+              {['men', 'all', 'women'].map(pref => (
+                <TouchableOpacity key={pref} style={[styles.prefButton, preference === pref && styles[`selected_${pref === 'men' ? 'male' : pref === 'women' ? 'female' : 'all'}`]]} onPress={() => setPreference(pref)}>
+                  <Text style={styles.prefText}>{pref.charAt(0).toUpperCase() + pref.slice(1)}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
 
-            {/* Submit registration */}
-            <LinearGradient
-              colors={["#FF4081", "#F77F00"]}
-              start={{ x: 1.2, y: 0.5 }}
-              end={{ x: 0, y: 1 }}
-              locations={[0.48, 0.84]}
-              style={styles.gradient}
-            >
+            <LinearGradient colors={["#FF4081", "#F77F00"]} start={{ x: 1.2, y: 0.5 }} end={{ x: 0, y: 1 }} locations={[0.48, 0.84]} style={styles.gradient}>
               <TouchableOpacity style={styles.button} onPress={handleRegister}>
                 <Text style={styles.text}>Next</Text>
               </TouchableOpacity>
             </LinearGradient>
 
-            {/* Alert for invalid email */}
             <CustomAlertWithOneButton
               visible={showError}
               onClose={() => setShowError(false)}
@@ -408,13 +317,9 @@ export default function RegistrationScreen() {
               confirmText="OK"
             />
 
-
-
-            {/* Navigation to login screen */}
-            <TouchableOpacity onPress={() => router.replace('/')}> 
+            <TouchableOpacity onPress={() => router.replace('/')}>
               <Text style={styles.footer}>Already have account</Text>
             </TouchableOpacity>
-
           </KeyboardAwareScrollView>
         </SafeAreaView>
       </TouchableWithoutFeedback>

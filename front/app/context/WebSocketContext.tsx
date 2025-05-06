@@ -153,6 +153,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     } else if (data.command === "match") {
       handleMatchSignal(data);
     }
+    listenersRef.current.forEach((cb) => cb(data));
+
   };
 
   return (
