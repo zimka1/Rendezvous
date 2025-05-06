@@ -113,9 +113,9 @@ std::optional<std::string> get_push_token_by_user_id(int user_id) {
     return token;
 }
 
-std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids){
+std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids, int bar_id){
     std::ostringstream sql;
-    sql << "SELECT bars_users.user_id FROM bars_users WHERE user_id <> $1";
+    sql << "SELECT bars_users.user_id FROM bars_users WHERE bar_id = $2 AND user_id <> $1";
     if (!seen_ids.empty()) {
         sql << " AND user_id NOT IN (";
         for (size_t i = 0; i < seen_ids.size(); ++i) {
@@ -128,12 +128,13 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     std::string query = sql.str();
     std::cout << "SQL STRING: " << query << endl;
     std::string uid_str = std::to_string(current_user_id);
-    const char* params[1] = { uid_str.c_str() };
+    std::string bar_id_str = std::to_string(bar_id);
+    const char* params[2] = { uid_str.c_str(), bar_id_str.c_str() };
 
     PGresult* res = PQexecParams(
         db,
         query.c_str(),
-        1,            // one parameter
+        2,            // one parameter
         nullptr,      // infer param type
         params,
         nullptr,      // default lengths
@@ -154,7 +155,6 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
         return std::nullopt;
     }
     int found_id = std::stoi(PQgetvalue(res, 0, 0));
-    std::cout << "FOUND ID: " << found_id << endl;
     PQclear(res);
     return get_user_by_id(found_id);
 }

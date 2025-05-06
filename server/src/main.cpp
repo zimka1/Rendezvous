@@ -482,14 +482,16 @@ int main() {
                     }
                     json parsed = json::parse(*body);
                     if (!parsed.contains("uid") || !parsed["uid"].is_number_integer() ||
-                        !parsed.contains("uids_seen") || !parsed["uids_seen"].is_array()) {
+                        !parsed.contains("uids_seen") || !parsed["uids_seen"].is_array() || 
+                        !parsed.contains("bar_id") || !parsed["bar_id"].is_number_integer()) {
                         respond_json_error(res, "Expected integer 'uid' and array 'uids_seen'");
                         return;
                     }
                     int uid = parsed["uid"].get<int>();
+                    int bar_id = parsed["bar_id"].get<int>();
                     std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
         
-                    auto result = get_info_of_unmatched_users(uid, uids_seen);
+                    auto result = get_info_of_unmatched_users(uid, uids_seen, bar_id);
                     if (!result.has_value()) {
                         respond_row_not_found(res, "No more users");
                         return;
@@ -567,7 +569,7 @@ int main() {
             res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
-
+                cout << "Delete process started" << endl;
                 try {
                     string authHeader = *authHeader_ptr;
                     int user_id = -1;
@@ -580,7 +582,6 @@ int main() {
                         respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
             
                     try{
                         delete_user_from_bar(user_id);
@@ -588,9 +589,11 @@ int main() {
                     catch(std::runtime_error& e){
                         string msg = e.what();
                         if (msg.find("No user found") != string::npos) {
+                            cout << "Row not found" << endl;
                             respond_row_not_found(res, "User not found");
                         }
                         else {
+                            cout << "Internal server error" << endl;
                             respond_internal_server_error(res, msg);
                         }
                     }

@@ -26,7 +26,7 @@ import { MaterialIcons } from '@expo/vector-icons'
 import { Header, Footer } from '../components/menu'
 import { AppIcon } from '../components/chatListIcons'
 import { themes } from "../components/colors";
-
+import { CustomAlertWithOneButton } from "../components/customAlert";
 
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
@@ -36,11 +36,13 @@ export default function UpdatePhoto() {
   const router = useRouter()
   const { userId, token, theme, setUidsSeen } = useUser()
   const processingRef = useRef(false)
-  const [scannerEnabled, setScannerEnabled] = useState(false)
-  const [location, setLocation] = useState<{ latitude: number, longitude: number } | null>(null)
-  // ask for permission on mount
-
-
+  const [scannerEnabled, setScannerEnabled] = useState(false) 
+  const alertShownRef = useRef(false)
+  // Custom alert
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertButtonText, setAlertButtonText] = useState("");
+  const [alertVisible, setAlertVisible] = useState(false);  
   const currentTheme = themes[theme];
 
 
@@ -151,6 +153,45 @@ export default function UpdatePhoto() {
       requestPermission()
     }
   }, [permission])
+  const showAlert = (title: string, message: string, buttonText: string) => {
+    setAlertTitle(title);
+    setAlertMessage(message);
+    setAlertButtonText(buttonText);
+    setAlertVisible(true);
+  };
+  const checkLocation = async (res: Response) => {
+    const barData = await res.json()
+    console.log(barData)
+    const { latitude: barLatitude, longitude: barLongitude } = barData;
+    
+    // Calculate distance between user and bar (Haversine formula)
+    let userLocation = await Location.getCurrentPositionAsync({})
+    const distance = getDistance(
+      userLocation.coords.latitude, userLocation.coords.longitude,
+      barLatitude, barLongitude
+    )
+    console.log(distance)
+
+    if (distance <= 100) {
+      // User is within 100 meters of the bar, navigate to the next screen
+      router.replace('./mainDisplay') // replace with the actual next screen route
+    } 
+    else {
+      console.log("Distance is much more")
+      const delRes = fetch(`${SERVER_IP}/delete_user_from_bar`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ uid: userId }),
+      });
+      console.log("alertShownRef.current before:", alertShownRef.current)
+      alertShownRef.current = true
+      showAlert("You are too far from the bar", "Please move closer", 'Ok');
+      setUidsSeen([]);
+      //resetScanner();
+    }
+  }
 
   useEffect(() => {
     const getUserLocation = async () => {
@@ -160,12 +201,6 @@ export default function UpdatePhoto() {
         return
       }
       
-      let userLocation = await Location.getCurrentPositionAsync({})
-      setLocation({
-        latitude: userLocation.coords.latitude,
-        longitude: userLocation.coords.longitude,
-      })
-     // Alert.alert('Coords', `Latitude: ${userLocation.coords.latitude}, Longitude: ${userLocation.coords.longitude}`);
       try {
         const res = await fetch(`${SERVER_IP}/check_user_bars`, {
           method: 'POST',
@@ -174,38 +209,18 @@ export default function UpdatePhoto() {
           },
           body: JSON.stringify({ uid: userId }),
         })
-        
         if (!res.ok) {
+          console.log("RES:", res)
           return;
         }
-        const barData = await res.json()
-        console.log(barData)
-        const { latitude: barLatitude, longitude: barLongitude } = barData;
-        
-        // Calculate distance between user and bar (Haversine formula)
-
-        const distance = getDistance(
-          userLocation.coords.latitude, userLocation.coords.longitude,
-          barLatitude, barLongitude
-        )
-        console.log(distance)
-
-        if (distance <= 100) {
-          // User is within 30 meters of the bar, navigate to the next screen
-          router.replace('./mainDisplay') // replace with the actual next screen route
-        } else {
-          Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
-          setUidsSeen([]) // TODO maybe fix
-        }
-        
-
-      } catch (e) {
-        Alert.alert('Error', 'This bar is not in our database ☹️')
+        await checkLocation(res);
+      } catch (e: any) {
+        Alert.alert('Error', 'Sorry, but this bar is no more connected to our app')
       }
     }
-
     getUserLocation()
   }, [])
+
   // Function that calucaltes user distance from the bar
   const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
     console.log(lat1, lon1, lat2, lon2)
@@ -228,6 +243,7 @@ export default function UpdatePhoto() {
     )
   }
 
+
   const uploadBarInfo = async (barId: number, tableId: number) => {
     console.log(barId, userId, tableId)
     try {
@@ -248,34 +264,13 @@ export default function UpdatePhoto() {
           },
           body: JSON.stringify({ uid: userId }),
         })
-        
         if (!res.ok) Alert.alert('Please restart app', `QR code not fine or mayber server`);
-        const barData = await res.json()
-        const { latitude: barLatitude, longitude: barLongitude } = barData;
         
         // Calculate distance between user and bar (Haversine formula)
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') throw new Error('Need location permission');
 
-        const currentLocation = await Location.getCurrentPositionAsync({});
-        const distance = getDistance(
-          currentLocation.coords.latitude,
-          currentLocation.coords.longitude,
-          barLatitude,
-          barLongitude
-        );
-        console.log(distance)
-        if (distance <= 100) {
-          // User is within 30 meters of the bar, navigate to the next screen
-          router.replace('./mainDisplay') 
-        } else {
-          Alert.alert('You are too far from the bar', 'Please move closer to the bar.')
-          setUidsSeen([])
-          //router.replace('./qrCodeScanner')
-          return;
-        }
-        
-
+        await checkLocation(res);
 
       } catch (e) {
         Alert.alert('Error', 'This bar is not in our database ☹️')
@@ -288,21 +283,22 @@ export default function UpdatePhoto() {
   }
 
   const handleBarcodeScanned = ({ data }: BarcodeScanningResult) => {
+    if(alertShownRef.current) return
     if (processingRef.current) return
     processingRef.current = true
     setScanning(false)
 
-    // Quick parser for "bar_id=1;table_num=9"
+    // Parser for the QR code
     const parts = data.split(';')
     const obj: Record<string, number> = {}
 
     for (let part of parts) {
       const [key, val] = part.split('=')
-      if (!key || !val) {
+      if ((!key || !val) && !alertShownRef.current) {
         processingRef.current = false
-        return Alert.alert('Invalid QR', 'Malformed data', [
-          { text: 'OK', onPress: () => setScanning(true) }
-        ])
+        alertShownRef.current = true
+        showAlert("Invalid QR" , "", "Scan new")
+        return;
       }
       obj[key.trim()] = parseInt(val, 10)
     }
@@ -311,10 +307,12 @@ export default function UpdatePhoto() {
     const table_num = obj['table_num']
 
     if (typeof bar_id !== 'number' || typeof table_num !== 'number') {
-      return Alert.alert('Invalid QR', 'Couldn’t find bar_id or table_num', [
-        { text: 'OK', onPress: () => setScanning(true) }
-      ])
+      processingRef.current = false
+      alertShownRef.current = true
+      showAlert("Invalid QR" , "", "Scan new")
+      return;
     }
+
     Alert.alert(
       'Join Bar?',
       `Bar #${bar_id}, table #${table_num}`,
@@ -332,6 +330,13 @@ export default function UpdatePhoto() {
       ],
       { cancelable: false }
     )
+  }
+
+  const resetScanner = () => {
+    setAlertVisible(false)
+    processingRef.current = false
+    setScannerEnabled(false)
+    alertShownRef.current = false
   }
 
   return (
@@ -380,7 +385,7 @@ export default function UpdatePhoto() {
           {scannerEnabled && (
             <GradientButton
               title="Cancel"
-              onPress={() => setScannerEnabled(false)}
+              onPress={resetScanner}
               width={200}
               height={60}
               containerStyle={{
@@ -393,6 +398,14 @@ export default function UpdatePhoto() {
         </View>
         <Footer enableMainDisplay={true} />
       </View>
+      <CustomAlertWithOneButton
+                      visible={alertVisible}
+                      onClose={() => setAlertVisible(false)}
+                      onConfirm={resetScanner}
+                      title={alertTitle}
+                      message={alertMessage}
+                      confirmText={alertButtonText}
+                  />
     </SafeAreaView>
   )
 }

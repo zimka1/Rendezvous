@@ -7,6 +7,12 @@
 using namespace std;
 // …
 
+
+
+// auto push_token_opt = get_push_token_by_user_id(user_to);
+// if (push_token_opt.has_value()) {
+//     send_push_notification(push_token_opt.value(), "New message", message);
+// }
 void process_match_two_users(nlohmann::json parsed_data,
                              uWS::WebSocket<false, true, UserData>* ws) {
     try {
