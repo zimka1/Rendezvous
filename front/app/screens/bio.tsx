@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import {
+    Alert,
     Keyboard,
-    TouchableWithoutFeedback,
-    View,
+    KeyboardAvoidingView,
+    Platform,
+    StyleSheet,
     Text,
     TextInput,
     TouchableOpacity,
-    Alert,
-    StyleSheet
+    TouchableWithoutFeedback,
+    View
 } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,21 +18,20 @@ import { SERVER_IP } from "../config";
 import { useUser } from "../context/UserContext";
 import { themes } from "../components/colors";
 
-
 // Bio input screen after registration
 export default function BioScreen() {
     const [bio, setBio] = useState('');
+    const [loading, setLoading] = useState(false);
     const router = useRouter();
     const { userId, token, theme } = useUser();
 
-    const currentTheme = themes["light"];
+    const currentTheme = themes["light"]; // or themes[theme] if dynamic
 
     const styles = StyleSheet.create({
         container: {
             flex: 1,
             backgroundColor: currentTheme.containerColor,
             padding: 24,
-            width: '100%'
         },
         title: {
             color: currentTheme.textColor,
@@ -40,14 +41,11 @@ export default function BioScreen() {
             marginBottom: 40,
         },
         textAreaContainer: {
-          width: '95%',  
-          marginLeft: 'auto',
-          marginRight: 'auto',
+            width: '100%',
         },
         textArea: {
             backgroundColor: currentTheme.inputColor,
             color: currentTheme.textColor,
-            width: '100%',
             padding: 16,
             borderRadius: 24,
             height: 400,
@@ -57,16 +55,15 @@ export default function BioScreen() {
         counter: {
             color: currentTheme.inputLableColor,
             textAlign: 'left',
-            marginLeft:20,
             fontSize: 14,
             marginTop: 5,
             marginBottom: 32,
+            marginLeft: 4,
         },
         buttonWrapper: {
             width: 130,
             height: 60,
-            marginLeft: 'auto',
-            marginRight: 'auto',
+            alignSelf: 'center',
             borderRadius: 10,
         },
         button: {
@@ -81,6 +78,9 @@ export default function BioScreen() {
     });
 
     const handleUpdateBio = async () => {
+        if (loading) return;
+
+        setLoading(true);
         try {
             const response = await fetch(SERVER_IP + "/update_user", {
                 method: "PUT",
@@ -90,7 +90,7 @@ export default function BioScreen() {
                 },
                 body: JSON.stringify({
                     id: userId,
-                    bio: bio,
+                    bio: bio.trim(),
                 }),
             });
 
@@ -102,7 +102,6 @@ export default function BioScreen() {
             }
 
             console.log("Bio updated successfully");
-
             router.replace({
                 pathname: "./updatePhoto",
                 params: { from: "bio" },
@@ -111,6 +110,8 @@ export default function BioScreen() {
         } catch (error: any) {
             console.error("Network error:", error);
             Alert.alert("Network Error", error.message);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -120,20 +121,25 @@ export default function BioScreen() {
 
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
                 <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
-                    <View style={styles.container}>
-                        <Text style={styles.title}>Tell us{"\n"}about you</Text>
+                    <KeyboardAvoidingView
+                        style={styles.container}
+                        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                    >
+                        <View>
+                            <Text style={styles.title}>Tell us{"\n"}about you</Text>
 
-                        <View style={styles.textAreaContainer}>
-                            <TextInput
-                                value={bio}
-                                onChangeText={setBio}
-                                placeholder="Enter info here..."
-                                placeholderTextColor={currentTheme.inputLableColor}
-                                multiline
-                                maxLength={100}
-                                style={styles.textArea}
-                            />
-                            <Text style={styles.counter}>{bio.length}/100</Text>
+                            <View style={styles.textAreaContainer}>
+                                <TextInput
+                                    value={bio}
+                                    onChangeText={setBio}
+                                    placeholder="Enter info here..."
+                                    placeholderTextColor={currentTheme.inputLableColor}
+                                    multiline
+                                    maxLength={100}
+                                    style={styles.textArea}
+                                />
+                                <Text style={styles.counter}>{bio.length}/100</Text>
+                            </View>
                         </View>
 
                         <LinearGradient
@@ -143,10 +149,12 @@ export default function BioScreen() {
                             style={styles.buttonWrapper}
                         >
                             <TouchableOpacity style={styles.button} onPress={handleUpdateBio}>
-                                <Text style={styles.buttonText}>Next</Text>
+                                <Text style={styles.buttonText}>
+                                    {loading ? "..." : "Next"}
+                                </Text>
                             </TouchableOpacity>
                         </LinearGradient>
-                    </View>
+                    </KeyboardAvoidingView>
                 </SafeAreaView>
             </TouchableWithoutFeedback>
         </>
