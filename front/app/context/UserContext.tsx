@@ -76,8 +76,6 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   };
   
 
-  
-
   const setVerified = async (value: boolean) => {
     setVerifiedState(value);
     await AsyncStorage.setItem("verified", value ? "true" : "false");
@@ -88,21 +86,6 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     else await AsyncStorage.removeItem("user_id");
   };
 
-  const setUidsSeen = async (ids: number[]) => {
-    console.log('SET uids_seen:', ids);
-    await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
-    setUidsSeenState(ids);
-  };
-
-  const addUidSeen = async (id: number) => {
-    console.log('ADDING uid:', id, 'to:', uids_seen);
-    setUidsSeenState(prev => {
-      const newUids = prev.includes(id) ? prev : [...prev, id];
-      console.log('NEW uids_seen:', newUids);
-      AsyncStorage.setItem('uids_seen', JSON.stringify(newUids)); // Не ждём завершения
-      return newUids;
-    });
-  };
 
   const resetUserContext = async () => {
     setUserIdState(null);

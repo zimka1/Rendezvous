@@ -271,9 +271,6 @@ int main() {
             res->onData([res, body](std::string_view data, bool last) mutable {
                 body->append(data);
                 if (!last) return;
-
-                cout << "LOGIN" << endl;
-
                 try {
                     json parsed = json::parse(*body);
                     string email = parsed["email"];
@@ -916,8 +913,7 @@ int main() {
                     try {
                         json parsed = json::parse(message);
                         string command = parsed["command"];
-
-                        cout << "command " << command << endl;
+                        cout << "Command " << command << endl;
                         string token;
                         int user_id = -1;
                         if (!parsed.contains("token")) {
@@ -932,7 +928,6 @@ int main() {
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;
                         
-                        cout << "CHOOSE" << ' ' << it->second << ' ' << user_id << endl;
                         switch (it->second) {
                             case 1: process_private_msg(parsed, ws); break;
                             case 2: process_login(user_id, ws); break;

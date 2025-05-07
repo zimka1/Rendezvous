@@ -110,7 +110,6 @@ export default function LoginScreen() {
     
     
     const sendLogin = async () => {
-        console.log("Sending fetch to:", SERVER_IP + "/login");
         try {
 
             const response = await fetch(SERVER_IP + "/login", {
@@ -118,7 +117,6 @@ export default function LoginScreen() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password }),
             });
-            console.log("send");
 
             const status = response.status;
             const text = await response.text();

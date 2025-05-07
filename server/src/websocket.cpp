@@ -188,8 +188,6 @@ void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
 
 
 void process_check_verification_result(int user_id, uWS::WebSocket<false, true, UserData>* ws) {
-    cout << "check" << endl;
-
     const char* sql = "SELECT reviewed FROM users WHERE id = $1";
     std::string id_str = std::to_string(user_id);
     const char* params[1] = { id_str.c_str() };
