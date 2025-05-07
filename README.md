@@ -16,6 +16,7 @@
 - [x] Notification after 5 mins (Assigned to Zinmitski)
 - [ ] Permission handling (Assigned to Kuzin)
 - [ ] Working in offline mode, probably queue for all calls of APIs(Assigned to Kuzin)
+- [ ] Make API test for get_unmatched_user_info (Assigned to Zimnitski)
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
