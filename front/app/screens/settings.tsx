@@ -11,6 +11,7 @@ import {
 import { Stack, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useUser } from "../context/UserContext";
+import { useWebSocket } from "../context/WebSocketContext";
 import { SERVER_IP } from "../config";
 import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { Header, Footer } from '../components/menu';
@@ -23,6 +24,7 @@ import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 export default function SettingsScreen() {
     const router = useRouter();
     const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext } = useUser();
+    const { disconnect } = useWebSocket();
 
 
     const [settings, setSettings] = useState({
@@ -35,7 +37,7 @@ export default function SettingsScreen() {
         preference: "all"
     });
 
-    const [preference, setPreference] = useState<"male" | "female" | "all">("all");
+    const [preference, setPreference] = useState<"men" | "women" | "all">("all");
 
 
     const [tempAgeRange, setTempAgeRange] = useState<[number, number]>([18, 30]);
@@ -51,6 +53,7 @@ export default function SettingsScreen() {
     const currentTheme = themes[theme];
 
     const handleLogout = async () => {
+        disconnect();
         await AsyncStorage.clear();
         try {
             await resetUserContext();
@@ -264,10 +267,10 @@ export default function SettingsScreen() {
                                 <Text style={styles.preferenceLabel}>Preferences</Text>
                                 <View style={styles.row}>
                                     <TouchableOpacity
-                                        style={[styles.toggle_male, preference === "male" && styles.selected_male]}
+                                        style={[styles.toggle_male, preference === "men" && styles.selected_male]}
                                         onPress={() => {
-                                            setPreference("male");
-                                            updateSettings({ preference: "male" });
+                                            setPreference("men");
+                                            updateSettings({ preference: "men" });
                                         }}
                                     >
                                         <MaleIcon size={20} color="#000000" />
@@ -282,10 +285,10 @@ export default function SettingsScreen() {
                                     />
 
                                     <TouchableOpacity
-                                        style={[styles.toggle_female, preference === "female" && styles.selected_female]}
+                                        style={[styles.toggle_female, preference === "women" && styles.selected_female]}
                                         onPress={() => {
-                                            setPreference("female");
-                                            updateSettings({ preference: "female" });
+                                            setPreference("women");
+                                            updateSettings({ preference: "women" });
                                         }}
                                     >
                                         <FemaleIcon size={20} color="#000000" />

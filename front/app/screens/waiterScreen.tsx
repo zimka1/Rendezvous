@@ -26,20 +26,26 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 
 export default function WaiterScreen() {
     const router = useRouter();
-    const { socket, sendJson, addMessageListener, removeMessageListener } = useWebSocket();
+    const { socket, sendJson, addMessageListener, removeMessageListener, disconnect } = useWebSocket();
+
     const [pendingUsers, setPendingUsers] = useState<any[]>([]);
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [dropdownVisible, setDropdownVisible] = useState(false);
 
-    const { userId, token, theme, setTheme, setToken, setUserId } = useUser();
+    const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext } = useUser();
     const [settings, setSettings] = useState<any>({});
 
     const handleLogout = async () => {
+        disconnect();
         await AsyncStorage.clear();
-        setToken(null);
-        setUserId(null);
+        try {
+            await resetUserContext();
+            router.replace("/");
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
         setTheme("dark");
         router.replace("/");
     };

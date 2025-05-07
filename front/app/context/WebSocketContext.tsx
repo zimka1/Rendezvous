@@ -20,6 +20,7 @@ type WebSocketContextType = {
   setInChat: () => void;
   setOutOfChat: () => void;
   reconnect: () => void;
+  disconnect: () => void;
   inChat: boolean;
 };
 
@@ -33,6 +34,7 @@ const WebSocketContext = createContext<WebSocketContextType>({
   setInChat: () => {},
   setOutOfChat: () => {},
   reconnect: () => {},
+  disconnect: () => {},
   inChat: false,
 });
 
@@ -46,6 +48,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const isWaitingReconnectRef = useRef(false);
   const isManualReconnectRef = useRef(false);
   const { token, isRestoring } = useUser();
+  const isManualDisconnectRef = useRef(false);
+
 
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   const [appState, setAppState] = useState(AppState.currentState);
@@ -99,10 +103,25 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
     ws.onclose = (e) => {
       console.warn("[WebSocket] Disconnected");
+
+      if (isManualDisconnectRef.current) {
+        isManualDisconnectRef.current = false;
+        return;
+      }
+      
       if (!isWaitingReconnectRef.current && appStateRef.current === "active") {
         setShowConnectionAlert(true);
       }
     };
+  };
+
+  const disconnect = () => {
+    isManualDisconnectRef.current = true;
+    if (socketRef.current) {
+      socketRef.current.close();
+      socketRef.current = null;
+      setSocket(null);
+    }
   };
 
   useEffect(() => {
@@ -204,6 +223,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         setOutOfChat,
         inChat,
         reconnect,
+        disconnect
       }}
     >
       {children}

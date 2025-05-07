@@ -33,8 +33,8 @@
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
+- [x] Chats from the match table (Assigned to Zimnitski)
 - [ ] Swipe and like mechanism via web socket (Assigned to Kuzin)
 - [ ] Match logic via database has to be fixed(one user could create a match)
-- [ ] Chats from the match table (Assigned to Zimnitski)
 - [ ] Notification sends everyone when message is sent and pushtokens at all (Assigned to Zimnitski)
 - [ ] Check by preference on the main display (Assigned to Kuzin)
