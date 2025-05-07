@@ -463,7 +463,7 @@ void login(string& email, string& password, int& user_id, std::string& role, std
         throw std::runtime_error("Invalid email or password");
     }
 
-    if (!reviewed) {
+    if (!reviewed && role == "user") {
         PQclear(result);
         throw std::runtime_error("Your account is awaiting review.");
     }

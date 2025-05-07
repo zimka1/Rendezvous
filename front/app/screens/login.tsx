@@ -118,8 +118,20 @@ export default function LoginScreen() {
             });
 
             if (!response.ok) {
+                const status = response.status;
                 const errorText = await response.text();
-                showAlert("Login could not be done", "Yout account is waiting for verification by waiter", "OK");
+            
+                console.warn("Login failed. Status:", status);
+                console.warn("Error message from server:", errorText);
+            
+                if (status === 401) {
+                    showAlert("Login could not be done", "Wrong email or password", "OK");
+                } else if (status === 403) {
+                    showAlert("Login could not be done", "Yout account is waiting for verification by waiter", "OK");
+                } else {
+                    showAlert("Login could not be done", "Something went wrong", "OK");
+                }
+            
                 return;
             }
 
@@ -155,7 +167,7 @@ export default function LoginScreen() {
 
     const handleLogin = () => {
         if (!email || !password) {
-            showAlert("Missing Fields", "Please enter both email and password.", "OK");
+            showAlert("Login could not be done", "Please enter both email and password.", "OK");
             return;
         }
         sendLogin();

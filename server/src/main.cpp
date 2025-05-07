@@ -290,7 +290,7 @@ int main() {
                             return;
                         }
                         else if (msg.find("Invalid") != string::npos) {
-                            respond_row_not_found(res, "This account is not registered");
+                            respond_unauthorized(res, "This account is not registered");
                             return;
                         }
                         respond_internal_server_error(res, e.what());

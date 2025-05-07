@@ -135,7 +135,7 @@ void process_match_two_users(nlohmann::json parsed_data,
 
 
 void process_get_pending_users(uWS::WebSocket<false, true, UserData>* ws) {
-    const char* sql = "SELECT id, name, nickname, sex FROM users WHERE reviewed = FALSE";
+    const char* sql = "SELECT id, name, nickname, sex, role FROM users WHERE reviewed = FALSE AND role = 'user'";
     PGresult* res = PQexec(db, sql);
 
     json users = json::array();

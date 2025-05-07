@@ -95,7 +95,7 @@ class TestLogin:
             "email": "nonexistent@example.com",
             "password": user_payload["password"]
         })
-        assert r.status_code == 404, "Expected 404 for wrong email"
+        assert r.status_code == 401, "Expected 404 for wrong email"
         print("Login with wrong email correctly failed")
 
     def test_login_wrong_password(self, user_payload):
@@ -103,7 +103,7 @@ class TestLogin:
             "email": user_payload["email"],
             "password": "wrongpassword"
         })
-        assert r.status_code == 404, "Expected 404 for wrong password"
+        assert r.status_code == 401, "Expected 404 for wrong password"
         print("Login with wrong password correctly failed")
 
     def test_login_no_payload(self):
