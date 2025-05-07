@@ -94,7 +94,7 @@ class TestLogin:
             "email": "nonexistent@example.com",
             "password": user_payload["password"]
         })
-        assert r.status_code in [400, 404]
+        assert r.status_code == 404
         print("Login with wrong email correctly failed")
 
     def test_login_wrong_password(self, user_payload):
@@ -102,17 +102,17 @@ class TestLogin:
             "email": user_payload["email"],
             "password": "wrongpassword"
         })
-        assert r.status_code in [400, 404]
+        assert r.status_code == 404
         print("Login with wrong password correctly failed")
 
     def test_login_no_payload(self):
         r = requests.post(f"{BASE_URL}/login")
-        assert r.status_code in [400, 500]
+        assert r.status_code == 400
         print("Login with no payload failed as expected")
 
     def test_login_missing_password(self, user_payload):
         r = requests.post(f"{BASE_URL}/login", json={"email": user_payload["email"]})
-        assert r.status_code in [400, 500]
+        assert r.status_code == 400
         print("Login with missing password failed as expected")
 
 class TestSettings:
@@ -139,7 +139,7 @@ class TestSettings:
             "theme": 123
         }
         r = requests.put(f"{BASE_URL}/update_settings", json=bad_payload, headers=headers)
-        assert r.status_code in [400, 500]
+        assert r.status_code == 400
         print("Invalid settings data was rejected")
 
     def test_update_settings_missing_token(self, settings_payload):
@@ -166,7 +166,7 @@ class TestUser:
     def test_update_user_empty_payload(self, auth_data):
         headers = {"Authorization": f"Bearer {auth_data['token']}"}
         r = requests.put(f"{BASE_URL}/update_user", json={}, headers=headers)
-        assert r.status_code in [200, 400]
+        assert r.status_code == 200 # TODO What code we want to see here
         print("Empty update_user payload handled")
 
     def test_get_user_invalid_token(self):
@@ -209,7 +209,7 @@ class TestBar:
     def test_add_user_to_bar_missing_fields(self, auth_data):
         headers = {"Authorization": f"Bearer {auth_data['token']}"}
         r = requests.post(f"{BASE_URL}/add_user_to_bar", json={}, headers=headers)
-        assert r.status_code in [400, 500]
+        assert r.status_code == 400
         print("Bar join failed due to missing fields")
 
     def test_delete_user_from_bar_twice(self, auth_data, bar_payload):
@@ -221,7 +221,7 @@ class TestBar:
         assert r1.status_code == 200
         # Second delete should fail (already removed)
         r2 = requests.delete(f"{BASE_URL}/delete_user_from_bar", json={}, headers=headers)
-        assert r2.status_code in [404, 500]
+        assert r2.status_code == 404
         print("Second bar removal correctly failed")
 
 class TestPhoto:
@@ -269,5 +269,5 @@ class TestPhoto:
     def test_get_photo_invalid_id(self, auth_data):
         headers = {"Authorization": f"Bearer {auth_data['token']}"}
         r = requests.get(f"{BASE_URL}/get_photo?id=9999999", headers=headers)
-        assert r.status_code in [404, 400]
+        assert r.status_code == 404
         print("Get photo with nonexistent ID failed as expected")
