@@ -189,7 +189,6 @@ export default function UpdatePhoto() {
 
       // build form
       const form = new FormData()
-      form.append('uid', String(userId))
       form.append('photo', {
         uri,
         name: 'profile.jpg',

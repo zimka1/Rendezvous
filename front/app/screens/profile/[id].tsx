@@ -201,7 +201,7 @@ export default function ProfileScreen() {
             try {
                 // Fetch both user info and photo in parallel
                 const [infoResponse, photo] = await Promise.all([
-                    fetch(`${SERVER_IP}/get_user?id=${id}`, {
+                    fetch(`${SERVER_IP}/get_user`, {
                         method: "GET",
                         headers: {
                             Authorization: "Bearer " + token,

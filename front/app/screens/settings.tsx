@@ -60,7 +60,7 @@ export default function SettingsScreen() {
     useEffect(() => {
         const loadSettings = async () => {
             try {
-                const response = await fetch(`${SERVER_IP}/get_settings?id=${userId}`, {
+                const response = await fetch(`${SERVER_IP}/get_settings`, {
                     headers: { 'Authorization': `Bearer ${token}` },
                 });
                 if (!response.ok) throw new Error("Failed to load settings");

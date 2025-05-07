@@ -332,15 +332,10 @@ int main() {
             res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
                     std::string authHeader = *authHeader_ptr;
-                    std::string_view idParam = req->getQuery("id");
-                    if (idParam.empty()) {
-                        respond_json_error(res, "Missing user ID in query");
-                        return;
-                    }
+                    int user_id = -1;
 
-                    int user_id = std::stoi(std::string(idParam));
                     try {
-                        verify_token(authHeader);
+                        user_id = verify_token(authHeader);
                     } catch (const std::invalid_argument& e) {
                         respond_unauthorized(res, e.what());
                         return;
@@ -422,17 +417,12 @@ int main() {
 
             res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
-                    std::string_view idParam = req->getQuery("id");
                     std::string authHeader = *authHeader_ptr;
-                    if (idParam.empty()) {
-                        respond_json_error(res, "Missing user ID in query");
-                        return;
-                    }
 
-                    int user_id = std::stoi(std::string(idParam));
+                    int user_id = -1;
                     
                     try {
-                        verify_token(authHeader);
+                        user_id = verify_token(authHeader);
                     } catch (const std::invalid_argument& e) {
                         respond_unauthorized(res, e.what());
                         return;
@@ -459,6 +449,70 @@ int main() {
                 std::cout << "get_user aborted by client\n";
             });
         })
+
+
+        /* Update user information */
+        .put("/update_user", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
+            std::shared_ptr<string> body = std::make_shared<string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
+                body->append(data);
+                if (!last) return;
+
+                try {
+                    string authHeader = *authHeader_ptr;
+                    int user_id = -1;
+                    try {
+                        user_id = verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
+
+                    json parsed = json::parse(*body);
+
+                    string name;
+                    string nickname;
+                    string birthday;
+                    string bio;
+
+                    if (parsed.contains("name") && !parsed["name"].is_null()) name = parsed["name"];
+                    if (parsed.contains("nickname") && !parsed["nickname"].is_null()) nickname = parsed["nickname"];
+                    if (parsed.contains("birthday") && !parsed["birthday"].is_null()) birthday = parsed["birthday"];
+                    if (parsed.contains("bio") && !parsed["bio"].is_null()) bio = parsed["bio"];
+
+                    std::string error_message;
+
+                    if (name.empty() && nickname.empty() && birthday.empty()) {  
+                        if (!update_user_bio_in_db(user_id, bio, error_message)) {
+                            respond_internal_server_error(res, error_message);
+                            return;
+                        }
+                    } 
+                    else {
+                        if (!update_user_in_db(user_id, name, nickname, birthday, bio, error_message)) {
+                            respond_internal_server_error(res, error_message);
+                            return;
+                        }
+                    }
+
+                    respond_ok_json(res, "User updated");
+
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, e.what());
+                    }
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Update aborted by client" << std::endl;
+            });
+        })
+
 
         /* Get information about user that wasn't seen by the user that sent request. There is an array that passed via 
          * JSON to this function, array contains all users that were already seen by the active user */
@@ -672,69 +726,6 @@ int main() {
         })
 
 
-        /* Update user information */
-        .put("/update_user", [](uWS::HttpResponse<false>* res, uWS::HttpRequest* req) {
-            std::shared_ptr<string> body = std::make_shared<string>();
-            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
-                body->append(data);
-                if (!last) return;
-
-                try {
-                    string authHeader = *authHeader_ptr;
-                    int user_id = -1;
-                    try {
-                        user_id = verify_token(authHeader);
-                    } catch (const std::invalid_argument& e) {
-                        respond_unauthorized(res, e.what());
-                        return;
-                    } catch (const std::exception& e) {
-                        respond_internal_server_error(res, e.what()); 
-                        return;
-                    }
-
-                    json parsed = json::parse(*body);
-
-                    string name;
-                    string nickname;
-                    string birthday;
-                    string bio;
-
-                    if (parsed.contains("name") && !parsed["name"].is_null()) name = parsed["name"];
-                    if (parsed.contains("nickname") && !parsed["nickname"].is_null()) nickname = parsed["nickname"];
-                    if (parsed.contains("birthday") && !parsed["birthday"].is_null()) birthday = parsed["birthday"];
-                    if (parsed.contains("bio") && !parsed["bio"].is_null()) bio = parsed["bio"];
-
-                    std::string error_message;
-
-                    if (name.empty() && nickname.empty() && birthday.empty()) {  
-                        if (!update_user_bio_in_db(user_id, bio, error_message)) {
-                            respond_internal_server_error(res, error_message);
-                            return;
-                        }
-                    } 
-                    else {
-                        if (!update_user_in_db(user_id, name, nickname, birthday, bio, error_message)) {
-                            respond_internal_server_error(res, error_message);
-                            return;
-                        }
-                    }
-
-                    respond_ok_json(res, "User updated");
-
-                } catch (const std::exception& e) {
-                    if (!res->hasResponded()) {
-                        respond_json_error(res, e.what());
-                    }
-                }
-            });
-
-            res->onAborted([]() {
-                std::cout << "Update aborted by client" << std::endl;
-            });
-        })
-
-
         /* Post photo for user */
         .post("/post_photo", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();
@@ -755,7 +746,7 @@ int main() {
                 try {
                     auto parts = parse_multipart(*body, boundary);
         
-                    if (parts.count("uid") == 0 || parts.count("photo") == 0) {
+                    if (parts.count("photo") == 0) {
                         throw std::runtime_error("Missing required fields (uid or photo)");
                     }
         
@@ -795,6 +786,53 @@ int main() {
         
             res->onAborted([]() {
                 std::cout << "Photo upload aborted by client" << std::endl;
+            });
+        })
+
+        /* Get photo of some user */
+        .get("/get_photo", [](auto* res, auto* req) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+
+            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
+                try {
+                    std::string_view idParam = req->getQuery("id");
+                    if (idParam.empty()) {
+                        respond_json_error(res, "Missing user ID in query");
+                        return;
+                    }
+
+                    int user_id = std::stoi(std::string(idParam));
+
+                    std::string authHeader = std::string(req->getHeader("authorization"));
+
+                    try {
+                        verify_token(authHeader);
+                    } catch (const std::invalid_argument& e) {
+                        respond_unauthorized(res, e.what());
+                        return;
+                    } catch (const std::exception& e) {
+                        respond_internal_server_error(res, e.what()); 
+                        return;
+                    }
+
+                    auto photoOpt = get_photo_by_id(user_id);
+                    if (!photoOpt.has_value()) {
+                        respond_row_not_found(res, "User not found or has no photo");
+                        return;
+                    }
+                    auto& photo = photoOpt.value();
+                    respond_ok_photo(res, std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
+
+                } catch (const std::exception& e) {
+                    if (!res->hasResponded()) {
+                        respond_json_error(res, e.what());
+                    }
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Get photo aborted by client\n";
             });
         })
 
@@ -850,57 +888,8 @@ int main() {
                 std::cout << "Push token save aborted by client\n";
             });
         })
-
-
-        /* Get photo of some user */
-        .get("/get_photo", [](auto* res, auto* req) {
-            std::shared_ptr<std::string> body = std::make_shared<std::string>();
-            std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
-
-            res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
-                try {
-                    std::string_view idParam = req->getQuery("id");
-                    if (idParam.empty()) {
-                        respond_json_error(res, "Missing user ID in query");
-                        return;
-                    }
-
-                    int user_id = std::stoi(std::string(idParam));
-
-                    std::string authHeader = std::string(req->getHeader("authorization"));
-
-                    try {
-                        verify_token(authHeader);
-                    } catch (const std::invalid_argument& e) {
-                        respond_unauthorized(res, e.what());
-                        return;
-                    } catch (const std::exception& e) {
-                        respond_internal_server_error(res, e.what()); 
-                        return;
-                    }
-
-                    auto photoOpt = get_photo_by_id(user_id);
-                    if (!photoOpt.has_value()) {
-                        respond_row_not_found(res, "User not found or has no photo");
-                        return;
-                    }
-                    auto& photo = photoOpt.value();
-                    respond_ok_photo(res, std::string(reinterpret_cast<const char*>(photo.data()), photo.size()));
-
-                } catch (const std::exception& e) {
-                    if (!res->hasResponded()) {
-                        respond_json_error(res, e.what());
-                    }
-                }
-            });
-
-            res->onAborted([]() {
-                std::cout << "Get photo aborted by client\n";
-            });
-        })
-
-
-                // === WebSocket ===
+    
+          // === WebSocket ===
         .ws<UserData>("/*", {
                 .idleTimeout = 30,
                 .open = [](auto* ws) {
