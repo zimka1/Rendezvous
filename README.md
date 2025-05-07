@@ -25,7 +25,7 @@
 - [ ] Screen with user table animation (Assigned to Kuzin)
 - [ ] Route from the footer change (Assigned to Kuzin)
 - [ ] Match photo display when matched (Assigned to Kuzin)
-- [ ] Add preference changing in settings display (Assigned to Zimnitski)
+- [x] Add preference changing in settings display (Assigned to Zimnitski)
 - [ ] Show table number on the main (Assigned to Kuzin)
 - [ ] Internet Disconnection UAT 8 (Assigned to Kuzin)
 - [ ] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin)
