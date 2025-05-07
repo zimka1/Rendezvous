@@ -287,10 +287,6 @@ export default function LoginScreen() {
                             style={styles.input}
                         />
 
-                        <TouchableOpacity style={styles.googleButton} onPress={handleGoogleSignIn}>
-                            <GoogleIcon size={20} />
-                            <Text style={styles.googleText}>Sign in with Google</Text>
-                        </TouchableOpacity>
 
                         <LinearGradient
                             colors={["#F77F00", "#FF4081"]}

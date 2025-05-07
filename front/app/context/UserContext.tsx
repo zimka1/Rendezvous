@@ -95,6 +95,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     setThemeState("dark");
     setRoleState(null);
     setUidsSeen([]);
+    setVerified(false)
 
     await AsyncStorage.multiRemove([
       "user_id",
