@@ -501,7 +501,7 @@ void delete_user_by_id(int user_id) {
 
 std::optional<json> get_user_settings(int user_id) {
     const char* query = R"(
-        SELECT show_age, show_table_num, show_only_after_match, theme, min_age, max_age
+        SELECT show_age, show_table_num, show_only_after_match, theme, min_age, max_age, preference
         FROM users WHERE id = $1
     )";
     std::string user_id_str = std::to_string(user_id);
@@ -519,7 +519,8 @@ std::optional<json> get_user_settings(int user_id) {
             {"show_only_after_match", std::string(PQgetvalue(result, 0, 2)) == "t"},
             {"theme", std::string(PQgetvalue(result, 0, 3))},
             {"min_age", std::stoi(PQgetvalue(result, 0, 4))},
-            {"max_age", std::stoi(PQgetvalue(result, 0, 5))}
+            {"max_age", std::stoi(PQgetvalue(result, 0, 5))},
+            {"preference", std::string(PQgetvalue(result, 0, 6))}
     };
 
     PQclear(result);
@@ -528,7 +529,7 @@ std::optional<json> get_user_settings(int user_id) {
 
 std::optional<std::string> update_user_settings(int id, bool show_age, bool show_table_num,
                                                 bool show_only_after_match,
-                                                int min_age, int max_age, const string theme) {
+                                                int min_age, int max_age, const string preference, const string theme) {
     const char* sql = R"(
         UPDATE users SET
             show_age = $1,
@@ -536,25 +537,27 @@ std::optional<std::string> update_user_settings(int id, bool show_age, bool show
             show_only_after_match = $3,
             theme = $4,
             min_age = $5,
-            max_age = $6
-        WHERE id = $7
+            max_age = $6,
+            preference = $7
+        WHERE id = $8
     )";
 
     std::string id_str = std::to_string(id);
     std::string min_str = std::to_string(min_age);
     std::string max_str = std::to_string(max_age);
 
-    const char* params[7] = {
+    const char* params[8] = {
             show_age ? "true" : "false",
             show_table_num ? "true" : "false",
             show_only_after_match ? "true" : "false",
             theme.c_str(),
             min_str.c_str(),
             max_str.c_str(),
+            preference.c_str(),
             id_str.c_str()
     };
 
-    PGresult* result = PQexecParams(db, sql, 7, nullptr, params, nullptr, nullptr, 0);
+    PGresult* result = PQexecParams(db, sql, 8, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(db);

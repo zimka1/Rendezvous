@@ -394,10 +394,11 @@ int main() {
                     bool show_only_after_match = parsed["show_only_after_match"];
                     int min_age = parsed["min_age"];
                     int max_age = parsed["max_age"];
+                    string preference = parsed["preference"];
                     string theme = parsed["theme"];
 
                     std::optional<std::string> dbErr = update_user_settings(
-                            user_id, show_age, show_table_num, show_only_after_match, min_age, max_age, theme);
+                            user_id, show_age, show_table_num, show_only_after_match, min_age, max_age, preference, theme);
 
                     if (dbErr.has_value()) {
                         respond_internal_server_error(res, dbErr.value());

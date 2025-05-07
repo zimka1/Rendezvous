@@ -17,6 +17,7 @@ import { Header, Footer } from '../components/menu';
 import { CustomAlert, CustomAlertWithOneButton } from "../components/customAlert";
 import { themes } from "../components/colors";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 
 
 export default function SettingsScreen() {
@@ -31,7 +32,11 @@ export default function SettingsScreen() {
         min_age: 18,
         max_age: 30,
         theme: "dark",
+        preference: "all"
     });
+
+    const [preference, setPreference] = useState<"male" | "female" | "all">("all");
+
 
     const [tempAgeRange, setTempAgeRange] = useState<[number, number]>([18, 30]);
     const [sliderWidth, setSliderWidth] = useState(0);
@@ -68,6 +73,8 @@ export default function SettingsScreen() {
                 setSettings(data);
                 setTempAgeRange([data.min_age, data.max_age]);
                 if (data.theme === "dark" || data.theme === "light") setTheme(data.theme);
+                console.log(data.preference);
+                setPreference(data.preference);
             } catch (error) {
                 console.error("Load settings error:", error);
                 setAlert({
@@ -132,6 +139,7 @@ export default function SettingsScreen() {
             alignItems: "center",
         },
         sectionContainer: {
+            width: "90%",
             flexDirection: "row",
             alignItems: "center",
         },
@@ -158,6 +166,11 @@ export default function SettingsScreen() {
             color: currentTheme.textColor,
             fontSize: 16,
         },
+        preferenceLabel: {
+            color: currentTheme.textColor,
+            fontSize: 16,
+            width: "55%"
+        },
         label: {
             color: currentTheme.textColor,
             fontSize: 16,
@@ -166,6 +179,45 @@ export default function SettingsScreen() {
         sliderValue: {
             color: "#7C7C7C",
             fontSize: 16,
+        },
+        row: {
+            flexDirection: "row",
+            justifyContent: "center",
+            alignItems: "center",
+        },
+        toggle_male: {
+            backgroundColor: currentTheme.inputColor,
+            borderTopLeftRadius: 20,
+            borderBottomLeftRadius: 20,
+            padding: 10,
+            width: 45,
+            zIndex: 2,
+        },
+        toggle_all: {
+            backgroundColor: currentTheme.inputColor,
+            width: 40,
+            height: 40,
+            borderLeftWidth: 1,
+            borderRightWidth: 1,
+            borderColor: "black",
+            zIndex: 2,
+        },
+        toggle_female: {
+            backgroundColor: currentTheme.inputColor,
+            borderTopRightRadius: 20,
+            borderBottomRightRadius: 20,
+            padding: 10,
+            width: 45,
+            zIndex: 2,
+        },
+        selected_male: {
+            backgroundColor: "#00C5F1",
+        },
+        selected_all: {
+            backgroundColor: "#63C7B2",
+        },
+        selected_female: {
+            backgroundColor: "#FF4081",
         },
         dangerText: {
             textAlign: "center",
@@ -209,11 +261,37 @@ export default function SettingsScreen() {
 
                         <View style={styles.section}>
                             <View style={styles.sectionContainer}>
-                                <Text style={styles.label}>Show my profile only after I like this person</Text>
-                                <Switch
-                                    value={settings.show_only_after_match}
-                                    onValueChange={() => handleToggle("show_only_after_match")}
-                                />
+                                <Text style={styles.preferenceLabel}>Preferences</Text>
+                                <View style={styles.row}>
+                                    <TouchableOpacity
+                                        style={[styles.toggle_male, preference === "male" && styles.selected_male]}
+                                        onPress={() => {
+                                            setPreference("male");
+                                            updateSettings({ preference: "male" });
+                                        }}
+                                    >
+                                        <MaleIcon size={20} color="#000000" />
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        style={[styles.toggle_all, preference === "all" && styles.selected_all]}
+                                        onPress={() => {
+                                            setPreference("all");
+                                            updateSettings({ preference: "all" });
+                                        }}
+                                    />
+
+                                    <TouchableOpacity
+                                        style={[styles.toggle_female, preference === "female" && styles.selected_female]}
+                                        onPress={() => {
+                                            setPreference("female");
+                                            updateSettings({ preference: "female" });
+                                        }}
+                                    >
+                                        <FemaleIcon size={20} color="#000000" />
+                                    </TouchableOpacity>
+
+                                </View>
                             </View>
                         </View>
                         <View style={styles.section}>
@@ -238,50 +316,50 @@ export default function SettingsScreen() {
 
                         </View>
 
-                            <View style={styles.section_with_slider} onLayout={onLayoutSlider}>
-                                <View style={styles.sliderTextContainer}>
-                                    <Text style={styles.sliderLabel}>Age range:</Text>
-                                    <Text style={styles.sliderValue}>{tempAgeRange[0]} - {tempAgeRange[1]}</Text>
-                                </View>
-                                <View style={styles.sliderContainer}>
-                                    {sliderWidth > 0 && (
-                                        <View style={{ width: sliderWidth }}>
-                                            <MultiSlider
-                                                values={tempAgeRange}
-                                                min={18}
-                                                max={99}
-                                                step={1}
-                                                sliderLength={sliderWidth}
-                                                selectedStyle={{ backgroundColor: '#fff' }}
-                                                markerStyle={{ backgroundColor: '#fff' }}
-                                                onValuesChange={(values) => setTempAgeRange([values[0], values[1]])}
-                                                onValuesChangeFinish={([min, max]) => {
-                                                    updateSettings({ min_age: min, max_age: max });
-                                                }}
-                                            />
-                                        </View>
-                                    )}
-                                </View>
+                        <View style={styles.section_with_slider} onLayout={onLayoutSlider}>
+                            <View style={styles.sliderTextContainer}>
+                                <Text style={styles.sliderLabel}>Age range:</Text>
+                                <Text style={styles.sliderValue}>{tempAgeRange[0]} - {tempAgeRange[1]}</Text>
                             </View>
-
-
-                            <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
-                                <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
-                                <View style={{ paddingHorizontal: 12, paddingVertical: 2, borderRadius: 6, marginHorizontal: 8 }}>
-                                    <Text style={{ color: currentTheme.dangerZoneColor, fontSize: 16, fontFamily: "monospace", letterSpacing: 0.5 }}>
-                                        Danger zone ⚠️
-                                    </Text>
-                                </View>
-                                <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
+                            <View style={styles.sliderContainer}>
+                                {sliderWidth > 0 && (
+                                    <View style={{ width: sliderWidth }}>
+                                        <MultiSlider
+                                            values={tempAgeRange}
+                                            min={18}
+                                            max={99}
+                                            step={1}
+                                            sliderLength={sliderWidth}
+                                            selectedStyle={{ backgroundColor: '#fff' }}
+                                            markerStyle={{ backgroundColor: '#fff' }}
+                                            onValuesChange={(values) => setTempAgeRange([values[0], values[1]])}
+                                            onValuesChangeFinish={([min, max]) => {
+                                                updateSettings({ min_age: min, max_age: max });
+                                            }}
+                                        />
+                                    </View>
+                                )}
                             </View>
+                        </View>
 
-                            <TouchableOpacity style={[styles.deleteButton]} onPress={handleLogout}>
-                                <Text style={styles.deleteText}>Logout</Text>
-                            </TouchableOpacity>
 
-                            <TouchableOpacity style={styles.deleteButton} onPress={() => setShowModal(true)}>
-                                <Text style={styles.deleteText}>Delete my account</Text>
-                            </TouchableOpacity>
+                        <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
+                            <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
+                            <View style={{ paddingHorizontal: 12, paddingVertical: 2, borderRadius: 6, marginHorizontal: 8 }}>
+                                <Text style={{ color: currentTheme.dangerZoneColor, fontSize: 16, fontFamily: "monospace", letterSpacing: 0.5 }}>
+                                    Danger zone ⚠️
+                                </Text>
+                            </View>
+                            <View style={{ flex: 1, height: 1, backgroundColor: currentTheme.dangerZoneColor }} />
+                        </View>
+
+                        <TouchableOpacity style={[styles.deleteButton]} onPress={handleLogout}>
+                            <Text style={styles.deleteText}>Logout</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={styles.deleteButton} onPress={() => setShowModal(true)}>
+                            <Text style={styles.deleteText}>Delete my account</Text>
+                        </TouchableOpacity>
                     </ScrollView>
                     <Footer />
                 </View>

@@ -27,7 +27,7 @@ bool update_user_bio_in_db(int id, const std::string& bio, std::string& error_me
 std::optional<json> get_user_settings(int user_id);
 std::optional<std::string> update_user_settings(int id, bool show_age, bool show_table_num,
                                                 bool show_only_after_match,
-                                                int min_age, int max_age, string theme);
+                                                int min_age, int max_age, const string preference, const string theme);
 std::optional<int> register_user(string& name, string& email, string& nickname, string& sex, string& birthday,
                                  string& password_salt, string& password_hash, string& gender,
                                  string& preference, string& bio);
