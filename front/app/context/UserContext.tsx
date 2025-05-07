@@ -13,6 +13,7 @@ type UserContextType = {
   role: string | null;
   isRestoring: boolean;
   uids_seen: number[];
+  verified: boolean;
   setUserId: (id: number | null) => void;
   setToken: (token: string | null) => void;
   setBarId: (id: number | null) => void;
@@ -20,8 +21,9 @@ type UserContextType = {
   setTheme: (theme: "dark" | "light") => void;
   setRole: (role: string | null) => void;
   setUidsSeen: (ids: number[]) => void;
-  addUidSeen: (id: number) => void; 
+  addUidSeen: (id: number) => void;
   resetUserContext: () => Promise<void>;
+  setVerified: (value: boolean) => void;
 };
 
 
@@ -36,6 +38,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [role, setRoleState] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
   const [uids_seen, setUidsSeenState] = useState<number[]>([]);
+  const [verified, setVerifiedState] = useState(false);
+
   // Wrap setters to update both state and AsyncStorage
 
   useEffect(() => {
@@ -74,12 +78,31 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
   
 
+  const setVerified = async (value: boolean) => {
+    setVerifiedState(value);
+    await AsyncStorage.setItem("verified", value ? "true" : "false");
+  };
   const setUserId = async (id: number | null) => {
     setUserIdState(id);
     if (id !== null) await AsyncStorage.setItem("user_id", id.toString());
     else await AsyncStorage.removeItem("user_id");
   };
 
+  const setUidsSeen = async (ids: number[]) => {
+    console.log('SET uids_seen:', ids);
+    await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
+    setUidsSeenState(ids);
+  };
+
+  const addUidSeen = async (id: number) => {
+    console.log('ADDING uid:', id, 'to:', uids_seen);
+    setUidsSeenState(prev => {
+      const newUids = prev.includes(id) ? prev : [...prev, id];
+      console.log('NEW uids_seen:', newUids);
+      AsyncStorage.setItem('uids_seen', JSON.stringify(newUids)); // Не ждём завершения
+      return newUids;
+    });
+  };
 
   const resetUserContext = async () => {
     setUserIdState(null);
@@ -89,18 +112,19 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     setThemeState("dark");
     setRoleState(null);
     setUidsSeen([]);
-  
+
     await AsyncStorage.multiRemove([
       "user_id",
       "token",
       "bar_id",
       "table_num",
       "theme",
-      "role"
+      "role",
+      "verified"
     ]);
   };
 
- 
+
   const setRole = async (role: string | null) => {
     setRoleState(role);
     if (role) await AsyncStorage.setItem("role", role);
@@ -143,6 +167,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       const storedBarId = await AsyncStorage.getItem("bar_id");
       const storedTableNum = await AsyncStorage.getItem("table_num");
       const storedRole = await AsyncStorage.getItem("role");
+      const storedVerified = await AsyncStorage.getItem("verified");
 
       if (storedUserId) setUserIdState(parseInt(storedUserId));
       if (storedToken) setTokenState(storedToken);
@@ -150,15 +175,20 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       if (storedBarId) setBarIdState(parseInt(storedBarId));
       if (storedTableNum) setTableNumState(parseInt(storedTableNum));
       if (storedRole) setRoleState(storedRole);
+      if (storedVerified === "true") setVerifiedState(true);
 
       if (storedToken && storedUserId && storedRole) {
-        if (storedRole === "waiter") {
-          router.replace("./screens/waiterScreen");
+        if (storedVerified !== "true" && storedRole !== "waiter") {
+          router.replace("./screens/notVerifiedScreen")
         } else {
-          router.replace("./screens/qrCodeScanner");
+          if (storedRole === "waiter") {
+            router.replace("./screens/waiterScreen");
+          } else {
+            router.replace("./screens/qrCodeScanner");
+          }
         }
       }
-      
+
       setIsRestoring(false);
     };
 
@@ -168,11 +198,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme, role, uids_seen,
-        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setUidsSeen, addUidSeen, resetUserContext,
+        userId, token, barId, tableNum, theme, role, verified, uids_seen,
+        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, addUidSeen, resetUserContext,
         isRestoring
       }}
     >
+
 
       {children}
     </UserContext.Provider>

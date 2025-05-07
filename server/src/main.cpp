@@ -90,8 +90,8 @@ const unordered_map<string, int> COMMAND_MAP = {
         {"get_pending_users", 9},
         {"verify_user", 10},
         {"reject_user", 11},
-        {"match", 12}
-
+        {"match", 12},
+        {"check_verification", 13}
 };
 
 /* Function which verifies the token and returns user_id */
@@ -272,6 +272,8 @@ int main() {
                 body->append(data);
                 if (!last) return;
 
+                cout << "LOGIN" << endl;
+
                 try {
                     json parsed = json::parse(*body);
                     string email = parsed["email"];
@@ -286,7 +288,14 @@ int main() {
                     catch (const std::runtime_error& e){
                         std::string msg = e.what();
                         if (msg.find("awaiting") != string::npos) {
-                            respond_forbidden_error(res, "Your account is awaiting review");
+                            string token = create_token(user_id);
+                            json response = {
+                                {"user_id", user_id},
+                                {"role", role},
+                                {"theme", theme},
+                                {"token", token}
+                            };
+                            respond_forbidden_error(res, response);
                             return;
                         }
                         else if (msg.find("Invalid") != string::npos) {
@@ -907,6 +916,8 @@ int main() {
                     try {
                         json parsed = json::parse(message);
                         string command = parsed["command"];
+
+                        cout << "command " << command << endl;
                         string token;
                         int user_id = -1;
                         if (!parsed.contains("token")) {
@@ -915,14 +926,13 @@ int main() {
                             //return;
                             cout << "missing token" << endl;
                         }
-                        if(command == "login"){
-                            token = "Bearer " + parsed["token"].get<string>();
-                            user_id = verify_token(token);
-                        }
+                        token = "Bearer " + parsed["token"].get<string>();
+                        user_id = verify_token(token);
 
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;
                         
+                        cout << "CHOOSE" << ' ' << it->second << ' ' << user_id << endl;
                         switch (it->second) {
                             case 1: process_private_msg(parsed, ws); break;
                             case 2: process_login(user_id, ws); break;
@@ -936,6 +946,7 @@ int main() {
                             case 10: process_verify_user(parsed, ws); break;
                             case 11: process_reject_user(parsed, ws); break;
                             case 12: process_match_two_users(parsed, ws); break;
+                            case 13: process_check_verification_result(user_id, ws); break;
                         }
                     } catch (...) {
                         ws->send("Invalid JSON", uWS::OpCode::TEXT);

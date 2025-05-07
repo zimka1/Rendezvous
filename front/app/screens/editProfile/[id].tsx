@@ -128,7 +128,7 @@ export default function EditProfileScreen() {
     // Fetch user photo (same as in ChatListScreen)
     const fetchUserPhoto = async (userId: number): Promise<string | null> => {
         try {
-            const response = await fetch(`${SERVER_IP}/get_photo`, {
+            const response = await fetch(`${SERVER_IP}/get_photo?id=${userId}`, {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }

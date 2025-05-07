@@ -169,8 +169,9 @@ void process_verify_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
 
     PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
     PQclear(res);
-
+    cout << "Verified for " << user_id << endl;
     ws->send(json({{"command", "user_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+    connectedUsers[user_id]->send(json({{"command", "account_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
 }
 
 void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws) {
@@ -183,6 +184,40 @@ void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
     PQclear(res);
 
     ws->send(json({{"command", "user_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+}
+
+
+void process_check_verification_result(int user_id, uWS::WebSocket<false, true, UserData>* ws) {
+    cout << "check" << endl;
+
+    const char* sql = "SELECT reviewed FROM users WHERE id = $1";
+    std::string id_str = std::to_string(user_id);
+    const char* params[1] = { id_str.c_str() };
+
+    PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        PQclear(res);
+        ws->send(json({
+            {"command", "check_verification_result"},
+            {"verified", false},
+            {"error", "Database error"}
+        }).dump(), uWS::OpCode::TEXT);
+        return;
+    }
+
+    bool verified = false;
+    if (PQntuples(res) == 1) {
+        std::string reviewed_str = PQgetvalue(res, 0, 0);
+        verified = (reviewed_str == "t");
+    }
+
+    PQclear(res);
+
+    ws->send(json({
+        {"command", "check_verification_result"},
+        {"verified", verified}
+    }).dump(), uWS::OpCode::TEXT);
 }
 
 // Process private message

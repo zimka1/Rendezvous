@@ -25,7 +25,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function LoginScreen() {
     const router = useRouter();
-    const { setUserId, setToken, setTheme, theme } = useUser();
+    const { setUserId, setToken, setTheme, setVerified, theme } = useUser();
     const { sendJson } = useWebSocket();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -110,51 +110,75 @@ export default function LoginScreen() {
     
     
     const sendLogin = async () => {
+        console.log("Sending fetch to:", SERVER_IP + "/login");
         try {
+
             const response = await fetch(SERVER_IP + "/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password }),
             });
+            console.log("send");
 
-            if (!response.ok) {
-                const status = response.status;
-                const errorText = await response.text();
-            
-                console.warn("Login failed. Status:", status);
-                console.warn("Error message from server:", errorText);
-            
-                if (status === 401) {
-                    showAlert("Login could not be done", "Wrong email or password", "OK");
-                } else if (status === 403) {
-                    showAlert("Login could not be done", "Yout account is waiting for verification by waiter", "OK");
-                } else {
-                    showAlert("Login could not be done", "Something went wrong", "OK");
-                }
-            
+            const status = response.status;
+            const text = await response.text();
+    
+            if (status === 401) {
+                console.warn("Login failed. Status:", status, "| Message:", text);
+                showAlert("Login could not be done", "Wrong email or password", "OK");
                 return;
             }
-
-            const json = await response.json();
+    
+            if (status === 403) {
+                console.warn("Login rejected. Not verified. Message:", text);
+                try {
+                    const json = JSON.parse(text);
+                    setUserId(json.user_id);
+                    setTheme(json.theme);
+                    setToken(json.token);
+                    await AsyncStorage.setItem("token", json.token);
+                    await AsyncStorage.setItem("user_id", json.user_id.toString());
+                    await AsyncStorage.setItem("theme", json.theme);
+                    await AsyncStorage.setItem("role", json.role);
+                    sendJson({
+                        command: "login",
+                        token: json.token,
+                    });
+                } catch (e) {
+                    console.warn("403 response body is not valid JSON");
+                }
+    
+                router.replace("./screens/notVerifiedScreen");
+                return;
+            }
+    
+            if (!response.ok) {
+                console.warn("Unexpected login error. Status:", status, "| Message:", text);
+                showAlert("Login could not be done", "Something went wrong", "OK");
+                return;
+            }
+    
+            const json = JSON.parse(text);
             console.log("Logged in, user ID:", json.user_id);
-
+    
             setUserId(json.user_id);
             setToken(json.token);
             setTheme(json.theme);
-
+            setVerified(true);
+    
             await AsyncStorage.setItem("token", json.token);
             await AsyncStorage.setItem("user_id", json.user_id.toString());
             await AsyncStorage.setItem("theme", json.theme);
             await AsyncStorage.setItem("role", json.role);
-
+            await AsyncStorage.setItem("verified", "true");
+    
             await registerPushToken(json.token, json.user_id);
-
-
+    
             sendJson({
                 command: "login",
                 token: json.token,
             });
-
+    
             if (json.role === "waiter") {
                 router.replace("./screens/waiterScreen");
             } else {
