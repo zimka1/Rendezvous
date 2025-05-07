@@ -5,35 +5,44 @@ using std::stoi;
 using std::cerr;
 
 json getUserList(uWS::WebSocket<false, true, UserData> *ws) {
-    // Get user data from the WebSocket connection
     auto* udata = ws->getUserData();
+    int currentUserId = udata->id;
 
-    // Query the database for all users
-    const char* sql = "SELECT id, name FROM users";
-    PGresult* res = PQexec(db, sql);
+    const char* sql = R"(
+        SELECT u.id, u.name
+        FROM users u
+        WHERE u.id != $1 AND u.id IN (
+            SELECT CASE
+                     WHEN m.user1_id = $1 THEN m.user2_id
+                     WHEN m.user2_id = $1 THEN m.user1_id
+                   END
+            FROM matches m
+            WHERE (m.user1_id = $1 OR m.user2_id = $1) AND m.active = TRUE
+        )
+    )";
+
+    std::string id_str = std::to_string(currentUserId);
+    const char* params[1] = { id_str.c_str() };
+
+    PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
 
     json userList = json::array();
 
-    // Check if the query execution was successful
     if (PQresultStatus(res) == PGRES_TUPLES_OK) {
         int rows = PQntuples(res);
         for (int i = 0; i < rows; i++) {
-            // Extract user data from the query result
-            int id = stoi(PQgetvalue(res, i, 0));
+            int id = std::stoi(PQgetvalue(res, i, 0));
             const char* name = PQgetvalue(res, i, 1);
-
-            // Exclude the current user from the list
-            if (id != udata->id) {
-                userList.push_back({{"id", id}, {"name", name}});
-            }
+            userList.push_back({{"id", id}, {"name", name}});
         }
     } else {
-        cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;
+        cerr << "Error executing match query: " << PQerrorMessage(db) << std::endl;
     }
-    PQclear(res);
 
+    PQclear(res);
     return userList;
 }
+
 
 
 // Save a message to the database
