@@ -236,7 +236,7 @@ std::optional<int> check_user_bar(int user_id)
 void delete_user_from_bar(int user_id)
 {
     const char* del_user = R"(
-        UPDATE bars_users SET is_active = FALSE WHERE user_id = $1
+        UPDATE bars_users SET is_active = FALSE WHERE user_id = $1 AND is_active = TRUE
     )";
 
     std::string u1 = std::to_string(user_id);
