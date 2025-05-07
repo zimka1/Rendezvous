@@ -195,10 +195,10 @@ std::optional<std::pair<float, float>> get_bar_location(int bar_id){
 }
 
 
-std::optional<int> check_user_bar(int user_id)
+std::optional<std::pair<int, int>> check_user_bar(int user_id)
 {
     const char* check_query = R"(
-        SELECT bar_id FROM bars_users
+        SELECT bar_id, table_num FROM bars_users
         WHERE user_id = $1 AND is_active = TRUE
         ORDER BY id DESC
         LIMIT 1
@@ -229,8 +229,9 @@ std::optional<int> check_user_bar(int user_id)
         return std::nullopt;
     }
     int found_bar_id = std::stoi(PQgetvalue(res, 0, 0));
+    int found_table_num = std::stoi(PQgetvalue(res, 0, 0));
     PQclear(res);
-    return found_bar_id; 
+    return std::make_pair(found_bar_id, found_table_num);
 }
 
 void delete_user_from_bar(int user_id)

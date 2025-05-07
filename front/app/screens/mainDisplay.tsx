@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import {
   View,
   Text,
@@ -6,46 +6,48 @@ import {
   StyleSheet,
   SafeAreaView,
 } from 'react-native'
-import { useRouter } from 'expo-router'
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
 import { Header, Footer } from '../components/menu'
 import { AppIcon } from '../components/chatListIcons'
 import { useWebSocket} from '../context/WebSocketContext'
-import GradientButton from '../components/gradientButton'
 import { themes } from "../components/colors";
 import UserCard from '../components/userCard'
 
 export default function meow() {
-  const { userId, token, uids_seen, barId, addUidSeen, setUidsSeen } = useUser()
+  const { userId, uids_seen, token, barId, addUidSeen } = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showUser, setshowUser] = useState(true)
   const [error, setError] = useState('')
   const { socket, sendJson } = useWebSocket();
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
-  
+  const userInfoRef = useRef(userInfo);
+
   useEffect(() => {
-    fetchUnmatchedUser()
-    //fetchUnmatchedUser()
+    userInfoRef.current = userInfo; // Обновляем ref при изменении userInfo
+  }, [userInfo]);
+
+  useEffect(() => {
+    fetchUnmatchedUser(uids_seen)
   }, [userId, token])
 
-  async function fetchUnmatchedUser() {
+  async function fetchUnmatchedUser(customUidsSeen : number[]) {
     try {
-      if (!uids_seen) {
-        setUidsSeen([])
-      }
+      // if (!uids_seen) {
+      //   setUidsSeen([])
+      // }
       const response = await fetch(`${SERVER_IP}/get_unmatched_user_info`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({ uid: userId, uids_seen: uids_seen, bar_id: barId }),
+        body: JSON.stringify({ uid: userId, uids_seen: customUidsSeen, bar_id: barId }),
       })
+      console.log("Sending request", JSON.stringify({ uid: userId, uids_seen: customUidsSeen, bar_id: barId }))
       console.log('Bar', barId);
-      console.log('Current uids_seen:', uids_seen); 
-      console.log(JSON.stringify({ uid: userId, uids_seen: uids_seen }))
+      console.log(JSON.stringify({ uid: userId, uids_seen: customUidsSeen }))
       if(response.ok){
         const json = await response.json()
         setUserInfo(json)
@@ -90,25 +92,33 @@ export default function meow() {
     }
   }
 
-  const handleMatch = () => {
-    if(!userInfo){
-      return;
-    }
-    console.log("Usserinfo", userInfo.id)
-    addUidSeen(userInfo.id); 
-    const newUidsSeen = [...uids_seen, userInfo.id];
-    setUidsSeen(newUidsSeen);  
-   
-    sendJson({
-      command: 'match',
-      uid1: userId.toString(),
-      uid2: userInfo.id.toString(),
-      token,
-    })
+  const handleDecline = useCallback(async () => {
+    const currentId = userInfoRef.current?.id;
+    if (!currentId) return;
     
-    fetchUnmatchedUser()
-    console.log('Current uids_seen:', uids_seen); 
-  }
+    console.log("Current ID:", currentId);
+    const updated = await addUidSeen(currentId);
+    await fetchUnmatchedUser(updated);
+  }, [addUidSeen, fetchUnmatchedUser]);
+  
+  const handleMatch = useCallback(async () => {
+    const currentId = userInfoRef.current?.id;
+    if (!currentId) return;
+    try {
+      const updated = await addUidSeen(currentId);
+      
+      sendJson({
+        command: 'match',
+        uid1: userId.toString(),
+        uid2: currentId.toString(),
+        token,
+      });
+      
+      await fetchUnmatchedUser(updated);
+    } catch (err) {
+      console.error("Match error:", err);
+    }
+  }, [addUidSeen, fetchUnmatchedUser]);
 
   if (loading) {
     return (
@@ -137,7 +147,8 @@ export default function meow() {
               age={userInfo?.age || 0}
               bio={userInfo?.bio || 'No bio'}
               photoBase64={userPhoto}
-              onSwipeLeft={handleMatch}
+              onSwipeLeft={() => handleDecline()}
+              onSwipeRight={() => handleMatch()}
               backgroundColor="#e3f2fd"
             />
           ) : (

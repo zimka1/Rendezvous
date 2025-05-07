@@ -25,7 +25,7 @@ const UserCard: React.FC<UserCardProps> = ({
   const [bioSwiped, setBioSwiped] = useState(false);
   const bioHeight = useRef(new Animated.Value(0)).current;
   const [bioHeightValue, setBioHeightValue] = useState(0); // Track bio height value
-
+  
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -114,7 +114,9 @@ const UserCard: React.FC<UserCardProps> = ({
         }
   
         // Handle card swipe only if handlers are provided
-        if (Math.abs(gestureState.dx) > 150) {
+        const declineOrMatch = gestureState.dx
+        console.log("gesture X: ", declineOrMatch)
+        if (Math.abs(declineOrMatch) > 150) {
           Animated.timing(pan, {
             toValue: { 
               x: gestureState.dx > 0 ? 500 : -500, 
@@ -123,10 +125,11 @@ const UserCard: React.FC<UserCardProps> = ({
             duration: 200,
             useNativeDriver: false,
           }).start(() => {
-            
-            if (gestureState.dx > 0) {
+            if (declineOrMatch > 0) {
+              console.log("swipe right")
               onSwipeRight?.(); 
-            } else {
+            } else if(declineOrMatch < 0) {
+              console.log("swipe left")
               onSwipeLeft?.(); 
             }
             pan.setValue({ x: 0, y: 0 });

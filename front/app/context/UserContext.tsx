@@ -37,26 +37,49 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [isRestoring, setIsRestoring] = useState(true);
   const [uids_seen, setUidsSeenState] = useState<number[]>([]);
   // Wrap setters to update both state and AsyncStorage
+
+  useEffect(() => {
+    (async () => {
+      const stored = await AsyncStorage.getItem('uids_seen');
+      setUidsSeenState(stored ? JSON.parse(stored) : []);
+    })();
+  }, []);
+  
+
+  const setUidsSeen = async (ids: number[]): Promise<number[]> => {
+    await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
+    setUidsSeenState(ids);
+    return ids;
+  };
+
+  const addUidSeen = (id: number): Promise<number[]> => {
+    return new Promise((resolve) => {
+      setUidsSeenState((prev) => {
+        if (prev.includes(id)) {
+          console.log(`[addUidSeen] ID ${id} already seen.`);
+          resolve(prev);
+          return prev;
+        }
+        const updated = [...prev, id];
+        console.log(`[addUidSeen] Adding ID ${id} to seen list`);
+        AsyncStorage.setItem('uids_seen', JSON.stringify(updated)).then(() => {
+          console.log(`[addUidSeen] Saved to AsyncStorage:`, updated);
+          resolve(updated);
+        });
+        return updated;
+      });
+    });
+  };
+  
+
+  
+
   const setUserId = async (id: number | null) => {
     setUserIdState(id);
     if (id !== null) await AsyncStorage.setItem("user_id", id.toString());
     else await AsyncStorage.removeItem("user_id");
   };
-  const setUidsSeen = async (ids: number[]) => {
-    console.log('SET uids_seen:', ids);
-    await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
-    setUidsSeenState(ids);
-  };
-  
-  const addUidSeen = async (id: number) => {
-    console.log('ADDING uid:', id, 'to:', uids_seen);
-    setUidsSeenState(prev => {
-      const newUids = prev.includes(id) ? prev : [...prev, id];
-      console.log('NEW uids_seen:', newUids);
-      AsyncStorage.setItem('uids_seen', JSON.stringify(newUids)); // Не ждём завершения
-      return newUids;
-    });
-  };
+
 
   const resetUserContext = async () => {
     setUserIdState(null);
@@ -95,9 +118,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     await AsyncStorage.setItem("theme", theme);
   };
 
+ 
+
   const setBarId = async (id: number | null) => {
     setBarIdState(id);
-    if (id !== null) await AsyncStorage.setItem("bar_id", id.toString());
+    if (id !== null)
+       void AsyncStorage.setItem("bar_id", id.toString());
     else await AsyncStorage.removeItem("bar_id");
   };
 

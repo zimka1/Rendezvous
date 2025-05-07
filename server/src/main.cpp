@@ -552,7 +552,7 @@ int main() {
                         return;
                     }
                     respond_ok_json_manual(res, *result);
-                    
+                    cout << result->dump(2) << endl;
                 } catch (const std::exception& e) {
                     if (!res->hasResponded()) {
                         respond_json_error(res, e.what());
@@ -692,13 +692,19 @@ int main() {
 
                     json parsed = json::parse(*body);
                     
-                    auto bar_id = check_user_bar(user_id);
-                    if (!bar_id.has_value()) {  
+                    auto result = check_user_bar(user_id);
+                    int bar_id;
+                    int table_num;
+                    if (result) {
+                        bar_id = result->first;
+                        table_num = result->second;
+                    }
+                    if (!result.has_value()) {  
                         cout << "WARNING: User is not in any bar" << endl;
                         respond_row_not_found(res, "User is not in any bar");
                         return;
                     }
-                    auto location = get_bar_location(*bar_id);
+                    auto location = get_bar_location(bar_id);
                     if (!location.has_value()) {
                         cerr << "Bar location was unavailable" << endl;
                         respond_internal_server_error(res, "Bar location was unavailable");
@@ -707,7 +713,8 @@ int main() {
                     auto [lat, lon] = *location;
                     json response = {
                         {"status", "success"},
-                        {"bar_id", std::to_string(*bar_id)},
+                        {"bar_id", std::to_string(bar_id)},
+                        {"table_num", std::to_string(table_num)},
                         {"latitude", std::to_string(lat)},
                         {"longitude", std::to_string(lon)}
                     };

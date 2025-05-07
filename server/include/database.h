@@ -38,7 +38,7 @@ std::optional<std::vector<uint8_t>> get_photo_by_id(int user_id);
 std::optional<std::string> save_message_in_db(int user_from, int user_to, int hasBeenRead, string& message);
 bool match_users(string& u1, string& u2);
 std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids, int bar_id);
-std::optional<int> check_user_bar(int user_id);
+std::optional<std::pair<int, int>> check_user_bar(int user_id);
 std::optional<std::pair<float, float>> get_bar_location(int bar_id);
 void delete_user_from_bar(int user_id);
 void add_user_to_bar(int user_id, int bar_id, int table_id);

@@ -34,7 +34,7 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme, setUidsSeen, setBarId } = useUser()
+  const { userId, token, theme, setUidsSeen, setBarId, setTableNum } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false) 
   const alertShownRef = useRef(false)
@@ -164,7 +164,10 @@ export default function UpdatePhoto() {
     const barData = await res.json()
     console.log(barData)
     const { latitude: barLatitude, longitude: barLongitude } = barData;
-    
+    const { bar_id: barId, table_num: tableNum } = barData
+    //console.log("Bar id", barId)
+    setBarId(Number(barId))
+    setTableNum(Number(tableNum))
     // Calculate distance between user and bar (Haversine formula)
     let userLocation = await Location.getCurrentPositionAsync({})
     const distance = getDistance(
@@ -253,6 +256,7 @@ export default function UpdatePhoto() {
     console.log(barId, userId, tableId)
     try {
       setBarId(barId);
+      setTableNum(tableId)
       const res = await fetch(`${SERVER_IP}/add_user_to_bar`, {
         method: 'POST',
         headers: {
@@ -357,9 +361,9 @@ export default function UpdatePhoto() {
     alertShownRef.current = false
     if (cameraRef.current) {
       cameraRef.current.pausePreview();
-      cameraRef.current.resumePreview();
+      cameraRef.current = null; 
     }
-    //setScanning(true);
+    setScanning(true);
   }
 
   return (
