@@ -1,1 +1,6 @@
-{}
+{
+  "dependencies": {
+    "@react-native-masked-view/masked-view": "^0.3.2",
+    "react-native-text-gradient": "^0.1.7"
+  }
+}
