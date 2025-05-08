@@ -15,14 +15,14 @@
 - [x] Check if user left bar (Assigned to Kuzin)
 - [x] Notification after 5 mins (Assigned to Zinmitski)
 - [x] Add preference changing in settings display (Assigned to Zimnitski)
+- [x] After registration go to scan wr and return 403 on the scan (Assigned to Both)
+- [x] Waiter push notification (Assigned to Zimnitski)
+- [x] Change screen flow (from updatePhoto to wait verification) (Assigned to Zimnitski)
 
 
 
 - [ ] WARN routes at the start (Assigned to Both)
-- [ ] Change screen flow (from updatePhoto to wait verification) (Assigned to Zimnitski)
-- [ ] Waiter push notification (Assigned to Zimnitski)
 - [ ] Screen with user table animation (Assigned to Both)
-- [ ] After registration go to scan wr and return 403 on the scan (Assigned to Both)
 
 - [ ] Permission handling (Assigned to Kuzin)
 - [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin)
