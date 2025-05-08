@@ -25,7 +25,7 @@ import { themes } from "../../components/colors";
 
 export default function ProfileScreen() {
     const router = useRouter();
-    const { userId, token, theme} = useUser();
+    const { userId, token, theme, inBar} = useUser();
     const [user, setUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [userPhoto, setUserPhoto] = useState<string | null>(null);
@@ -327,7 +327,7 @@ export default function ProfileScreen() {
                             )}
                         </View>
                     </ScrollView>
-                    <Footer active="profile" />
+                    <Footer active="profile" enableMainDisplay={inBar} />
                 </View>
             </SafeAreaView>
         </>

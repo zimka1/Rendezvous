@@ -8,14 +8,17 @@ import React, {
 } from "react";
 import { useUser } from "../context/UserContext";
 import { AppState, AppStateStatus } from "react-native";
+import { CustomAlertWithOneButton } from "../components/customAlert";
 
 
 type WebSocketContextType = {
   socket: WebSocket | null;
   sendJson: (data: any) => void;
   showConnectionAlert: boolean;
+  showMatchAlert: boolean;
   addMessageListener: (cb: (msg: any) => void) => void;
   removeMessageListener: (cb: (msg: any) => void) => void;
+  dismissMatchAlert: () => void;
   dismissConnectionAlert: () => void;
   setInChat: () => void;
   setOutOfChat: () => void;
@@ -28,8 +31,10 @@ const WebSocketContext = createContext<WebSocketContextType>({
   socket: null,
   sendJson: () => {},
   showConnectionAlert: false,
+  showMatchAlert: false,
   addMessageListener: () => {},
   removeMessageListener: () => {},
+  dismissMatchAlert: () => {},
   dismissConnectionAlert: () => {},
   setInChat: () => {},
   setOutOfChat: () => {},
@@ -42,6 +47,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const socketRef = useRef<WebSocket | null>(null);
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [showConnectionAlert, setShowConnectionAlert] = useState(false);
+  const [showMatchAlert, setShowMatchAlert] = useState(false);
   const listenersRef = useRef<((msg: any) => void)[]>([]);
   const [inChat, setInChatState] = useState(false);
   const inChatRef = useRef(inChat);
@@ -49,6 +55,12 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const isManualReconnectRef = useRef(false);
   const { token, isRestoring } = useUser();
   const isManualDisconnectRef = useRef(false);
+  const alertShownRef = useRef(false)
+  // Custom alert
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertButtonText, setAlertButtonText] = useState("");
+  const [alertVisible, setAlertVisible] = useState(false);  
 
 
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
@@ -58,6 +70,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     inChatRef.current = inChat;
   }, [inChat]);
 
+  const dismissMatchAlert = () => setShowMatchAlert(false);
   const dismissConnectionAlert = () => setShowConnectionAlert(false);
 
   const setInChat = () => {
@@ -68,6 +81,13 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const setOutOfChat = () => {
     setInChatState(false);
     inChatRef.current = false;
+  };
+
+  const showAlert = (title: string, message: string, buttonText: string) => {
+    setAlertTitle(title);
+    setAlertMessage(message);
+    setAlertButtonText(buttonText);
+    setAlertVisible(true);
   };
 
   const connectWebSocket = () => {
@@ -190,7 +210,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   };
 
   const handleMatchSignal = (data: any) => {
-    alert("\u041d\u0430\u0439\u0434\u0435\u043d \u043c\u0430\u0442\u0447!");
+    setShowMatchAlert(true);
   };
 
   const handleIncomingMessage = async (data: any) => {
@@ -218,6 +238,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         addMessageListener,
         removeMessageListener,
         showConnectionAlert,
+        showMatchAlert,
+        dismissMatchAlert,
         dismissConnectionAlert,
         setInChat,
         setOutOfChat,

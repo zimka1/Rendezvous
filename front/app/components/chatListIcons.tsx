@@ -55,6 +55,17 @@ export const HeartIcon: React.FC<ChatListIconProps> = ({ size = 20, color = "whi
     );
 };
   
+export const TableIcon: React.FC<ChatListIconProps> = ({
+    size = 31,
+    color = "white",
+}) => (
+    <Svg width={size} height="20" viewBox="0 0 31 20" fill="none">
+    <Path
+      fill={color}
+      d="M29.966.202H1.494A1.017 1.017 0 0 0 .477 1.22v3.05a1.017 1.017 0 0 0 1.017 1.018v13.219a1.017 1.017 0 0 0 1.017 1.017h3.05a1.017 1.017 0 0 0 1.017-1.017V8.337h18.304v10.169a1.017 1.017 0 0 0 1.017 1.017h3.05a1.017 1.017 0 0 0 1.017-1.017V5.286a1.017 1.017 0 0 0 1.017-1.016V1.22A1.017 1.017 0 0 0 29.966.201M2.511 2.236h26.438v1.017H2.511zM4.545 17.49H3.528V8.337h1.017zm23.388 0h-1.017V8.337h1.017zm0-11.186H3.528V5.288h24.405z"
+    ></Path>
+    </Svg>
+)
 
 export const AppIcon: React.FC<ChatListIconProps> = ({
     size = 20,

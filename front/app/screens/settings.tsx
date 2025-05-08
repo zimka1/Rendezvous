@@ -23,7 +23,7 @@ import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 
 export default function SettingsScreen() {
     const router = useRouter();
-    const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext } = useUser();
+    const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext, inBar } = useUser();
     const { disconnect } = useWebSocket();
 
 
@@ -405,7 +405,7 @@ export default function SettingsScreen() {
                             <Text style={styles.deleteText}>Delete my account</Text>
                         </TouchableOpacity>
                     </ScrollView>
-                    <Footer />
+                    <Footer enableMainDisplay={inBar}/>
                 </View>
                 {showModal && (
                     <CustomAlert

@@ -247,7 +247,7 @@ std::optional<std::pair<int, int>> check_user_bar(int user_id)
         return std::nullopt;
     }
     int found_bar_id = std::stoi(PQgetvalue(res, 0, 0));
-    int found_table_num = std::stoi(PQgetvalue(res, 0, 0));
+    int found_table_num = std::stoi(PQgetvalue(res, 0, 1));
     PQclear(res);
     return std::make_pair(found_bar_id, found_table_num);
 }
@@ -835,11 +835,11 @@ static bool create_db_messages(){
     // SQL query to create the 'messages' table if it doesn't already exist
     const char* createMessagesTable = R"(
         CREATE TABLE IF NOT EXISTS messages (
-            id SERIAL PRIMARY KEY,              -- Unique ID for each message (auto-incremented)
-            user_from INT REFERENCES users(id),  -- ID of the user who sent the message
-            user_to INT REFERENCES users(id),    -- ID of the user who received the message
-            hasBeenRead BOOLEAN DEFAULT FALSE,  -- Flag to indicate if the message has been read
-            message TEXT NOT NULL               -- The content of the message (required)
+            id SERIAL PRIMARY KEY,              
+            user_from INT REFERENCES users(id) ON DELETE CASCADE,  
+            user_to INT REFERENCES users(id) ON DELETE CASCADE,    
+            hasBeenRead BOOLEAN DEFAULT FALSE,  
+            message TEXT NOT NULL               
         )
     )";
 

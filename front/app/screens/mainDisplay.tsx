@@ -9,7 +9,7 @@ import {
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
 import { Header, Footer } from '../components/menu'
-import { AppIcon } from '../components/chatListIcons'
+import { AppIcon, TableIcon } from '../components/chatListIcons'
 import { useWebSocket} from '../context/WebSocketContext'
 import { useRouter } from 'expo-router'
 import { themes } from "../components/colors";
@@ -18,7 +18,7 @@ import { CustomAlertWithOneButton } from "../components/customAlert";
 import * as Location from 'expo-location'
 
 export default function meow() {
-  const { userId, uids_seen, token, barId, addUidSeen, barLat, barLong} = useUser()
+  const { userId, uids_seen, token, barId, addUidSeen, barLat, barLong, tableNum, setInBar} = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showUser, setshowUser] = useState(true)
@@ -114,8 +114,7 @@ export default function meow() {
 
   const checkLocation = async () => {
     try {
-      
-      // Получаем текущее местоположение пользователя
+    
       let userLocation = await Location.getCurrentPositionAsync({});
       
       const distance = getDistance(
@@ -128,6 +127,7 @@ export default function meow() {
       console.log("Current distance:", distance);
   
       if (distance > 500 && !alertShownRef.current) {
+        await setInBar(false)
         console.log("User is too far from the bar");
         await fetch(`${SERVER_IP}/delete_user_from_bar`, {
           method: 'DELETE',
@@ -136,7 +136,6 @@ export default function meow() {
           },
           body: JSON.stringify({ uid: userId }),
         });
-        
         alertShownRef.current = true;
         showAlert(
           "You are too far from the bar😞", 
@@ -206,7 +205,7 @@ export default function meow() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.mainContainer}>
-        <Header LeftIcon={AppIcon} />
+      <Header title={tableNum !== null ? tableNum.toString() : "N/A"} LeftIcon={TableIcon} />
         
         <View style={styles.contentContainer}>
           {userInfo && showUser ? (

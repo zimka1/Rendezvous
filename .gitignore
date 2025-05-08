@@ -25,5 +25,7 @@ front/android/
 .vscode/
 vcpkg_installed/
 .env
-config.js
+.config.js
+front/eas.json
+front/app/config.js
 

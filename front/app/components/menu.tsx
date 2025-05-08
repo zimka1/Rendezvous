@@ -35,6 +35,11 @@ export function Header({
       borderBottomWidth: 1,
       borderBottomColor: "#333",
     },
+    titleAndIconContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10, 
+    },
     headerInner: {
       width: "90%",
       display: "flex",
@@ -54,13 +59,16 @@ export function Header({
   return (
     <View style={styles.headerContainer}>
       <View style={styles.headerInner}>
-        {title ? (
-          <Text style={styles.headerText}>{title}</Text>
-        ) : LeftIcon ? (
-          <TouchableOpacity>
-            <LeftIcon size={45} color={currentTheme.footerIconsOffColor} />
-          </TouchableOpacity>
-        ) : null}
+      <View style={styles.titleAndIconContainer}>
+      {title && (
+        <Text style={styles.headerText}>{title}</Text>
+      )}
+      {LeftIcon && (
+        <TouchableOpacity>
+          <LeftIcon size={45} color={currentTheme.footerIconsOffColor} />
+        </TouchableOpacity>
+      )}
+    </View>
         <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
           <SettingsIcon size={35} color={isSettings ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </TouchableOpacity>
@@ -108,17 +116,17 @@ export function Footer({ active, enableMainDisplay }: FooterProps) {
         </Text>
       </TouchableOpacity>
       {enableMainDisplay ? (
-        <TouchableOpacity onPress={() => router.replace(`/screens/qrCodeScanner`)}>
-        <Text style={styles.footerIcon}>
-          <HeartIcon size={40} color={"#F77F00"} />
-        </Text>
-        </TouchableOpacity>
-      ) : (
         <TouchableOpacity onPress={() => router.replace(`/screens/mainDisplay`)}>
         <Text style={styles.footerIcon}>
           <HeartIcon size={40} color={active === "match" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
+      ) : (
+        <TouchableOpacity onPress={() => router.replace(`/screens/qrCodeScanner`)}>
+        <Text style={styles.footerIcon}>
+          <HeartIcon size={40} color={active === "match" ? "#F77F00" : currentTheme.footerIconsOffColor} />
+        </Text>
+        </TouchableOpacity>
       )}
       <TouchableOpacity onPress={() => router.replace(`/screens/profile/${userId}`)}>
         <Text style={styles.footerIcon}>

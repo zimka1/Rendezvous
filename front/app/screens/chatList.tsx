@@ -38,7 +38,7 @@ interface ChatItem {
 export default function ChatListScreen() {
     const router = useRouter();
     const [users, setUsers] = useState<ChatItem[]>([]); // State for storing chat users
-    const { userId, token, theme } = useUser(); // Get current user info from context
+    const { userId, token, theme, inBar } = useUser(); // Get current user info from context
     const [loading, setLoading] = useState(true); // Loading state
     const { socket, sendJson } = useWebSocket(); // WebSocket connection utilities
     const { setInChat, setOutOfChat } = useWebSocket();
@@ -371,7 +371,7 @@ export default function ChatListScreen() {
                         />
                     )}
 
-                    <Footer active="chat" />
+                    <Footer active="chat" enableMainDisplay={inBar}/>
                 </View>
             </SafeAreaView>
         </>

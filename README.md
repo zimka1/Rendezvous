@@ -24,23 +24,32 @@
 - [ ] WARN routes at the start (Assigned to Both)
 - [ ] Screen with user table animation (Assigned to Both)
 
-- [ ] Permission handling (Assigned to Kuzin)
-- [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin)
-- [ ] Create a checker for password (8 symbols) (Assigned to Kuzin)
-- [ ] Route from the footer change (Assigned to Kuzin)
-- [ ] Match photo display when matched, just an alert that you can go to message (Assigned to Kuzin)
-- [ ] Show table number on the main (Assigned to Kuzin)
-- [ ] Internet Disconnection UAT 8 (Assigned to Kuzin)
-- [ ] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin)
+
+- [x] Show table number on the main (Assigned to Kuzin) (10 mins)
+- [x] Route from the footer change (Assigned to Kuzin) (10 mins)
+- [x] Match photo display when matched, just an alert that you can go to message (Assigned to Kuzin) (10 mins)
+- [ ] Permission handling (Assigned to Kuzin) (30 mins)
+
+- [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin) (2 hours)
+- [ ] Internet Disconnection UAT 8 (Assigned to Kuzin) (1 hour)
+- [x] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin) (30 mins)
+
+- [x] Create a checker for password (8 symbols) (Assigned to Kuzin) (10 mins)
 - [x] Location checker on the main display (Assigned to Kuzin)
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
 - [x] Chats from the match table (Assigned to Zimnitski)
 
-- [ ] Swipe and like mechanism via web socket (Assigned to Kuzin)
-- [ ] Match logic via database has to be fixed(one user could create a match)
-- [ ] Check by preference on the main display (Assigned to Kuzin)
+- [ ] Swipe and like mechanism via web socket (Assigned to Kuzin) (30 mins)
+- [ ] Match logic via database has to be fixed(one user could create a match) (20 mins)
+- [ ] Check by preference on the main display (Assigned to Kuzin) (30 mins)
+- [ ] Simulate error (Assigned to Kuzin) 
+```
+Error executing query: 
+libc++abi: terminating due to uncaught exception of type std::invalid_argument: stoi: no conversion
+[1]    47763 abort      ./mtaa
+```
 
 
 # Bonus

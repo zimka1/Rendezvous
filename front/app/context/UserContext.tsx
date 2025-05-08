@@ -16,6 +16,8 @@ type UserContextType = {
   verified: boolean;
   barLat: number | null;
   barLong: number | null;
+  inBar: boolean;
+  setInBar: (state: boolean) => void;
   setUserId: (id: number | null) => void;
   setToken: (token: string | null) => void;
   setBarId: (id: number | null) => void;
@@ -45,6 +47,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [verified, setVerifiedState] = useState(false);
   const [barLat, setBarLatState] = useState<number | null>(null);
   const [barLong, setBarLongState] = useState<number | null>(null);
+  const [inBar, setInBarState] = useState<boolean>(false);
   // Wrap setters to update both state and AsyncStorage
 
   useEffect(() => {
@@ -54,6 +57,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     })();
   }, []);
   
+  const setInBar = async (state: boolean) => {
+    setInBarState(state);
+    await AsyncStorage.setItem("inBar", JSON.stringify(state));
+  };
 
   const setUidsSeen = async (ids: number[]): Promise<number[]> => {
     await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
@@ -143,7 +150,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const setBarLong = async (longitude: number | null) => {
-    setBarLatState(longitude)
+    setBarLongState(longitude)
     if (longitude !== null)
        void AsyncStorage.setItem("bar_longitude", longitude.toString());
     else await AsyncStorage.removeItem("bar_longitude");
@@ -208,8 +215,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong,
-        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, addUidSeen, resetUserContext, setBarLat, setBarLong,
+        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong, inBar,
+        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, 
+        addUidSeen, resetUserContext, setBarLat, setBarLong, setInBar,
         isRestoring
       }}
     >

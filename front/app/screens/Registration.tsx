@@ -242,6 +242,11 @@ export default function RegistrationScreen() {
     return emailRegex.test(email);
   };
 
+  const isValidPassword = (password: string): boolean => {
+    const hasNumber = /\d/; // at least one number
+    return hasNumber.test(password) && password.length >= 8;
+  };
+
   const handleRegister = async () => {
     const required = [];
     if (!name.trim()) required.push("name");
@@ -252,7 +257,7 @@ export default function RegistrationScreen() {
     if (sex === "other" && !gender?.trim()) required.push("gender");
 
     setMissingFields(required);
-
+    
     if (required.length > 0) {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setErrorTitle("Missing Fields");
@@ -260,7 +265,13 @@ export default function RegistrationScreen() {
       setShowError(true);
       return;
     }
-
+    if (!isValidPassword(password)){
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      setErrorTitle("Invalid Password");
+      setErrorMessage("Password has to be at least 8 characters and has to contain at least one number.");
+      setShowError(true);
+      return;
+    }
     if (!isValidEmail(email)) {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setErrorTitle("Invalid Email");

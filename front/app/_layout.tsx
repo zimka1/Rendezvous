@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { UserProvider } from "./context/UserContext";
 import { WebSocketProvider } from "./context/WebSocketContext";
 import GlobalAlertRenderer from "./components/globalAlertRenderer";
+import GlobalAlertMatch from "./components/globalAlertMatch";
 import { useEffect } from "react";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -50,6 +51,7 @@ export default function RootLayout() {
             }}
           />
           <GlobalAlertRenderer />
+          <GlobalAlertMatch />
         </>
       </WebSocketProvider>
     </UserProvider>

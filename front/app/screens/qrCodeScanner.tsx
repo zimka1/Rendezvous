@@ -34,7 +34,7 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme, verified, setUidsSeen, setBarId, setTableNum, setBarLat, setBarLong } = useUser()
+  const { userId, token, theme, verified, setUidsSeen, setBarId, setTableNum, setBarLat, setBarLong, setInBar } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false) 
   const alertShownRef = useRef(false)
@@ -166,8 +166,8 @@ export default function UpdatePhoto() {
     const { latitude: barLatitude, longitude: barLongitude } = barData;
     const { bar_id: barId, table_num: tableNum } = barData
     //console.log("Bar id", barId)
-    setBarId(Number(barId))
-    setTableNum(Number(tableNum))
+    await setBarId(Number(barId))
+    await setTableNum(Number(tableNum))
     // Calculate distance between user and bar (Haversine formula)
     let userLocation = await Location.getCurrentPositionAsync({})
     const distance = getDistance(
@@ -183,7 +183,9 @@ export default function UpdatePhoto() {
       }
       await setBarLat(barLatitude)
       await setBarLong(barLongitude)
+      await setInBar(true)
       router.replace('./mainDisplay') // replace with the actual next screen route
+      return;
     } 
     else {
       console.log("Distance is much more")
@@ -198,7 +200,7 @@ export default function UpdatePhoto() {
       alertShownRef.current = true
       showAlert("You are too far from the bar", "Please move closer", 'Ok');
       setUidsSeen([]);
-      //resetScanner();
+      resetScanner();
     }
   }
 
@@ -226,6 +228,7 @@ export default function UpdatePhoto() {
           },
           body: JSON.stringify({ uid: userId }),
         })
+        console.log(res)
         if (!res.ok) {
           console.log("RES:", res)
           return;
@@ -252,6 +255,15 @@ export default function UpdatePhoto() {
     )
   }
 
+  const toggleCamera = () => {
+    if (cameraRef.current) {
+      cameraRef.current.pausePreview(); // Pause the camera
+      cameraRef.current = null; // Ensure the reference is cleared
+    } else {
+      cameraRef.current = true; // Start the camera
+      // You can call camera start methods here if necessary
+    }
+  }
 
   const uploadBarInfo = async (barId: number, tableId: number) => {
     console.log(barId, userId, tableId)
@@ -268,7 +280,7 @@ export default function UpdatePhoto() {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ uid: userId, bar_id: barId, table_num: tableId }),
+        body: JSON.stringify({ uid: userId, bar_id: barId, table_num: tableNum }),
       })
       if (!res.ok) throw new Error(await res.text())
       const data = await res.json()
@@ -316,7 +328,7 @@ export default function UpdatePhoto() {
         if ((!key || !val) && !alertShownRef.current) {
           processingRef.current = false
           alertShownRef.current = true
-          showAlert("Invalid QR" , "", "Scan new")
+          showAlert("This QR code is probably not ours 😞" , "Please find our QR code on table, there will be a title Rendezvous", "Scan again")
           return;
         }
         obj[key.trim()] = parseInt(val, 10)
@@ -360,7 +372,6 @@ export default function UpdatePhoto() {
   }
 
   const resetScanner = () => {
-    console.log("Pressed");
     setAlertVisible(false)
     setScannerEnabled(false)
     processingRef.current = false
@@ -382,18 +393,19 @@ export default function UpdatePhoto() {
           {scannerEnabled ? (
             // ── THE REAL SCANNER UI ────────────────────────────────────────────
             <View style={styles.cameraWrapper}>
-              <CameraView
-                ref={cameraRef}
-                style={styles.camera}
-                facing={facing}
-                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
-              >
+              <View style={styles.container}>
+                <CameraView
+                  ref={cameraRef}
+                  style={styles.camera}
+                  facing={facing}
+                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                  onBarcodeScanned={scanning ? handleBarcodeScanned : undefined}
+                />
                 <View style={styles.scanOverlay}>
                   <View style={styles.scanFrame} />
                   <Text style={styles.scanText}>Align QR code within the frame</Text>
                 </View>
-              </CameraView>
+              </View>
             </View>
           ) : (
             // ── PLACEHOLDER SCREEN ────────────────────────────────────────────
@@ -429,7 +441,7 @@ export default function UpdatePhoto() {
           )}
         </View>
         {verified && 
-          <Footer enableMainDisplay={true} />
+          <Footer active={"match"} enableMainDisplay={false} />
         }
       </View>
       <CustomAlertWithOneButton

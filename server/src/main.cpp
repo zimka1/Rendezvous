@@ -705,6 +705,7 @@ int main() {
                         bar_id = result->first;
                         table_num = result->second;
                     }
+                    cout << "Bar id is " << bar_id << " Table num is " << table_num << endl;
                     if (!result.has_value()) {  
                         cout << "WARNING: User is not in any bar" << endl;
                         respond_row_not_found(res, "User is not in any bar");
