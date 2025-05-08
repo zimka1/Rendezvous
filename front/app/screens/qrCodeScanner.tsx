@@ -34,7 +34,7 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme, setUidsSeen, setBarId, setTableNum } = useUser()
+  const { userId, token, theme, setUidsSeen, setBarId, setTableNum, setBarLat, setBarLong } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false) 
   const alertShownRef = useRef(false)
@@ -182,6 +182,8 @@ export default function UpdatePhoto() {
         cameraRef.current.pausePreview();
         cameraRef.current = null; 
       }
+      await setBarLat(barLatitude)
+      await setBarLong(barLongitude)
       router.replace('./mainDisplay') // replace with the actual next screen route
     } 
     else {
@@ -200,6 +202,14 @@ export default function UpdatePhoto() {
       //resetScanner();
     }
   }
+
+  // Function that calucaltes user distance from the bar
+  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    console.log(lat1, lon1, lat2, lon2)
+    const dx = lat2 - lat1;
+    const dy = lon2 - lon1;
+    return Math.sqrt(dx * dx + dy * dy) * 111320; 
+  };
 
   useEffect(() => {
     const getUserLocation = async () => {
@@ -229,14 +239,6 @@ export default function UpdatePhoto() {
     getUserLocation()
   }, [])
 
-  // Function that calucaltes user distance from the bar
-  const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-    console.log(lat1, lon1, lat2, lon2)
-    const dx = lat2 - lat1;
-    const dy = lon2 - lon1;
-    return Math.sqrt(dx * dx + dy * dy) * 111320; 
-  };
-
   if (!permission) {
     return <ActivityIndicator style={styles.loader} size="large" />
     // TODO probably here have to create a new alert
@@ -254,9 +256,10 @@ export default function UpdatePhoto() {
 
   const uploadBarInfo = async (barId: number, tableId: number) => {
     console.log(barId, userId, tableId)
+    setBarId(Number(barId))
+    setTableNum(Number(tableId))
     try {
-      setBarId(barId);
-      setTableNum(tableId)
+      
       const res = await fetch(`${SERVER_IP}/add_user_to_bar`, {
         method: 'POST',
         headers: {

@@ -11,19 +11,27 @@ import { useUser } from '../context/UserContext'
 import { Header, Footer } from '../components/menu'
 import { AppIcon } from '../components/chatListIcons'
 import { useWebSocket} from '../context/WebSocketContext'
+import { useRouter } from 'expo-router'
 import { themes } from "../components/colors";
 import UserCard from '../components/userCard'
+import { CustomAlertWithOneButton } from "../components/customAlert";
+import * as Location from 'expo-location'
 
 export default function meow() {
-  const { userId, uids_seen, token, barId, addUidSeen } = useUser()
+  const { userId, uids_seen, token, barId, addUidSeen, barLat, barLong} = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
   const [showUser, setshowUser] = useState(true)
   const [error, setError] = useState('')
   const { socket, sendJson } = useWebSocket();
+  const router = useRouter();
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const userInfoRef = useRef(userInfo);
-
+  const alertShownRef = useRef(false)
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertButtonText, setAlertButtonText] = useState("");
+  const [alertVisible, setAlertVisible] = useState(false);  
   useEffect(() => {
     userInfoRef.current = userInfo; // Обновляем ref при изменении userInfo
   }, [userInfo]);
@@ -32,11 +40,23 @@ export default function meow() {
     fetchUnmatchedUser(uids_seen)
   }, [userId, token])
 
+  useEffect(() => {
+    if (alertShownRef.current) return;
+    const intervalId = setInterval(() => {
+      checkLocation();
+    }, 5000); // 5000 ms = 5 seconds
+    return () => clearInterval(intervalId);
+  }, []); 
+
+  const showAlert = (title: string, message: string, buttonText: string) => {
+    setAlertTitle(title);
+    setAlertMessage(message);
+    setAlertButtonText(buttonText);
+    setAlertVisible(true);
+  };
+
   async function fetchUnmatchedUser(customUidsSeen : number[]) {
     try {
-      // if (!uids_seen) {
-      //   setUidsSeen([])
-      // }
       const response = await fetch(`${SERVER_IP}/get_unmatched_user_info`, {
         method: 'POST',
         headers: {
@@ -91,6 +111,54 @@ export default function meow() {
       console.error('Photo load error:', err);
     }
   }
+
+  const checkLocation = async () => {
+    try {
+      
+      // Получаем текущее местоположение пользователя
+      let userLocation = await Location.getCurrentPositionAsync({});
+      
+      const distance = getDistance(
+        userLocation.coords.latitude, 
+        userLocation.coords.longitude,
+        barLat, 
+        barLong
+      );
+      
+      console.log("Current distance:", distance);
+  
+      if (distance > 500 && !alertShownRef.current) {
+        console.log("User is too far from the bar");
+        await fetch(`${SERVER_IP}/delete_user_from_bar`, {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ uid: userId }),
+        });
+        
+        alertShownRef.current = true;
+        showAlert(
+          "You are too far from the bar😞", 
+          "You will be redirected to scan QR code again", 
+          'Ok'
+        );
+      }
+    } catch (error) {
+      console.error("Location check error:", error);
+    }
+  };
+  
+  // Function that calucaltes user distance from the bar
+  const getDistance = (lat1: number, lon1: number, lat2: number | null, lon2: number | null) => {
+    console.log(lat1, lon1, lat2, lon2)
+    if(!lat2 || !lon2){
+      return 3000;
+    }
+    const dx = lat2 - lat1;
+    const dy = lon2 - lon1;
+    return Math.sqrt(dx * dx + dy * dy) * 111320; 
+  };
 
   const handleDecline = useCallback(async () => {
     const currentId = userInfoRef.current?.id;
@@ -163,6 +231,14 @@ export default function meow() {
         
         <Footer active="match"/>
       </View>
+      <CustomAlertWithOneButton
+                            visible={alertVisible}
+                            onClose={() => setAlertVisible(false)}
+                            onConfirm={() => router.replace("./qrCodeScanner")}
+                            title={alertTitle}
+                            message={alertMessage}
+                            confirmText={alertButtonText}
+                        />
     </SafeAreaView>
   )
 }

@@ -32,7 +32,7 @@
 - [ ] Show table number on the main (Assigned to Kuzin)
 - [ ] Internet Disconnection UAT 8 (Assigned to Kuzin)
 - [ ] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin)
-- [ ] Location checker on the main display (Assigned to Kuzin)
+- [x] Location checker on the main display (Assigned to Kuzin)
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)

@@ -14,6 +14,8 @@ type UserContextType = {
   isRestoring: boolean;
   uids_seen: number[];
   verified: boolean;
+  barLat: number | null;
+  barLong: number | null;
   setUserId: (id: number | null) => void;
   setToken: (token: string | null) => void;
   setBarId: (id: number | null) => void;
@@ -24,6 +26,8 @@ type UserContextType = {
   addUidSeen: (id: number) => void;
   resetUserContext: () => Promise<void>;
   setVerified: (value: boolean) => void;
+  setBarLat: (latitude: number) => void;
+  setBarLong: (longitude: number) => void;
 };
 
 
@@ -39,7 +43,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [isRestoring, setIsRestoring] = useState(true);
   const [uids_seen, setUidsSeenState] = useState<number[]>([]);
   const [verified, setVerifiedState] = useState(false);
-
+  const [barLat, setBarLatState] = useState<number | null>(null);
+  const [barLong, setBarLongState] = useState<number | null>(null);
   // Wrap setters to update both state and AsyncStorage
 
   useEffect(() => {
@@ -96,6 +101,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     setRoleState(null);
     setUidsSeen([]);
     setVerified(false)
+    setBarLatState(null)
+    setBarLongState(null)
 
     await AsyncStorage.multiRemove([
       "user_id",
@@ -104,7 +111,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       "table_num",
       "theme",
       "role",
-      "verified"
+      "verified",
+      "bar_latitude",
+      "bar_longitude"
     ]);
   };
 
@@ -126,7 +135,19 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     await AsyncStorage.setItem("theme", theme);
   };
 
- 
+  const setBarLat = async (latitude: number | null) => {
+    setBarLatState(latitude)
+    if (latitude !== null)
+       void AsyncStorage.setItem("bar_latitude", latitude.toString());
+    else await AsyncStorage.removeItem("bar_latitude");
+  };
+
+  const setBarLong = async (longitude: number | null) => {
+    setBarLatState(longitude)
+    if (longitude !== null)
+       void AsyncStorage.setItem("bar_longitude", longitude.toString());
+    else await AsyncStorage.removeItem("bar_longitude");
+  };
 
   const setBarId = async (id: number | null) => {
     setBarIdState(id);
@@ -152,6 +173,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       const storedTableNum = await AsyncStorage.getItem("table_num");
       const storedRole = await AsyncStorage.getItem("role");
       const storedVerified = await AsyncStorage.getItem("verified");
+      const storedBarLat = await AsyncStorage.getItem("bar_latitude");
+      const storedBarLong = await AsyncStorage.getItem("bar_longitude");
 
       if (storedUserId) setUserIdState(parseInt(storedUserId));
       if (storedToken) setTokenState(storedToken);
@@ -160,6 +183,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       if (storedTableNum) setTableNumState(parseInt(storedTableNum));
       if (storedRole) setRoleState(storedRole);
       if (storedVerified === "true") setVerifiedState(true);
+      if(storedBarLat) setBarLatState(Number(storedBarLat));
+      if(storedBarLong) setBarLatState(Number(storedBarLong));
+
 
       if (storedToken && storedUserId && storedRole) {
         if (storedVerified !== "true" && storedRole !== "waiter") {
@@ -182,8 +208,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme, role, verified, uids_seen,
-        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, addUidSeen, resetUserContext,
+        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong,
+        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, addUidSeen, resetUserContext, setBarLat, setBarLong,
         isRestoring
       }}
     >
