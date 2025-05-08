@@ -22,6 +22,7 @@
 - [ ] Change screen flow (from updatePhoto to wait verification) (Assigned to Zimnitski)
 - [ ] Waiter push notification (Assigned to Zimnitski)
 - [ ] Screen with user table animation (Assigned to Both)
+- [ ] After registration go to scan wr and return 403 on the scan (Assigned to Both)
 
 - [ ] Permission handling (Assigned to Kuzin)
 - [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin)
