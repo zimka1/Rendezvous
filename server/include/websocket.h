@@ -18,3 +18,4 @@ void process_get_last_message(json parsed_data, uWS::WebSocket<false, true, User
 void process_get_unreadMessagesCount(json parsed_data, uWS::WebSocket<false, true, UserData> *ws);
 void process_match_two_users(json parsed_data, uWS::WebSocket<false, true, UserData> *ws);
 void process_check_verification_result(int user_id, uWS::WebSocket<false, true, UserData>* ws);
+void notify_waiters_about_new_user(int new_user_id);

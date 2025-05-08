@@ -113,6 +113,24 @@ std::optional<std::string> get_push_token_by_user_id(int user_id) {
     return token;
 }
 
+bool is_user_verified(int user_id) {
+    const char* sql = "SELECT reviewed FROM users WHERE id = $1";
+    std::string id_str = std::to_string(user_id);
+    const char* params[1] = { id_str.c_str() };
+
+    PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
+
+    if (PQresultStatus(res) != PGRES_TUPLES_OK || PQntuples(res) == 0) {
+        PQclear(res);
+        throw std::runtime_error("Failed to check verification status");
+    }
+
+    std::string reviewed_str = PQgetvalue(res, 0, 0);
+    PQclear(res);
+    return reviewed_str == "t";
+}
+
+
 std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids, int bar_id){
     std::ostringstream sql;
     sql << "SELECT bars_users.user_id FROM bars_users WHERE bar_id = $2 AND user_id <> $1";

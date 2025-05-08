@@ -43,4 +43,4 @@ std::optional<std::pair<float, float>> get_bar_location(int bar_id);
 void delete_user_from_bar(int user_id);
 void add_user_to_bar(int user_id, int bar_id, int table_id);
 void markMessagesAsRead(int user_from, int user_to);
-
+bool is_user_verified(int user_id);

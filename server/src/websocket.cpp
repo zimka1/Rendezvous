@@ -172,10 +172,18 @@ void process_verify_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
     cout << "Verified for " << user_id << endl;
     ws->send(json({{"command", "user_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
     connectedUsers[user_id]->send(json({{"command", "account_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+    auto push_token_opt = get_push_token_by_user_id(user_id);
+    if (push_token_opt.has_value()) {
+        send_push_notification(push_token_opt.value(), "Verification update", "Tap Refresh to see the result.");
+    }
 }
 
 void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws) {
     int user_id = parsed["user_id"];
+    auto push_token_opt = get_push_token_by_user_id(user_id);
+    if (push_token_opt.has_value()) {
+        send_push_notification(push_token_opt.value(), "Verification update", "Tap Refresh to see the result.");
+    }
     const char* sql = "DELETE FROM users WHERE id = $1";
     std::string id_str = std::to_string(user_id);
     const char* params[1] = { id_str.c_str() };
@@ -184,6 +192,36 @@ void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
     PQclear(res);
 
     ws->send(json({{"command", "user_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+}
+
+void notify_waiters_about_new_user(int new_user_id) {
+    const char* sql = "SELECT id FROM users WHERE role = 'waiter'";
+    PGresult* res = PQexec(db, sql);
+
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        std::cerr << "Failed to fetch waiters: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        return;
+    }
+
+    int rows = PQntuples(res);
+    for (int i = 0; i < rows; ++i) {
+        int waiter_id = std::stoi(PQgetvalue(res, i, 0));
+        auto it = connectedUsers.find(waiter_id);
+        if (it != connectedUsers.end() && it->second) {
+            json notification = {
+                {"command", "new_user_to_verify"},
+                {"user_id", new_user_id},
+            };
+            it->second->send(notification.dump(), uWS::OpCode::TEXT);
+            auto push_token_opt = get_push_token_by_user_id(waiter_id);
+            if (push_token_opt.has_value()) {
+                    send_push_notification(push_token_opt.value(), "New user to verify", "Please, verify user.");
+            }
+        }
+    }
+
+    PQclear(res);
 }
 
 
@@ -216,7 +254,12 @@ void process_check_verification_result(int user_id, uWS::WebSocket<false, true, 
         {"command", "check_verification_result"},
         {"verified", verified}
     }).dump(), uWS::OpCode::TEXT);
+
+    if (!verified) {
+        notify_waiters_about_new_user(user_id);
+    }
 }
+
 
 // Process private message
 void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {

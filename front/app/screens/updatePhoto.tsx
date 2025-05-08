@@ -207,9 +207,7 @@ export default function UpdatePhoto() {
       Alert.alert('Success', 'Your photo has been uploaded.')
       setUploading(false)
       if (from === 'bio') {
-        setUserId(null);
-        setToken(null);
-        router.replace('/')
+        router.replace('./qrCodeScanner')
       } else {
         router.replace(`./editProfile/${userId}`)
       }

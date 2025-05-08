@@ -593,7 +593,6 @@ int main() {
                         respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
                     json parsed = json::parse(*body);
 
                     int bar_id = parsed["bar_id"];

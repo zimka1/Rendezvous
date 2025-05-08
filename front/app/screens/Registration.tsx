@@ -20,6 +20,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { themes } from "../components/colors";
 import * as Haptics from "expo-haptics";
 import FloatingDatePicker from "../components/FloatingDatePickerForReg";
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 export default function RegistrationScreen() {
   const router = useRouter();
@@ -164,6 +166,69 @@ export default function RegistrationScreen() {
     },
   });
 
+  const registerPushToken = async (token: string, userId: number) => {
+    try {
+        console.log("[registerPushToken] Start");
+
+        const { status: existingStatus } = await Notifications.getPermissionsAsync();
+        console.log("Existing permission:", existingStatus);
+
+        let finalStatus = existingStatus;
+        if (existingStatus !== 'granted') {
+            const { status } = await Notifications.requestPermissionsAsync();
+            finalStatus = status;
+        }
+
+        if (finalStatus !== 'granted') {
+            console.log("Permission not granted");
+            return;
+        }
+
+        const tokenData = await Notifications.getExpoPushTokenAsync({
+            projectId: '5aba8bc5-63ce-4f1c-930d-47e73f9bf21e'
+        });
+        const expoPushToken = tokenData.data;
+        console.log("Expo token:", expoPushToken);
+
+        if (!expoPushToken || expoPushToken.length < 10) {
+            console.warn("Invalid push token:", expoPushToken);
+            return;
+        }
+
+        const res = await fetch(`${SERVER_IP}/save_push_token`, {
+            method: "POST",
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                user_id: userId,
+                push_token: expoPushToken
+            })
+        });
+
+        console.log("Server response:", res.status);
+        if (!res.ok) {
+            const text = await res.text();
+            console.error("Failed to save push token:", text);
+            return;
+        }
+
+        if (Platform.OS === "android") {
+            await Notifications.setNotificationChannelAsync("default", {
+                name: "default",
+                importance: Notifications.AndroidImportance.HIGH,
+                sound: "default",
+            });
+            console.log("Android channel created");
+        }
+
+        console.log("Push token saved successfully");
+    } catch (e) {
+        console.error("registerPushToken error:", e);
+    }
+};
+
   useEffect(() => {
     Animated.timing(genderHeight, {
       toValue: sex === "other" ? 70 : 0,
@@ -232,6 +297,7 @@ export default function RegistrationScreen() {
       const json = await response.json();
       setUserId(json.user_id);
       setToken(json.token);
+      await registerPushToken(json.token, json.user_id);
       router.push("./bio");
     } catch (error: any) {
       setErrorTitle("Network Error");

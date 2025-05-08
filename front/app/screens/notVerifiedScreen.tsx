@@ -16,7 +16,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 
 export default function NotVerifiedScreen() {
-    const { theme, token, role } = useUser();
+    const { theme, token, role, setBarId, setTableNum, resetUserContext } = useUser();
     const { verified, setVerified } = useUser();
     const currentTheme = themes[theme];
     const router = useRouter();
@@ -52,7 +52,7 @@ export default function NotVerifiedScreen() {
             textAlign: "center",
             marginBottom: 20,
         },
-    
+
         refreshButton: {
             width: 200,
             height: 200,
@@ -86,6 +86,13 @@ export default function NotVerifiedScreen() {
 
 
     useEffect(() => {
+        if (token) {
+            console.log("Auto sending check_verification...");
+            sendJson({
+                command: "check_verification",
+                token,
+            });
+        }
         const handleWebSocketMessage = (msg: any) => {
             if (msg.command === "account_verified") {
                 console.log("Get message account_verified");
@@ -102,6 +109,7 @@ export default function NotVerifiedScreen() {
             removeMessageListener(handleWebSocketMessage);
         };
     }, [token, role]);
+    
 
     useEffect(() => {
         Animated.loop(
@@ -119,7 +127,7 @@ export default function NotVerifiedScreen() {
             ])
         ).start();
     }, []);
-    
+
 
     const handleClick = () => {
         setClicks((prev) => prev + 1);
@@ -150,11 +158,9 @@ export default function NotVerifiedScreen() {
         setVerified(true);
         await AsyncStorage.setItem("verified", "true");
         setShowSuccessAlert(false);
-        if (role === "waiter") {
-            router.replace("./waiterScreen");
-        } else {
-            router.replace("./qrCodeScanner");
-        }
+        setBarId(null);
+        setTableNum(null);
+        router.replace("./qrCodeScanner");
     };
 
     return (
@@ -178,7 +184,10 @@ export default function NotVerifiedScreen() {
                 </Pressable>
             </Animated.View>
 
-            <Pressable onPress={() => router.replace("/")} style={styles.backLink}>
+            <Pressable onPress={async () => {
+                await resetUserContext();
+                router.replace("/");
+            }} style={styles.backLink}>
                 <Text style={styles.backText}>Back to Login</Text>
             </Pressable>
 

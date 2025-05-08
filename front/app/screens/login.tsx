@@ -138,6 +138,7 @@ export default function LoginScreen() {
                     await AsyncStorage.setItem("user_id", json.user_id.toString());
                     await AsyncStorage.setItem("theme", json.theme);
                     await AsyncStorage.setItem("role", json.role);
+                    await registerPushToken(json.token, json.user_id);
                     sendJson({
                         command: "login",
                         token: json.token,

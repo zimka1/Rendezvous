@@ -169,7 +169,7 @@ export default function WaiterScreen() {
         if (!token || !userId) return;
 
         const fetchUsers = () => {
-            console.log("🔁 Fetching pending users...");
+            console.log("Fetching pending users...");
             sendJson({ command: "get_pending_users", token });
         };
 
@@ -187,6 +187,9 @@ export default function WaiterScreen() {
             if (msg.command === "pending_users") {
                 setPendingUsers(msg.users);
             } else if (msg.command === "user_verified" || msg.command === "user_rejected") {
+                fetchUsers();
+            } else if (msg.command === "new_user_to_verify") {
+                console.log("New user appeared, re-fetching pending users...");
                 fetchUsers();
             }
         };

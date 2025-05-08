@@ -34,7 +34,7 @@ export default function UpdatePhoto() {
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme, setUidsSeen, setBarId, setTableNum, setBarLat, setBarLong } = useUser()
+  const { userId, token, theme, verified, setUidsSeen, setBarId, setTableNum, setBarLat, setBarLong } = useUser()
   const processingRef = useRef(false)
   const [scannerEnabled, setScannerEnabled] = useState(false) 
   const alertShownRef = useRef(false)
@@ -175,7 +175,6 @@ export default function UpdatePhoto() {
       barLatitude, barLongitude
     )
     console.log(distance)
-
     if (distance <= 500) {
       // User is within 100 meters of the bar, navigate to the next screen
       if (cameraRef.current) {
@@ -256,10 +255,14 @@ export default function UpdatePhoto() {
 
   const uploadBarInfo = async (barId: number, tableId: number) => {
     console.log(barId, userId, tableId)
-    setBarId(Number(barId))
+    setBarId(Number(barId));
     setTableNum(Number(tableId))
+    console.log(verified);
+    if (!verified) {
+      router.replace('./notVerifiedScreen')
+      return;
+    }
     try {
-      
       const res = await fetch(`${SERVER_IP}/add_user_to_bar`, {
         method: 'POST',
         headers: {
@@ -372,7 +375,9 @@ export default function UpdatePhoto() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }} >
       <View style={[styles.container, { backgroundColor: currentTheme.containerColor }]}>
-        <Header LeftIcon={AppIcon} />
+        {verified && 
+                <Header LeftIcon={AppIcon} />
+        }
         <View style={styles.scannerConteiner}>
           {scannerEnabled ? (
             // ── THE REAL SCANNER UI ────────────────────────────────────────────
@@ -423,7 +428,9 @@ export default function UpdatePhoto() {
             />
           )}
         </View>
-        <Footer enableMainDisplay={true} />
+        {verified && 
+          <Footer enableMainDisplay={true} />
+        }
       </View>
       <CustomAlertWithOneButton
                       visible={alertVisible}
