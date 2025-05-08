@@ -18,24 +18,20 @@
 - [x] After registration go to scan wr and return 403 on the scan (Assigned to Both)
 - [x] Waiter push notification (Assigned to Zimnitski)
 - [x] Change screen flow (from updatePhoto to wait verification) (Assigned to Zimnitski)
-
-
-
-- [ ] WARN routes at the start (Assigned to Both)
-- [ ] Screen with user table animation (Assigned to Both)
-
-
+- [x] Screen with user table animation (Assigned to Both)
+- [x] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin) (30 mins)
+- [x] Create a checker for password (8 symbols) (Assigned to Kuzin) (10 mins)
+- [x] Location checker on the main display (Assigned to Kuzin)
 - [x] Show table number on the main (Assigned to Kuzin) (10 mins)
 - [x] Route from the footer change (Assigned to Kuzin) (10 mins)
 - [x] Match photo display when matched, just an alert that you can go to message (Assigned to Kuzin) (10 mins)
+
+- [ ] WARN routes at the start (Assigned to Both)
 - [ ] Permission handling (Assigned to Kuzin) (30 mins)
 
 - [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin) (2 hours)
 - [ ] Internet Disconnection UAT 8 (Assigned to Kuzin) (1 hour)
-- [x] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin) (30 mins)
 
-- [x] Create a checker for password (8 symbols) (Assigned to Kuzin) (10 mins)
-- [x] Location checker on the main display (Assigned to Kuzin)
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
