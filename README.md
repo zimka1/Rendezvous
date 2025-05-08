@@ -15,17 +15,19 @@
 - [x] Check if user left bar (Assigned to Kuzin)
 - [x] Notification after 5 mins (Assigned to Zinmitski)
 - [x] Add preference changing in settings display (Assigned to Zimnitski)
-- [ ] Permission handling (Assigned to Kuzin)
-- [ ] Working in offline mode, probably queue for all calls of APIs(Assigned to Kuzin)
-- [ ] Make API test for get_unmatched_user_info (Assigned to Zimnitski)
-- [ ] Logout after bar matches, still could see other people that were already seen (Assigned to Kuzin)
-- [ ] Create a checker for password (8 symbols) (Assigned to Kuzin)
-- [ ] Chancge screen flow (from updatePhoto to wait verification) (Assigned to Kuzin)
+
+
+
 - [ ] WARN routes at the start (Assigned to Both)
-- [ ] Waiter push notofication (Assigned to Kuzin)
-- [ ] Screen with user table animation (Assigned to Kuzin)
+- [ ] Change screen flow (from updatePhoto to wait verification) (Assigned to Zimnitski)
+- [ ] Waiter push notification (Assigned to Zimnitski)
+- [ ] Screen with user table animation (Assigned to Both)
+
+- [ ] Permission handling (Assigned to Kuzin)
+- [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin)
+- [ ] Create a checker for password (8 symbols) (Assigned to Kuzin)
 - [ ] Route from the footer change (Assigned to Kuzin)
-- [ ] Match photo display when matched (Assigned to Kuzin)
+- [ ] Match photo display when matched, just an alert that you can go to message (Assigned to Kuzin)
 - [ ] Show table number on the main (Assigned to Kuzin)
 - [ ] Internet Disconnection UAT 8 (Assigned to Kuzin)
 - [ ] WARN  The <CameraView> component does not support children.  (Assigned to Kuzin)
@@ -34,7 +36,13 @@
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
 - [x] Chats from the match table (Assigned to Zimnitski)
+
 - [ ] Swipe and like mechanism via web socket (Assigned to Kuzin)
 - [ ] Match logic via database has to be fixed(one user could create a match)
-- [ ] Notification sends everyone when message is sent and pushtokens at all (Assigned to Zimnitski)
 - [ ] Check by preference on the main display (Assigned to Kuzin)
+
+
+# Bonus
+- [ ] Create SQL&python script with test bars and accounts (Assigned to Both)
+- [ ] Logout after bar matches, still could see other people that were already seen (Assigned to Kuzin) or fix DB sql on the server
+- [ ] Make API test for get_unmatched_user_info (Assigned to Zimnitski)
