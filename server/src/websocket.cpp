@@ -135,7 +135,7 @@ void process_match_two_users(nlohmann::json parsed_data,
 
 
 void process_get_pending_users(uWS::WebSocket<false, true, UserData>* ws) {
-    const char* sql = "SELECT id, name, nickname, sex, role FROM users WHERE reviewed = FALSE AND role = 'user'";
+    const char* sql = "SELECT id, name, nickname, sex, role FROM users WHERE reviewed is NULL AND role = 'user'";
     PGresult* res = PQexec(db, sql);
 
     json users = json::array();
@@ -180,18 +180,19 @@ void process_verify_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
 
 void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws) {
     int user_id = parsed["user_id"];
-    auto push_token_opt = get_push_token_by_user_id(user_id);
-    if (push_token_opt.has_value()) {
-        send_push_notification(push_token_opt.value(), "Verification update", "Tap Refresh to see the result.");
-    }
-    const char* sql = "DELETE FROM users WHERE id = $1";
+    const char* sql = "UPDATE users SET reviewed = FALSE WHERE id = $1";
     std::string id_str = std::to_string(user_id);
     const char* params[1] = { id_str.c_str() };
 
     PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
     PQclear(res);
-
+    cout << "Rejected for " << user_id << endl;
     ws->send(json({{"command", "user_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+    connectedUsers[user_id]->send(json({{"command", "account_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+    auto push_token_opt = get_push_token_by_user_id(user_id);
+    if (push_token_opt.has_value()) {
+        send_push_notification(push_token_opt.value(), "Verification update", "Tap Refresh to see the result.");
+    }
 }
 
 void notify_waiters_about_new_user(int new_user_id) {
@@ -232,33 +233,43 @@ void process_check_verification_result(int user_id, uWS::WebSocket<false, true, 
 
     PGresult* res = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
 
-    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+    if (PQresultStatus(res) != PGRES_TUPLES_OK || PQntuples(res) != 1) {
         PQclear(res);
         ws->send(json({
             {"command", "check_verification_result"},
             {"verified", false},
-            {"error", "Database error"}
+            {"error", "Database error or user not found"}
         }).dump(), uWS::OpCode::TEXT);
         return;
     }
 
     bool verified = false;
-    if (PQntuples(res) == 1) {
+    bool answer = false;
+
+    // Check if the 'reviewed' field is NOT NULL
+    if (!PQgetisnull(res, 0, 0)) {
         std::string reviewed_str = PQgetvalue(res, 0, 0);
-        verified = (reviewed_str == "t");
+        verified = true;
+        answer = (reviewed_str == "t");
     }
 
     PQclear(res);
 
     ws->send(json({
         {"command", "check_verification_result"},
-        {"verified", verified}
+        {"verified", verified},
+        {"answer", answer}
     }).dump(), uWS::OpCode::TEXT);
 
     if (!verified) {
         notify_waiters_about_new_user(user_id);
     }
+
+    if (verified && !answer) {
+        delete_user_by_id(user_id);
+    }
 }
+
 
 
 // Process private message

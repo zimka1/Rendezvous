@@ -21,6 +21,8 @@ export default function NotVerifiedScreen() {
     const currentTheme = themes[theme];
     const router = useRouter();
     const { sendJson, addMessageListener, removeMessageListener } = useWebSocket();
+    const [rejectedAlert, setRejectedAlert] = useState(false);
+
 
     const [clicks, setClicks] = useState(0);
     const [canSendCheck, setCanSendCheck] = useState(false);
@@ -94,13 +96,20 @@ export default function NotVerifiedScreen() {
             });
         }
         const handleWebSocketMessage = (msg: any) => {
-            if (msg.command === "account_verified") {
+            if (msg.command === "account_verified" || msg.command === "account_rejected") {
                 console.log("Get message account_verified");
                 setCanSendCheck(true);
             }
-
+            
+            console.log(msg.command);
             if (msg.command === "check_verification_result" && msg.verified === true) {
-                setShowSuccessAlert(true);
+                console.log(msg.answer);
+                if (msg.answer === true) {
+                    setShowSuccessAlert(true);
+                }
+                if (msg.answer === false) {
+                    setRejectedAlert(true);
+                }
             }
         };
 
@@ -184,13 +193,6 @@ export default function NotVerifiedScreen() {
                 </Pressable>
             </Animated.View>
 
-            <Pressable onPress={async () => {
-                await resetUserContext();
-                router.replace("/");
-            }} style={styles.backLink}>
-                <Text style={styles.backText}>Back to Login</Text>
-            </Pressable>
-
             <CustomAlertWithOneButton
                 visible={showSuccessAlert}
                 onClose={handleAlertConfirm}
@@ -198,6 +200,22 @@ export default function NotVerifiedScreen() {
                 title="You're In!"
                 message={`Wow! It only took you ${clicks} click${clicks === 1 ? "" : "s"} to get verified 🎉`}
                 confirmText="Go"
+            />
+            <CustomAlertWithOneButton
+                visible={rejectedAlert}
+                onClose={async () => {
+                    setRejectedAlert(false);
+                    await resetUserContext();
+                    router.replace("/");
+                }}
+                onConfirm={async () => {
+                    setRejectedAlert(false);
+                    await resetUserContext();
+                    router.replace("/");
+                }}
+                title="Verification Failed"
+                message="Your account has been rejected and deleted. You will be redirected to login."
+                confirmText="OK"
             />
         </View>
     );

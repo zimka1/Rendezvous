@@ -65,6 +65,47 @@ export default function SettingsScreen() {
         router.replace("/");
     };
 
+    const handleDeleteAccount = async () => {
+        try {
+            const response = await fetch(`${SERVER_IP}/unregister`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+    
+            if (!response.ok) {
+                const msg = await response.text();
+                setAlert({
+                    visible: true,
+                    title: "Delete failed",
+                    message: msg,
+                    buttonText: "OK"
+                });
+                return;
+            }
+    
+            setAlert({
+                visible: true,
+                title: "Account deleted",
+                message: "Your account has been deleted.",
+                buttonText: "OK"
+            });
+    
+            await resetUserContext();
+            setTheme("dark");
+        } catch (error) {
+            console.error("Account deletion failed", error);
+            setAlert({
+                visible: true,
+                title: "Error",
+                message: "Failed to delete account.",
+                buttonText: "OK"
+            });
+        }
+    };
+    
+
     useEffect(() => {
         const loadSettings = async () => {
             try {
