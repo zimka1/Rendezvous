@@ -1,6 +1,6 @@
 // components/Layout.tsx
 import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Dimensions } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SettingsIcon, ProfileIcon, HeartIcon, ChatIcon } from './chatListIcons'
@@ -88,6 +88,10 @@ export function Footer({ active, enableMainDisplay }: FooterProps) {
   const { userId } = useUser()
   const { theme } = useUser()
   const currentTheme = themes[theme]
+  const screenWidth = Dimensions.get("window").width;
+
+  const isTablet = screenWidth >= 768;
+
   const styles = StyleSheet.create({
     footer: {
       position: "absolute",
@@ -107,11 +111,19 @@ export function Footer({ active, enableMainDisplay }: FooterProps) {
       color: "#fff",
     },
   })
+
+  const handleWidth = () => {
+    if (isTablet) {
+      router.replace(`/screens/tabletChat/${userId}`);
+    } else {
+      router.replace(`/screens/chatList`);
+    }
+  };
   
   return (
     <View style={styles.footer}>
       <TouchableOpacity>
-        <Text style={styles.footerIcon}  onPress={() => router.replace(`/screens/chatList`)}>
+        <Text style={styles.footerIcon}  onPress={handleWidth}>
           <ChatIcon size={40} color={active === "chat" ? "#F77F00" : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>

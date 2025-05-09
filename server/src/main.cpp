@@ -424,12 +424,17 @@ int main() {
 
             res->onData([res, req, body, authHeader_ptr](std::string_view data, bool last) mutable {
                 try {
+                    std::string_view idParam = req->getQuery("id");
                     std::string authHeader = *authHeader_ptr;
+                    if (idParam.empty()) {
+                        respond_json_error(res, "Missing user ID in query");
+                        return;
+                    }
 
-                    int user_id = -1;
+                    int user_id = std::stoi(std::string(idParam));
                     
                     try {
-                        user_id = verify_token(authHeader);
+                        verify_token(authHeader);
                     } catch (const std::invalid_argument& e) {
                         respond_unauthorized(res, e.what());
                         return;

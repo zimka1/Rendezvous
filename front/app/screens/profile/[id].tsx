@@ -7,6 +7,7 @@ import {
     ActivityIndicator,
     Alert,
     ScrollView,
+    Dimensions
 } from 'react-native';
 import { StyleSheet } from "react-native";
 import { LinearGradient } from 'expo-linear-gradient';
@@ -201,7 +202,7 @@ export default function ProfileScreen() {
             try {
                 // Fetch both user info and photo in parallel
                 const [infoResponse, photo] = await Promise.all([
-                    fetch(`${SERVER_IP}/get_user`, {
+                    fetch(`${SERVER_IP}/get_user?id=${id}`, {
                         method: "GET",
                         headers: {
                             Authorization: "Bearer " + token,
@@ -248,6 +249,19 @@ export default function ProfileScreen() {
     const firstLetter = user?.name?.charAt(0)?.toUpperCase() || '?';
     const hasPhoto = userPhoto && userPhoto.startsWith('data:image');
 
+
+    const screenWidth = Dimensions.get("window").width;
+
+    const isTablet = screenWidth >= 768;
+
+    const handleWidth = () => {
+        if (isTablet) {
+          router.replace(`/screens/tabletChat/${userId}`);
+        } else {
+          router.replace(`/screens/chatList`);
+        }
+      };
+
     return (
         <>
             <Stack.Screen options={{ headerShown: false }} />
@@ -258,7 +272,7 @@ export default function ProfileScreen() {
                     ) : (
                         <View style={styles.header}>
                             <View style={styles.header_container}>
-                                <TouchableOpacity onPress={() => router.replace(`../chat/${id}`)}>
+                                <TouchableOpacity onPress={handleWidth}>
                                     <Ionicons name="arrow-back" size={40} color="#FF5F7E" />
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>

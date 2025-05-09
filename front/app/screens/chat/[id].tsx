@@ -40,6 +40,9 @@ export default function ChatScreen() {
         unread_count: string;
     }>();
 
+    const [curUnreadCount, setCurUnreadCount] = useState(Number(unread_count));
+
+
     const [userInfo, setUserInfo] = useState<any>(null);
     const [loadingUser, setLoadingUser] = useState(true);
     const [userPhoto, setUserPhoto] = useState<string | null>(null);
@@ -294,12 +297,15 @@ export default function ChatScreen() {
                             token: token
                         });
 
+                        setCurUnreadCount(0);
+
                         // Refresh message list
                         sendJson({
                             command: "get_messages",
                             user_id: targetUserId,
                             token: token
                         });
+                        
                     } else {
                         sendJson({
                             command: "save_read_private_msg",
@@ -377,6 +383,9 @@ export default function ChatScreen() {
 
         setInput("");
 
+        setCurUnreadCount(0);
+
+
         setTimeout(() => {
             flatListRef.current?.scrollToEnd({ animated: true });
         }, 100);
@@ -388,7 +397,7 @@ export default function ChatScreen() {
 
     const displayMessages = [
         ...readMessages,
-        ...(unreadMessages.length > 0
+        ...(curUnreadCount > 0
             ? [{ id: "divider", type: "divider" }, ...unreadMessages]
             : []),
     ];
