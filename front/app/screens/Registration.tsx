@@ -297,12 +297,21 @@ export default function RegistrationScreen() {
         }),
       });
 
+
       if (!response.ok) {
+        const status = response.status;
         const text = await response.text();
-        setErrorTitle("Registration Error");
-        setErrorMessage("Registration failed: " + text);
-        setShowError(true);
-        return;
+        if (status === 409) {
+          setErrorTitle("Registration Error");
+          setErrorMessage("This email address is already registered. Please use a different email address.");
+          setShowError(true);
+          return;
+        } else {
+          setErrorTitle("Registration Error");
+          setErrorMessage("Registration failed: " + text);
+          setShowError(true);
+          return;
+        }
       }
 
       const json = await response.json();
