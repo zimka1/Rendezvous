@@ -1,16 +1,18 @@
 # TODO
 ## Front:
 - [ ] WARN routes at the start (Assigned to Zimnitski)
-- [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin) (2 hours)
-- [ ] Internet Disconnection UAT 8 (Assigned to Kuzin) (1 hour)
+- [x] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin) (2 hours)
+- [x] Internet Disconnection UAT 8 (Assigned to Kuzin) (1 hour)
+- [ ] Change color of default usercard
+- [ ] Change themes on main display
 
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
 - [x] Create logic and APIs for bar (Assigned to Kuzin)
 - [x] Chats from the match table (Assigned to Zimnitski)
+- [ ] Not null check for connectedUsers
 
 - [ ] Swipe and like mechanism via web socket notifications (Assigned to Kuzin) (30 mins)
-- [ ] Match logic via database has to be fixed(one user could create a match) (20 mins)
 - [ ] Check by preference on the main display (Assigned to Kuzin) (30 mins)
 - [ ] Simulate error (Assigned to Kuzin) 
 ```

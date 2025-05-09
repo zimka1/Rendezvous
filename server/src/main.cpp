@@ -699,8 +699,8 @@ int main() {
                     json parsed = json::parse(*body);
                     
                     auto result = check_user_bar(user_id);
-                    int bar_id;
-                    int table_num;
+                    int bar_id = -1;
+                    int table_num = -1;
                     if (result) {
                         bar_id = result->first;
                         table_num = result->second;

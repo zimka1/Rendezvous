@@ -187,7 +187,8 @@ export default function UpdatePhoto() {
   const goToSettings = () => {
     Linking.openSettings().catch(() => {
       Alert.alert("Please open setting manually and enable permission for Camera");
-    });   
+    }); 
+    return;  
   }
 
   const openCamera = async () => {
@@ -344,7 +345,7 @@ export default function UpdatePhoto() {
         <CustomAlertWithOneButton
           visible={alertVisible}
           onClose={() => {}}
-          onConfirm={() => goToSettings}
+          onConfirm={() => goToSettings()}
           title={alertTitle}
           message={alertMessage}
           confirmText={alertButtonText}

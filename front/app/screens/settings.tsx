@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
     View,
     Text,
@@ -23,7 +23,7 @@ import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 
 export default function SettingsScreen() {
     const router = useRouter();
-    const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext, inBar } = useUser();
+    const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext, inBar, isOnline, setIsOnSettingsScreen, addToQueue } = useUser();
     const { disconnect } = useWebSocket();
 
 
@@ -49,6 +49,18 @@ export default function SettingsScreen() {
         message: "",
         buttonText: "OK"
     });
+    const isOnSettingsScreenRef = useRef(isOnline);
+    useEffect(() => {
+        setIsOnSettingsScreen(true);
+        console.log("Setted setting screen from update settings")
+        return () => {
+            setIsOnSettingsScreen(false);
+        };
+    }, []);
+
+    useEffect(() => {
+        isOnSettingsScreenRef.current = isOnline;
+    }, [isOnline]);
 
     const currentTheme = themes[theme];
 
@@ -59,7 +71,7 @@ export default function SettingsScreen() {
             await resetUserContext();
             router.replace("/");
         } catch (error) {
-            console.error("Logout failed:", error);
+            console.log("Logout failed:", error);
         }
         setTheme("dark");
         router.replace("/");
@@ -67,12 +79,17 @@ export default function SettingsScreen() {
 
     const handleDeleteAccount = async () => {
         try {
-            const response = await fetch(`${SERVER_IP}/unregister`, {
+            const timeoutPromise = new Promise<never>((_, reject) => 
+                setTimeout(() => reject(new Error("Request timeout")), 3000));
+
+            const fetchPromise: Promise<Response> = fetch(`${SERVER_IP}/unregister`, {
                 method: "DELETE",
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
             });
+
+            const response = await Promise.race<Response | never>([fetchPromise, timeoutPromise]);
     
             if (!response.ok) {
                 const msg = await response.text();
@@ -94,8 +111,22 @@ export default function SettingsScreen() {
     
             await resetUserContext();
             setTheme("dark");
-        } catch (error) {
-            console.error("Account deletion failed", error);
+        } catch (error) {            
+            addToQueue({
+                url: '/unregister',
+                method: 'DELETE',
+                data: { }
+            });
+            if(!isOnline){
+                setAlert({
+                    visible: true,
+                    title: "No connection",
+                    message: "There is no connection between device and server, but ur account will be deleted when connection will be succesful",
+                    buttonText: "OK"
+                });
+                return;
+            }
+            console.log("Account deletion failed", error);
             setAlert({
                 visible: true,
                 title: "Error",
@@ -109,9 +140,13 @@ export default function SettingsScreen() {
     useEffect(() => {
         const loadSettings = async () => {
             try {
-                const response = await fetch(`${SERVER_IP}/get_settings`, {
+                const timeoutPromise = new Promise<never>((_, reject) => 
+                    setTimeout(() => reject(new Error("Request timeout")), 3000));
+
+                const fetchPromise: Promise<Response> = fetch(`${SERVER_IP}/get_settings`, {
                     headers: { 'Authorization': `Bearer ${token}` },
                 });
+                const response = await Promise.race<Response | never>([fetchPromise, timeoutPromise]);
                 if (!response.ok) throw new Error("Failed to load settings");
                 const data = await response.json();
                 setSettings(data);
@@ -120,7 +155,16 @@ export default function SettingsScreen() {
                 console.log(data.preference);
                 setPreference(data.preference);
             } catch (error) {
-                console.error("Load settings error:", error);
+                console.log("Load settings error:", error);
+                if(!isOnline){
+                    setAlert({
+                        visible: true,
+                        title: "No connection",
+                        message: "There is no connection between device and server, but the data will be uploaded when connection will be succesful",
+                        buttonText: "OK"
+                    });
+                    return;
+                }
                 setAlert({
                     visible: true,
                     title: "Error",
@@ -137,7 +181,10 @@ export default function SettingsScreen() {
         const updated = { ...settings, ...newSettings };
         setSettings(updated);
         try {
-            const response = await fetch(`${SERVER_IP}/update_settings`, {
+            const timeoutPromise = new Promise<never>((_, reject) => 
+                setTimeout(() => reject(new Error("Request timeout")), 3000));
+
+            const fetchPromise: Promise<Response> = fetch(`${SERVER_IP}/update_settings`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
@@ -145,13 +192,29 @@ export default function SettingsScreen() {
                 },
                 body: JSON.stringify({ id: userId, ...updated }),
             });
+            const response = await Promise.race<Response | never>([fetchPromise, timeoutPromise]);
             if (!response.ok) {
                 const msg = await response.text();
                 setAlert({ visible: true, title: "Update failed", message: msg, buttonText: "OK" });
             }
-        } catch (error) {
-            console.error("Update error:", error);
-            setAlert({ visible: true, title: "Error", message: "Failed to update settings", buttonText: "OK" });
+        } catch (error: any) {
+            console.log("Update error:", error.message);
+            addToQueue({
+                url: '/update_settings',
+                method: 'PUT',
+                data: { id: userId, ...updated }
+            });
+            if(!isOnline){
+                setAlert({
+                    visible: true,
+                    title: "No connection",
+                    message: "There is no connection between device and server, but the data will be uploaded when connection will be succesful",
+                    buttonText: "OK"
+                });
+                return;
+            }
+            
+            setAlert({ visible: true, title: "Error", message: "Failed to update settings.", buttonText: "OK" });
         }
     };
 

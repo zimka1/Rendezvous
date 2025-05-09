@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useWebSocket } from "../context/WebSocketContext";
-
+import { SERVER_IP} from "../config"
 
 type UserContextType = {
   userId: number | null;
@@ -18,6 +18,13 @@ type UserContextType = {
   barLong: number | null;
   inBar: boolean;
   registration: boolean | false;
+  apiQueue: ApiQueueItem[];
+  isOnline: boolean;
+  isOnSettingsScreen: boolean;
+  setIsOnSettingsScreen: (value: boolean) => void;
+  addToQueue: (item: ApiQueueItem) => void;
+  setIsOnline: (state: boolean) => void;
+  processQueue: () => Promise<void>;
   setRegistration: (state: boolean) => void;
   setInBar: (state: boolean) => void;
   setUserId: (id: number | null) => void;
@@ -34,6 +41,12 @@ type UserContextType = {
   setBarLong: (longitude: number) => void;
 };
 
+interface ApiQueueItem {
+  url: string;
+  method: string;
+  data: any;
+  retryCount?: number;
+}
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
@@ -51,7 +64,73 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [barLong, setBarLongState] = useState<number | null>(null);
   const [inBar, setInBarState] = useState<boolean>(false);
   const [registration, setRegistrationState] = useState<boolean>(false);
-  // Wrap setters to update both state and AsyncStorage
+  const [apiQueue, setApiQueue] = useState<ApiQueueItem[]>([]);
+  const [isOnline, setIsOnline] = useState(true);
+  const [isOnSettingsScreen, setIsOnSettingsScreen] = useState(false);
+  const isOnLineRef = useRef(isOnline);
+
+  useEffect(() => {
+      isOnLineRef .current = isOnline;
+      }, [isOnline]);
+
+  useEffect(() => {
+    if (isOnline && apiQueue.length > 0) {
+      console.log('Connection restored, processing queue...');
+      processQueue();
+    }
+  }, [isOnLineRef])
+
+  const addToQueue = (item: ApiQueueItem) => {
+    console.log("Adding to queue")
+    setApiQueue(prev => [...prev, { ...item, retryCount: 0 }]);
+  };
+
+  const processQueue = async () => {
+    if (!isOnline || apiQueue.length === 0 || !token) return;
+    console.log("starting processing queue")
+    const successItems: ApiQueueItem[] = [];
+    const failedItems: ApiQueueItem[] = [];
+    
+    for (const item of apiQueue) {
+      try {
+        const response = await fetch(`${SERVER_IP}${item.url}`, {
+          method: item.method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify(item.data),
+        });
+        
+        if (response.ok) {
+          successItems.push(item);
+        } else {
+          failedItems.push({
+            ...item,
+            retryCount: (item.retryCount || 0) + 1
+          });
+        }
+      } catch (error) {
+        console.error('Queue item failed:', error);
+        failedItems.push({
+          ...item,
+          retryCount: (item.retryCount || 0) + 1
+        });
+      }
+    }
+    
+
+    setApiQueue(prev => [
+      ...prev.filter(item => !successItems.includes(item)),
+      ...failedItems.filter(item => (item.retryCount || 0) < 3) 
+    ]);
+  };
+
+  useEffect(() => {
+    if (isOnline) {
+      processQueue();
+    }
+  }, [isOnline]);
 
   useEffect(() => {
     (async () => {
@@ -209,7 +288,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (storedToken && storedUserId && storedRole) {
         if (storedVerified !== "true" && storedRole !== "waiter") {
-          router.replace("./screens/notVerifiedScreen")
+          router.replace("./screens/qrCodeScanner")
         } else {
           if (storedRole === "waiter") {
             router.replace("./screens/waiterScreen");
@@ -228,10 +307,15 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong, inBar, registration,
+        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong, inBar, registration, isOnline, apiQueue,
         setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, setRegistration,
-        addUidSeen, resetUserContext, setBarLat, setBarLong, setInBar,
-        isRestoring
+        addUidSeen, resetUserContext, setBarLat, setBarLong, setInBar, 
+        addToQueue,
+        setIsOnline,
+        processQueue,
+        isRestoring,
+        isOnSettingsScreen,
+      setIsOnSettingsScreen,
       }}
     >
 

@@ -1,6 +1,6 @@
 import requests
 
-BASE_URL = "http://172.20.10.8:8080"
+BASE_URL = "http://147.175.163.106:8080"
 
 user_data = [
     {

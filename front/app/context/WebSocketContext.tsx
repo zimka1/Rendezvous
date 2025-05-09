@@ -57,7 +57,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const inChatRef = useRef(inChat);
   const isWaitingReconnectRef = useRef(false);
   const isManualReconnectRef = useRef(false);
-  const { token, isRestoring } = useUser();
+  const { token, isRestoring, isOnline, setIsOnline, isOnSettingsScreen } = useUser();
   const isManualDisconnectRef = useRef(false);
   const alertShownRef = useRef(false)
   // Custom alert
@@ -69,6 +69,12 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   const [appState, setAppState] = useState(AppState.currentState);
+  const isOnSettingsScreenRef = useRef(isOnSettingsScreen);
+
+  useEffect(() => {
+    console.log("Felt the setting from websocket")
+    isOnSettingsScreenRef.current = isOnSettingsScreen;
+  }, [isOnSettingsScreen]);
 
   useEffect(() => {
     inChatRef.current = inChat;
@@ -87,13 +93,6 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     inChatRef.current = false;
   };
 
-  const showAlert = (title: string, message: string, buttonText: string) => {
-    setAlertTitle(title);
-    setAlertMessage(message);
-    setAlertButtonText(buttonText);
-    setAlertVisible(true);
-  };
-
   const connectWebSocket = () => {
     console.log("[WebSocket] Connecting...");
     const ws = new WebSocket("ws:" + WEBSOCKET_IP);
@@ -104,6 +103,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       console.log("[WebSocket] Connected");
       isWaitingReconnectRef.current = false;
       isManualReconnectRef.current = false;
+      setIsOnline(true);
+      console.log("Online")
       setShowConnectionAlert(false);
       setIsSocketOpen(true);
       ws.send(JSON.stringify({ command: "login", token }));
@@ -130,13 +131,18 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
     ws.onclose = (e) => {
       console.warn("[WebSocket] Disconnected");
       setIsSocketOpen(false);
-
+      setIsOnline(false);
       if (isManualDisconnectRef.current) {
         isManualDisconnectRef.current = false;
         return;
       }
       
       if (!isWaitingReconnectRef.current && appStateRef.current === "active") {
+        reconnect()
+        if(isOnSettingsScreenRef.current){
+          setShowConnectionAlert(false);
+          return;
+        }
         setShowConnectionAlert(true);
       }
     };
@@ -194,7 +200,9 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       const ready = socketRef.current?.readyState;
       if (ready !== WebSocket.OPEN) {
         console.warn("[WebSocket] Still disconnected after 10s");
-        setShowConnectionAlert(true);
+        if(!isOnSettingsScreenRef.current){
+          setShowConnectionAlert(true);
+        }
         isWaitingReconnectRef.current = false;
         isManualReconnectRef.current = false;
       }
