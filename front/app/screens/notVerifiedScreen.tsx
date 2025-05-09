@@ -20,7 +20,7 @@ export default function NotVerifiedScreen() {
     const { verified, setVerified } = useUser();
     const currentTheme = themes[theme];
     const router = useRouter();
-    const { sendJson, addMessageListener, removeMessageListener } = useWebSocket();
+    const { socket, sendJson, addMessageListener, removeMessageListener, isSocketOpen } = useWebSocket();
     const [rejectedAlert, setRejectedAlert] = useState(false);
 
 
@@ -88,20 +88,12 @@ export default function NotVerifiedScreen() {
 
 
     useEffect(() => {
-        if (token) {
-            console.log("Auto sending check_verification...");
-            sendJson({
-                command: "check_verification",
-                token,
-            });
-        }
         const handleWebSocketMessage = (msg: any) => {
             if (msg.command === "account_verified" || msg.command === "account_rejected") {
-                console.log("Get message account_verified");
+                console.log("Verification status received");
                 setCanSendCheck(true);
             }
             
-            console.log(msg.command);
             if (msg.command === "check_verification_result" && msg.verified === true) {
                 console.log(msg.answer);
                 if (msg.answer === true) {
@@ -112,13 +104,24 @@ export default function NotVerifiedScreen() {
                 }
             }
         };
-
         addMessageListener(handleWebSocketMessage);
+        
         return () => {
             removeMessageListener(handleWebSocketMessage);
         };
-    }, [token, role]);
-    
+    }, [token]);
+
+
+
+    useEffect(() => {
+        if (token && isSocketOpen) {
+            console.log("WebSocket connected, sending check_verification...");
+            sendJson({
+                command: "check_verification",
+                token,
+            });
+        }
+    }, [isSocketOpen]);
 
     useEffect(() => {
         Animated.loop(

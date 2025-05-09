@@ -25,7 +25,9 @@ type WebSocketContextType = {
   reconnect: () => void;
   disconnect: () => void;
   inChat: boolean;
+  isSocketOpen: boolean;
 };
+
 
 const WebSocketContext = createContext<WebSocketContextType>({
   socket: null,
@@ -41,10 +43,12 @@ const WebSocketContext = createContext<WebSocketContextType>({
   reconnect: () => {},
   disconnect: () => {},
   inChat: false,
+  isSocketOpen: false,
 });
 
 export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
   const socketRef = useRef<WebSocket | null>(null);
+  const [isSocketOpen, setIsSocketOpen] = useState(false);
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [showConnectionAlert, setShowConnectionAlert] = useState(false);
   const [showMatchAlert, setShowMatchAlert] = useState(false);
@@ -91,6 +95,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   };
 
   const connectWebSocket = () => {
+    console.log("[WebSocket] Connecting...");
     const ws = new WebSocket("ws:" + WEBSOCKET_IP);
     socketRef.current = ws;
     setSocket(ws);
@@ -100,6 +105,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       isWaitingReconnectRef.current = false;
       isManualReconnectRef.current = false;
       setShowConnectionAlert(false);
+      setIsSocketOpen(true);
       ws.send(JSON.stringify({ command: "login", token }));
     };
 
@@ -123,6 +129,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
     ws.onclose = (e) => {
       console.warn("[WebSocket] Disconnected");
+      setIsSocketOpen(false);
 
       if (isManualDisconnectRef.current) {
         isManualDisconnectRef.current = false;
@@ -141,6 +148,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       socketRef.current.close();
       socketRef.current = null;
       setSocket(null);
+      setIsSocketOpen(false);
     }
   };
 
@@ -154,6 +162,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         if (socketRef.current) {
           socketRef.current.onclose = null;
           socketRef.current.close();
+          setIsSocketOpen(false);
         }
       }
     };
@@ -245,7 +254,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         setOutOfChat,
         inChat,
         reconnect,
-        disconnect
+        disconnect,
+        isSocketOpen
       }}
     >
       {children}
