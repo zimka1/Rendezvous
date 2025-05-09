@@ -24,7 +24,7 @@ import { MaterialIcons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
 import { themes } from "../components/colors";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { CustomAlertWithOneButton } from "../components/customAlert";
 
 
 export default function UpdatePhoto() {
@@ -34,11 +34,14 @@ export default function UpdatePhoto() {
   const [uploading, setUploading] = useState(false)
   const cameraRef = useRef<any>(null)
   const router = useRouter()
-  const { userId, token, theme } = useUser()
+  const { userId, token, theme, setRegistration } = useUser()
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const { setUserId, setToken } = useUser();
-
+  const [alertTitle, setAlertTitle] = useState("");
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertButtonText, setAlertButtonText] = useState("");
+  const [alertVisible, setAlertVisible] = useState(false);  
   const currentTheme = themes[theme];
+  const permissionChecked = useRef(false);
 
   const WIDTH = 350
   const HEIGHT = 500
@@ -135,30 +138,34 @@ export default function UpdatePhoto() {
       width: WIDTH,
       marginTop: 16,
     },
+    cameraWrapperIdle: {
+      width: WIDTH,
+      height: HEIGHT,
+      borderRadius: 30,
+      overflow: 'hidden',
+      backgroundColor: '#000',
+      position: 'relative',
+      justifyContent: 'center',
+    },
   })
 
-
-  // ask for permission on mount
-  useEffect(() => {
-    if (!permission) return
-    if (permission.status !== PermissionStatus.GRANTED) {
-      requestPermission()
+  const checkCameraPermission = async () => {
+    if (!permissionChecked.current) {
+      permissionChecked.current = true;
+      
+      if (permission?.status !== PermissionStatus.GRANTED) {
+        const { status } = await requestPermission();
+        if (status !== 'granted') {
+          setAlertTitle("Camera permission disabled");
+          setAlertMessage("Please enable camera permission for this app in settings.");
+          setAlertButtonText("Ok");
+          setAlertVisible(true);
+          return false;
+        }
+      }
     }
-  }, [permission])
-
-  if (!permission) {
-    // still loading
-    return <ActivityIndicator style={styles.loader} size="large" />
-  }
-  if (permission.status !== PermissionStatus.GRANTED) {
-    // not granted yet
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.message}>Camera permission is required.</Text>
-        <Button title="Grant Permission" onPress={requestPermission} />
-      </View>
-    )
-  }
+    return true;
+  };
 
   const toggleFacing = () => {
     setFacing((f) => (f === 'back' ? 'front' : 'back'))
@@ -173,6 +180,15 @@ export default function UpdatePhoto() {
       setPhotoUri(photo.uri)
     } catch (err: any) {
       Alert.alert('Snap error', err.message)
+    }
+  }
+  const openCamera = async () => {
+    const camState = await checkCameraPermission()
+    if(camState){
+      setAlertVisible(false)
+    }
+    else{
+      setAlertVisible(true)
     }
   }
 
@@ -219,74 +235,114 @@ export default function UpdatePhoto() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
-    <View style={styles.container}>
-      {from !== 'bio' && (
-        <TouchableOpacity
-          onPress={() => router.replace(`./editProfile/${userId}`)}
-          style={{
-            position: 'absolute',
-            top: 10,
-            left: 20,
-            zIndex: 10,
-          }}
-        >
-          <MaterialIcons name="arrow-back" size={32} color={currentTheme.textColor} />
-        </TouchableOpacity>
-      )}
-
-      {photoUri ? (
-        <>
-          <Text style={styles.confirmTitle}> Looking great! </Text>
-          <Image
-            source={{ uri: photoUri }}
-            style={[
-              styles.preview,
-              facing === 'front' && { transform: [{ scaleX: -1 }] },
-            ]}
-          />
-          <GradientButton
-            title="Upload"
-            onPress={uploadPicture}
-            width={190}
-            height={60}
-
-          />
-          <View style={styles.retakeWrapper}>
-            <Button title="Retake" onPress={() => setPhotoUri(null)} />
-          </View>
-        </>
-      ) : (
-        <>
-          <View style={styles.cameraWrapper}>
-            <CameraView
-              ref={cameraRef}
-              style={styles.camera}
-              facing={facing}
-            >
-              <TouchableOpacity onPress={toggleFacing} style={styles.flipContainer}>
-                <MaterialIcons name="flip-camera-ios" size={45} color="#fff" />
-              </TouchableOpacity>
-              <View style={styles.bottomButtons}>
-                <TouchableOpacity onPress={snapPicture} style={styles.snapBtn}>
-                  <View style={styles.innerCircle} />
-                </TouchableOpacity>
-              </View>
-            </CameraView>
-          </View>
+      <View style={styles.container}>
+        {from !== 'bio' && (
           <TouchableOpacity
-            onPress={() => router.replace("/")} // TODO replace other screen
-            style={styles.withoutPhotoLink}
+            onPress={() => router.replace(`./editProfile/${userId}`)}
+            style={{
+              position: 'absolute',
+              top: 10,
+              left: 20,
+              zIndex: 10,
+            }}
           >
-            <Text style={styles.withoutPhotoText}>Without Photo</Text>
+            <MaterialIcons name="arrow-back" size={32} color={currentTheme.textColor} />
           </TouchableOpacity>
+        )}
 
-        </>
-      )}
+        {!alertVisible && (
+          <>
+            {photoUri ? (
+              // Preview mode (остаётся без изменений)
+              <>
+                <Text style={styles.confirmTitle}>Looking great!</Text>
+                <Image
+                  source={{ uri: photoUri }}
+                  style={[
+                    styles.preview,
+                    facing === 'front' && { transform: [{ scaleX: -1 }] },
+                  ]}
+                />
+                <GradientButton
+                  title="Upload"
+                  onPress={uploadPicture}
+                  width={190}
+                  height={60}
+                />
+                <View style={styles.retakeWrapper}>
+                  <Button title="Retake" onPress={() => setPhotoUri(null)} />
+                </View>
+              </>
+            ) : permission?.status === PermissionStatus.GRANTED ? (
+              // Camera mode (когда разрешение есть)
+              <>
+                <View style={styles.cameraWrapper}>
+                  <CameraView
+                    ref={cameraRef}
+                    style={styles.camera}
+                    facing={facing}
+                  >
+                    <TouchableOpacity onPress={toggleFacing} style={styles.flipContainer}>
+                      <MaterialIcons name="flip-camera-ios" size={45} color="#fff" />
+                    </TouchableOpacity>
+                    <View style={styles.bottomButtons}>
+                      <TouchableOpacity onPress={snapPicture} style={styles.snapBtn}>
+                        <View style={styles.innerCircle} />
+                      </TouchableOpacity>
+                    </View>
+                  </CameraView>
+                </View>
+                <TouchableOpacity
+                  onPress={() => router.replace("/")}
+                  style={styles.withoutPhotoLink}
+                >
+                  <Text style={styles.withoutPhotoText}>Without Photo</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              // Initial screen (когда разрешения ещё нет)
+              <>
+                <View style={styles.cameraWrapperIdle}>
+                  <MaterialIcons 
+                    name="photo-camera" 
+                    size={100} 
+                    color={currentTheme.textColor} 
+                    style={{ alignSelf: 'center' }}
+                  />
+                  <Text style={{ 
+                    color: currentTheme.textColor, 
+                    textAlign: 'center', 
+                    marginTop: 20,
+                    fontSize: 18
+                  }}>Open camera </Text>
+                  <View style={styles.bottomButtons}>
+                  <TouchableOpacity onPress={() => openCamera()} style={styles.snapBtn}>
+                        <View style={styles.innerCircle} />
+                      </TouchableOpacity>
+                </View>
+                </View>
+                
+                <TouchableOpacity
+                  onPress={() => router.replace("/")}
+                  style={styles.withoutPhotoLink}
+                >
+                  <Text style={styles.withoutPhotoText}>Without Photo</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </>
+        )}
 
-      {uploading && <ActivityIndicator style={{ marginTop: 16 }} />}
-    </View>
+        <CustomAlertWithOneButton
+          visible={alertVisible}
+          onClose={() => {}}
+          onConfirm={() => openCamera()}
+          title={alertTitle}
+          message={alertMessage}
+          confirmText={alertButtonText}
+        />
+      </View>
     </SafeAreaView>
-  )
-
+  );
 }
 

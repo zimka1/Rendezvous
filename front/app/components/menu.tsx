@@ -38,7 +38,7 @@ export function Header({
     titleAndIconContainer: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10, 
+      gap: 2, 
     },
     headerInner: {
       width: "90%",

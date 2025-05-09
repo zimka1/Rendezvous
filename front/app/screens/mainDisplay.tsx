@@ -33,7 +33,7 @@ export default function meow() {
   const [alertButtonText, setAlertButtonText] = useState("");
   const [alertVisible, setAlertVisible] = useState(false);  
   useEffect(() => {
-    userInfoRef.current = userInfo; // Обновляем ref при изменении userInfo
+    userInfoRef.current = userInfo; 
   }, [userInfo]);
 
   useEffect(() => {

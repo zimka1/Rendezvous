@@ -17,6 +17,8 @@ type UserContextType = {
   barLat: number | null;
   barLong: number | null;
   inBar: boolean;
+  registration: boolean | false;
+  setRegistration: (state: boolean) => void;
   setInBar: (state: boolean) => void;
   setUserId: (id: number | null) => void;
   setToken: (token: string | null) => void;
@@ -48,6 +50,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [barLat, setBarLatState] = useState<number | null>(null);
   const [barLong, setBarLongState] = useState<number | null>(null);
   const [inBar, setInBarState] = useState<boolean>(false);
+  const [registration, setRegistrationState] = useState<boolean>(false);
   // Wrap setters to update both state and AsyncStorage
 
   useEffect(() => {
@@ -61,6 +64,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     setInBarState(state);
     await AsyncStorage.setItem("inBar", JSON.stringify(state));
   };
+
+  const setRegistration= async (state: boolean) => {
+    await AsyncStorage.setItem('reg_user', JSON.stringify(state));
+    setRegistrationState(state);
+  };
+
 
   const setUidsSeen = async (ids: number[]): Promise<number[]> => {
     await AsyncStorage.setItem('uids_seen', JSON.stringify(ids));
@@ -110,6 +119,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     setVerified(false)
     setBarLatState(null)
     setBarLongState(null)
+    setRegistrationState(false)
 
     await AsyncStorage.multiRemove([
       "user_id",
@@ -120,7 +130,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       "role",
       "verified",
       "bar_latitude",
-      "bar_longitude"
+      "bar_longitude",
+      "reg_user"
     ]);
   };
 
@@ -182,6 +193,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       const storedVerified = await AsyncStorage.getItem("verified");
       const storedBarLat = await AsyncStorage.getItem("bar_latitude");
       const storedBarLong = await AsyncStorage.getItem("bar_longitude");
+      const storedRegistrationState = await AsyncStorage.getItem("reg_user");
 
       if (storedUserId) setUserIdState(parseInt(storedUserId));
       if (storedToken) setTokenState(storedToken);
@@ -192,7 +204,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       if (storedVerified === "true") setVerifiedState(true);
       if(storedBarLat) setBarLatState(Number(storedBarLat));
       if(storedBarLong) setBarLatState(Number(storedBarLong));
-
+      if(storedRegistrationState) setRegistrationState(Boolean(storedRegistrationState)) ;
+      
 
       if (storedToken && storedUserId && storedRole) {
         if (storedVerified !== "true" && storedRole !== "waiter") {
@@ -215,8 +228,8 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <UserContext.Provider
       value={{
-        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong, inBar,
-        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, 
+        userId, token, barId, tableNum, theme, role, verified, uids_seen, barLat, barLong, inBar, registration,
+        setUserId, setToken, setBarId, setTableNum, setTheme, setRole, setVerified, setUidsSeen, setRegistration,
         addUidSeen, resetUserContext, setBarLat, setBarLong, setInBar,
         isRestoring
       }}

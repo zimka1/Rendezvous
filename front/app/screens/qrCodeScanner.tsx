@@ -29,7 +29,7 @@ import { themes } from "../components/colors";
 import { CustomAlertWithOneButton } from "../components/customAlert";
 
 export default function UpdatePhoto() {
-  const [permission, requestPermission] = useCameraPermissions()
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions()
   const [facing, setFacing] = useState<CameraType>('back')
   const [scanning, setScanning] = useState(true)
   const cameraRef = useRef<any>(null)
@@ -42,7 +42,9 @@ export default function UpdatePhoto() {
   const [alertTitle, setAlertTitle] = useState("");
   const [alertMessage, setAlertMessage] = useState("");
   const [alertButtonText, setAlertButtonText] = useState("");
-  const [alertVisible, setAlertVisible] = useState(false);  
+  const [alertVisibleQRcode, setAlertVisibleQRcode] = useState(false);  
+  const [alertVisibleCamPermission, setAlertVisibleCamPermission] = useState(false);  
+  const [alertVisibleLocationPermission, setAlertVisibleLocationPermission] = useState(false);  
   const currentTheme = themes[theme];
   const lastScanTime = useRef(0);
 
@@ -148,16 +150,17 @@ export default function UpdatePhoto() {
   })
 
   useEffect(() => {
-    if (!permission) return
-    if (permission.status !== PermissionStatus.GRANTED) {
-      requestPermission()
-    }
-  }, [permission])
+    (async () => {
+      if (!cameraPermission || cameraPermission.status !== PermissionStatus.GRANTED) {
+        await requestCameraPermission()
+      }
+    })()
+  }, [])
+
   const showAlert = (title: string, message: string, buttonText: string) => {
     setAlertTitle(title);
     setAlertMessage(message);
     setAlertButtonText(buttonText);
-    setAlertVisible(true);
   };
 
   const checkLocation = async (res: Response) => {
@@ -168,12 +171,32 @@ export default function UpdatePhoto() {
     //console.log("Bar id", barId)
     await setBarId(Number(barId))
     await setTableNum(Number(tableNum))
-    // Calculate distance between user and bar (Haversine formula)
-    let userLocation = await Location.getCurrentPositionAsync({})
-    const distance = getDistance(
-      userLocation.coords.latitude, userLocation.coords.longitude,
-      barLatitude, barLongitude
-    )
+    let distance = Infinity;
+    try{
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        throw new Error('Need location permission');
+      }   
+      let userLocation = await Location.getCurrentPositionAsync({});
+      distance = getDistance(
+        userLocation.coords.latitude, userLocation.coords.longitude,
+        barLatitude, barLongitude
+      )
+    }
+    catch(e: any){
+      console.log("catched exception")
+      showAlert('Location permission Denied', 'Our app needs location permission to proceed. Please go to settings and enable location for this app.', 'Ok')
+      resetScanner()
+      setAlertVisibleLocationPermission(true)
+      return;
+    }
+    if(distance === Infinity){
+      console.log("Infinity distance")
+      showAlert('Location permission Denied', 'Our app needs location permission to proceed. Please go to settings and enable location for this app.', 'Ok')
+      resetScanner()
+      setAlertVisibleLocationPermission(true)
+      return;
+    }
     console.log(distance)
     if (distance <= 500) {
       // User is within 100 meters of the bar, navigate to the next screen
@@ -199,8 +222,8 @@ export default function UpdatePhoto() {
       console.log("alertShownRef.current before:", alertShownRef.current)
       alertShownRef.current = true
       showAlert("You are too far from the bar", "Please move closer", 'Ok');
+      setAlertVisibleQRcode(true)
       setUidsSeen([]);
-      resetScanner();
     }
   }
 
@@ -216,7 +239,8 @@ export default function UpdatePhoto() {
     const getUserLocation = async () => {
       let { status } = await Location.requestForegroundPermissionsAsync()
       if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'We need location permission to proceed')
+        showAlert('Location permission Denied', 'Our app needs location permission to proceed. Please go to settings and enable location for this app.', 'Ok')
+        setAlertVisibleLocationPermission(true)
         return
       }
       
@@ -241,34 +265,10 @@ export default function UpdatePhoto() {
     getUserLocation()
   }, [])
 
-  if (!permission) {
-    return <ActivityIndicator style={styles.loader} size="large" />
-    // TODO probably here have to create a new alert
-  }
-  if (permission.status !== PermissionStatus.GRANTED) {
-    // Ask for Permission to use camera for app
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.message}>Camera permission is required.</Text>
-        <Button title="Grant Permission" onPress={requestPermission} />
-      </View>
-    )
-  }
-
-  const toggleCamera = () => {
-    if (cameraRef.current) {
-      cameraRef.current.pausePreview(); // Pause the camera
-      cameraRef.current = null; // Ensure the reference is cleared
-    } else {
-      cameraRef.current = true; // Start the camera
-      // You can call camera start methods here if necessary
-    }
-  }
-
-  const uploadBarInfo = async (barId: number, tableId: number) => {
-    console.log(barId, userId, tableId)
+  const uploadBarInfo = async (barId: number, tableNum: number) => {
+    console.log(barId, userId, tableNum)
     setBarId(Number(barId));
-    setTableNum(Number(tableId))
+    setTableNum(Number(tableNum))
     console.log(verified);
     if (!verified) {
       router.replace('./notVerifiedScreen')
@@ -293,18 +293,12 @@ export default function UpdatePhoto() {
           body: JSON.stringify({ uid: userId }),
         })
         if (!res.ok) Alert.alert('Please restart app', `QR code not fine or mayber server`);
-        
-        // Calculate distance between user and bar (Haversine formula)
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') throw new Error('Need location permission');
-
+      
         await checkLocation(res);
 
       } catch (e) {
         Alert.alert('Error', 'This bar is not in our database ☹️')
       }
-
-      
     } catch (e: any) {
       Alert.alert('Error', 'Failed to join bar')
     }
@@ -329,6 +323,7 @@ export default function UpdatePhoto() {
           processingRef.current = false
           alertShownRef.current = true
           showAlert("This QR code is probably not ours 😞" , "Please find our QR code on table, there will be a title Rendezvous", "Scan again")
+          setAlertVisibleQRcode(true)
           return;
         }
         obj[key.trim()] = parseInt(val, 10)
@@ -340,7 +335,8 @@ export default function UpdatePhoto() {
       if (typeof bar_id !== 'number' || typeof table_num !== 'number') {
         processingRef.current = false
         alertShownRef.current = true
-        showAlert("Invalid QR" , "", "Scan new")
+        showAlert("This QR code is probably not ours 😞" , "Please find our QR code on table, there will be a title Rendezvous", "Scan again")
+        setAlertVisibleQRcode
         return;
       }
 
@@ -370,9 +366,20 @@ export default function UpdatePhoto() {
     }
 
   }
+  
+  const enableScanner = () => {
+    if(!cameraPermission || cameraPermission.status !== PermissionStatus.GRANTED){
+      console.log("No permission for camera")
+      showAlert("Camera permission is required.", "Please go to settings to grant permition for camera for this app", "Ok")
+      setAlertVisibleCamPermission(true)
+      return
+    }
+    setScannerEnabled(true)   
+    setScanning(true)   
+  }
 
   const resetScanner = () => {
-    setAlertVisible(false)
+    setAlertVisibleQRcode(false)
     setScannerEnabled(false)
     processingRef.current = false
     alertShownRef.current = false
@@ -415,10 +422,7 @@ export default function UpdatePhoto() {
               </View>
               <GradientButton
                 title="Scan QR"
-                onPress={() => {
-                  setScannerEnabled(true)   // flip to real scanner
-                  setScanning(true)         // make sure scanning is un-paused
-                }}
+                onPress={() => enableScanner()}
                 width={200}
                 height={60}
                 containerStyle={{
@@ -445,8 +449,24 @@ export default function UpdatePhoto() {
         }
       </View>
       <CustomAlertWithOneButton
-                      visible={alertVisible}
-                      onClose={() => setAlertVisible(false)}
+                      visible={alertVisibleLocationPermission}
+                      onClose={() => {}}
+                      onConfirm={() => setAlertVisibleLocationPermission(false)}
+                      title={alertTitle}
+                      message={alertMessage}
+                      confirmText={alertButtonText}
+                  />
+      <CustomAlertWithOneButton
+                      visible={alertVisibleCamPermission}
+                      onClose={() => {}}
+                      onConfirm={() => setAlertVisibleCamPermission(false)}
+                      title={alertTitle}
+                      message={alertMessage}
+                      confirmText={alertButtonText}
+                  />
+      <CustomAlertWithOneButton
+                      visible={alertVisibleQRcode}
+                      onClose={() => setAlertVisibleQRcode(false)}
                       onConfirm={resetScanner}
                       title={alertTitle}
                       message={alertMessage}

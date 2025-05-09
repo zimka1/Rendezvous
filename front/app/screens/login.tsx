@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
     Keyboard,
     TouchableWithoutFeedback,
@@ -25,7 +25,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function LoginScreen() {
     const router = useRouter();
-    const { setUserId, setToken, setTheme, setVerified, theme } = useUser();
+    const { setUserId, setToken, setTheme, setVerified, theme, registration } = useUser();
     const { sendJson } = useWebSocket();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -106,9 +106,32 @@ export default function LoginScreen() {
         }
     };
     
-      
-    
-    
+    const checkPhoto = async (uid: number, token: string): Promise<boolean> => {
+        try {
+            const res = await fetch(`${SERVER_IP}/get_photo?id=${uid}`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                },
+            });
+            
+            if (!res.ok) {
+                console.log("No photo found");
+                return false;
+            }
+            
+            const blob = await res.blob();
+            if (blob.size === 0) {
+                console.log("Empty photo response");
+                return false;
+            }
+            
+            return true;
+        } catch (e: any) {
+            console.log("Login error while checking photo:", e.message);
+            return false;
+        }
+    }
+
     const sendLogin = async () => {
         try {
 
@@ -120,7 +143,7 @@ export default function LoginScreen() {
 
             const status = response.status;
             const text = await response.text();
-    
+            
             if (status === 401) {
                 console.warn("Login failed. Status:", status, "| Message:", text);
                 showAlert("Login could not be done", "Wrong email or password", "OK");
@@ -143,10 +166,15 @@ export default function LoginScreen() {
                         command: "login",
                         token: json.token,
                     });
+                    // const hasPhoto = await checkPhoto(json.user_id, json.token);
+                    // if (!hasPhoto) {
+                    //     router.replace("./screens/updatePhoto");
+                    // } else {
+                    //     router.replace("./screens/notVerifiedScreen");
+                    // }
                 } catch (e) {
                     console.warn("403 response body is not valid JSON");
                 }
-    
                 router.replace("./screens/notVerifiedScreen");
                 return;
             }

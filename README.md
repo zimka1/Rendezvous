@@ -27,7 +27,8 @@
 - [x] Match photo display when matched, just an alert that you can go to message (Assigned to Kuzin) (10 mins)
 
 - [ ] WARN routes at the start (Assigned to Both)
-- [ ] Permission handling (Assigned to Kuzin) (30 mins)
+- [x] Permission handling (Assigned to Kuzin) (30 mins)
+- [ ] Permission for location on main display (Assigned to Kuzin)
 
 - [ ] Working in offline mode, probably queue for all calls of APIs (Assigned to Kuzin) (2 hours)
 - [ ] Internet Disconnection UAT 8 (Assigned to Kuzin) (1 hour)
