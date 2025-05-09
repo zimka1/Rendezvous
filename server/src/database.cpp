@@ -415,8 +415,8 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
                                  string& password_salt, string& password_hash, string& gender,
                                  string& preference, string& bio) {
     const char* insertSQL = R"(
-        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, reviewed, role)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11)
+        INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, role)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING id
     )";
 
@@ -804,7 +804,7 @@ static bool create_db_users(){
             photo                   BYTEA,
             bio                     TEXT            NOT NULL,
             role                    VARCHAR,
-            reviewed                BOOLEAN         NOT NULL DEFAULT FALSE,
+            reviewed                BOOLEAN,
             show_age                BOOLEAN         NOT NULL DEFAULT FALSE,
             show_table_num          BOOLEAN         NOT NULL DEFAULT FALSE,
             show_only_after_match   BOOLEAN         NOT NULL DEFAULT FALSE,
