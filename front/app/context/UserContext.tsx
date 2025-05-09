@@ -202,10 +202,10 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       if (storedTableNum) setTableNumState(parseInt(storedTableNum));
       if (storedRole) setRoleState(storedRole);
       if (storedVerified === "true") setVerifiedState(true);
-      if(storedBarLat) setBarLatState(Number(storedBarLat));
-      if(storedBarLong) setBarLatState(Number(storedBarLong));
-      if(storedRegistrationState) setRegistrationState(Boolean(storedRegistrationState)) ;
-      
+      if (storedBarLat) setBarLatState(Number(storedBarLat));
+      if (storedBarLong) setBarLatState(Number(storedBarLong));
+      if (storedRegistrationState) setRegistrationState(Boolean(storedRegistrationState)) ;
+
 
       if (storedToken && storedUserId && storedRole) {
         if (storedVerified !== "true" && storedRole !== "waiter") {
