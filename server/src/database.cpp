@@ -142,7 +142,7 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
         }
         sql << ")";
     }
-    sql << " ORDER BY user_id LIMIT 1";
+    sql << " AND is_active = TRUE ORDER BY user_id LIMIT 1";
     std::string query = sql.str();
     std::cout << "SQL STRING: " << query << endl;
     std::string uid_str = std::to_string(current_user_id);

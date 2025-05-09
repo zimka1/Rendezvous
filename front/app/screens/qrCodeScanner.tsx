@@ -1,5 +1,6 @@
 // app/updatePhoto.tsx
 import React, { useState, useEffect, useRef } from 'react'
+import * as Linking from 'expo-linking';
 import {
   View,
   Text,
@@ -390,6 +391,14 @@ export default function UpdatePhoto() {
     setScanning(true);
   }
 
+  const enableCamPermission = () => {
+    setAlertVisibleCamPermission(false)
+    Linking.openSettings().catch(() => {
+      Alert.alert("Please open setting manually and enable permission for Camera");
+    });
+  }
+
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }} >
       <View style={[styles.container, { backgroundColor: currentTheme.containerColor }]}>
@@ -459,7 +468,7 @@ export default function UpdatePhoto() {
       <CustomAlertWithOneButton
                       visible={alertVisibleCamPermission}
                       onClose={() => {}}
-                      onConfirm={() => setAlertVisibleCamPermission(false)}
+                      onConfirm={() => enableCamPermission()}
                       title={alertTitle}
                       message={alertMessage}
                       confirmText={alertButtonText}

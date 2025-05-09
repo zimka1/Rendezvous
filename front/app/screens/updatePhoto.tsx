@@ -1,5 +1,6 @@
 // app/updatePhoto.tsx
 import React, { useState, useEffect, useRef } from 'react'
+import * as Linking from 'expo-linking';
 import {
   View,
   Image,
@@ -182,6 +183,13 @@ export default function UpdatePhoto() {
       Alert.alert('Snap error', err.message)
     }
   }
+
+  const goToSettings = () => {
+    Linking.openSettings().catch(() => {
+      Alert.alert("Please open setting manually and enable permission for Camera");
+    });   
+  }
+
   const openCamera = async () => {
     const camState = await checkCameraPermission()
     if(camState){
@@ -336,7 +344,7 @@ export default function UpdatePhoto() {
         <CustomAlertWithOneButton
           visible={alertVisible}
           onClose={() => {}}
-          onConfirm={() => openCamera()}
+          onConfirm={() => goToSettings}
           title={alertTitle}
           message={alertMessage}
           confirmText={alertButtonText}

@@ -152,7 +152,7 @@ export default function meow() {
   const getDistance = (lat1: number, lon1: number, lat2: number | null, lon2: number | null) => {
     console.log(lat1, lon1, lat2, lon2)
     if(!lat2 || !lon2){
-      return 3000;
+      return Infinity;
     }
     const dx = lat2 - lat1;
     const dy = lon2 - lon1;
