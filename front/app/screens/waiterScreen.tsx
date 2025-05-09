@@ -26,7 +26,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 
 export default function WaiterScreen() {
     const router = useRouter();
-    const { socket, sendJson, addMessageListener, removeMessageListener, disconnect } = useWebSocket();
+    const { socket, sendJson, addMessageListener, removeMessageListener, disconnect, isSocketOpen } = useWebSocket();
 
     const [pendingUsers, setPendingUsers] = useState<any[]>([]);
     const [expandedUserId, setExpandedUserId] = useState<number | null>(null);
@@ -196,17 +196,10 @@ export default function WaiterScreen() {
 
         addMessageListener(listener);
 
-        if (socket) {
-            socket.addEventListener("open", fetchUsers);
-        }
-
         return () => {
             removeMessageListener(listener);
-            if (socket) {
-                socket.removeEventListener("open", fetchUsers);
-            }
         };
-    }, [token, userId, socket]);
+    }, [token, userId, isSocketOpen]);
     
 
     useEffect(() => {
