@@ -160,8 +160,16 @@ std::optional<json> get_user_filters(int user_id){
     }
 
     result["preference"] = PQgetvalue(res, 0, 0);
-    result["max_age"] = std::stoi(PQgetvalue(res, 0, 1));
-    result["min_age"] = std::stoi(PQgetvalue(res, 0, 2));
+    try{
+        result["max_age"] = std::stoi(PQgetvalue(res, 0, 1));
+        result["min_age"] = std::stoi(PQgetvalue(res, 0, 2));
+    }
+    catch(std::invalid_argument& error){
+        cerr << "Invalid argument in stoi" << endl;
+    }
+    catch(...){
+        cerr << "Unknown exception while stoi" << endl;
+    }
     std::cout << result.dump(2) << std::endl;
     PQclear(res);
     return result;
@@ -239,9 +247,20 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
         PQclear(res);
         return std::nullopt;
     }
-    int found_id = std::stoi(PQgetvalue(res, 0, 0));
-    PQclear(res);
-    return get_user_by_id(found_id);
+    try{
+        int found_id = std::stoi(PQgetvalue(res, 0, 0));
+        return get_user_by_id(found_id);
+    }
+    catch(std::invalid_argument& error){
+        cerr << "Invalid argument in stoi" << endl;
+        PQclear(res);
+        return std::nullopt;
+    }
+    catch(...){
+        cerr << "Unknown exception while stoi" << endl;
+        PQclear(res);
+        return std::nullopt;
+    }
 }
 
 
@@ -313,10 +332,23 @@ std::optional<std::pair<int, int>> check_user_bar(int user_id)
         PQclear(res);
         return std::nullopt;
     }
-    int found_bar_id = std::stoi(PQgetvalue(res, 0, 0));
-    int found_table_num = std::stoi(PQgetvalue(res, 0, 1));
-    PQclear(res);
-    return std::make_pair(found_bar_id, found_table_num);
+    try{
+        int found_bar_id = std::stoi(PQgetvalue(res, 0, 0));
+        int found_table_num = std::stoi(PQgetvalue(res, 0, 1));
+        PQclear(res);
+        return std::make_pair(found_bar_id, found_table_num);
+    }
+    catch(std::invalid_argument& error){
+        PQclear(res);
+        cerr << "Invalid argument in stoi" << endl;
+        return std::nullopt;
+    }
+    catch(...){
+        PQclear(res);
+        cerr << "Unknown exception while stoi" << endl;
+        return std::nullopt;
+    }
+    
 }
 
 void delete_user_from_bar(int user_id)

@@ -121,7 +121,7 @@ export default function meow() {
         setUserInfo(null)
       }
       
-    } catch (e) {
+    } catch (e: any) {
       setError(e.message)
     } finally {
       setLoading(false)

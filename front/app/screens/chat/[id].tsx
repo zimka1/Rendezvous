@@ -214,7 +214,7 @@ export default function ChatScreen() {
                 const data = JSON.parse(text);
                 setUserInfo(data);
                 setUserPhoto(photo);
-            } catch (error) {
+            } catch (error: any) {
                 Alert.alert('Error', error.message);
             } finally {
                 setLoadingUser(false);

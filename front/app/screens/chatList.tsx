@@ -192,7 +192,7 @@ export default function ChatListScreen() {
         // Format last message text
         const lastMessageText =
             item.last_message && item.last_message_sender
-                ? `${item.last_message_sender === userId ? "You" : item.name}: ${item.last_message}`
+                ? `${Number(item.last_message_sender) === userId ? "You" : item.name}: ${item.last_message}`
                 : "No messages";
     
         // Check if valid photo exists

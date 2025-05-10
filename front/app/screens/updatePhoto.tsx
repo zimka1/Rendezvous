@@ -58,12 +58,6 @@ export default function UpdatePhoto() {
       fontSize: 22,
       marginTop: 20,
     },
-    flipContainer: {
-      position: 'absolute',
-      bottom: 33,
-      right: 77,
-      zIndex: 10,
-    },
     container: {
       flex: 1,
       backgroundColor: currentTheme.containerColor,
@@ -73,14 +67,6 @@ export default function UpdatePhoto() {
     loader: { flex: 1, justifyContent: 'center' },
     centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
     message: { color: '#fff', marginBottom: 12, textAlign: 'center' },
-    cameraWrapper: {
-      width: WIDTH,
-      height: HEIGHT,
-      borderRadius: 30,
-      overflow: 'hidden',
-      backgroundColor: '#000',
-      position: 'relative',
-    },
     camera: { flex: 1 },
     topButtons: {
       position: 'absolute',
@@ -98,12 +84,6 @@ export default function UpdatePhoto() {
       color: '#fff',
       fontSize: 16,
       textAlign: 'center',
-    },
-    bottomButtons: {
-      position: 'absolute',
-      bottom: 24,
-      width: '100%',
-      alignItems: 'center',
     },
     snapBtn: {
       width: 60,
@@ -148,7 +128,43 @@ export default function UpdatePhoto() {
       position: 'relative',
       justifyContent: 'center',
     },
+    cameraWrapper: {
+      width: WIDTH,
+      height: HEIGHT,
+      borderRadius: 30,
+      overflow: 'hidden',
+      backgroundColor: '#000',
+      position: 'relative',
+    },
+    flipContainer: {
+      position: 'absolute',
+      bottom: 33,
+      right: 77,
+      zIndex: 10,
+    },
+    bottomButtons: {
+      position: 'absolute',
+      bottom: 24,
+      width: '100%',
+      alignItems: 'center',
+    },
   })
+  useEffect(() => {
+    return () => {
+      if (cameraRef.current) {
+        cameraRef.current?.pausePreview().catch(console.warn);
+        cameraRef.current = null; 
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (cameraRef.current && photoUri !== null) {
+        cameraRef.current?.pausePreview().catch(console.warn);
+      }
+    };
+  }, [photoUri]);
 
   const checkCameraPermission = async () => {
     if (!permissionChecked.current) {
@@ -304,21 +320,27 @@ export default function UpdatePhoto() {
               // Camera mode (когда разрешение есть)
               <>
                 <View style={styles.cameraWrapper}>
-                  <CameraView
-                    ref={cameraRef}
-                    style={styles.camera}
-                    facing={facing}
-                  >
-                    <TouchableOpacity onPress={toggleFacing} style={styles.flipContainer}>
-                      <MaterialIcons name="flip-camera-ios" size={45} color="#fff" />
-                    </TouchableOpacity>
-                    <View style={styles.bottomButtons}>
-                      <TouchableOpacity onPress={snapPicture} style={styles.snapBtn}>
-                        <View style={styles.innerCircle} />
-                      </TouchableOpacity>
-                    </View>
-                  </CameraView>
+                <CameraView
+                  ref={cameraRef}
+                  style={[styles.camera, StyleSheet.absoluteFillObject]}
+                  facing={facing}
+                />
+                
+                {/* Кнопка переворота камеры */}
+                <TouchableOpacity 
+                  onPress={toggleFacing} 
+                  style={styles.flipContainer}
+                >
+                  <MaterialIcons name="flip-camera-ios" size={45} color="#fff" />
+                </TouchableOpacity>
+                
+                {/* Кнопка съемки */}
+                <View style={styles.bottomButtons}>
+                  <TouchableOpacity onPress={snapPicture} style={styles.snapBtn}>
+                    <View style={styles.innerCircle} />
+                  </TouchableOpacity>
                 </View>
+              </View>
                 <TouchableOpacity
                   onPress={() => withoutPhotoHandle()}
                   style={styles.withoutPhotoLink}
