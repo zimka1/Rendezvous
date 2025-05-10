@@ -32,6 +32,49 @@ export default function meow() {
   const [alertMessage, setAlertMessage] = useState("");
   const [alertButtonText, setAlertButtonText] = useState("");
   const [alertVisible, setAlertVisible] = useState(false);  
+
+  const { theme } = useUser()
+  const currentTheme = themes[theme];
+  const styles = StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: currentTheme.headerFooterColor,
+    },
+    mainContainer: {
+      flex: 1,
+      justifyContent: 'space-between',
+    },
+    contentContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      paddingBottom: '20%', //TODO fix somehow
+      alignItems: 'center',
+      backgroundColor: currentTheme.containerColor
+    },
+    noPeopleWrapper: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    noPeopleContainer: {
+      alignItems: 'center',
+      padding: 20,
+    },
+    noPeopleText: {
+      color: currentTheme.textColor,
+      fontSize: 24,
+      fontWeight: 'bold',
+      marginBottom: 10,
+      textAlign: 'center',
+    },
+    noPeopleSubtext: {
+      color: '#aaa',
+      fontSize: 16,
+      textAlign: 'center',
+    },
+  })
+
+
   useEffect(() => {
     userInfoRef.current = userInfo; 
   }, [userInfo]);
@@ -203,10 +246,9 @@ export default function meow() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea }  >
       <View style={styles.mainContainer}>
       <Header title={tableNum !== null ? tableNum.toString() : "N/A"} LeftIcon={TableIcon} />
-        
         <View style={styles.contentContainer}>
           {userInfo && showUser ? (
             <UserCard
@@ -242,43 +284,5 @@ export default function meow() {
   )
 }
 
-//const { theme } = useUser()
-//const currentTheme = themes[theme];
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#111',
-  },
-  mainContainer: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  contentContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingBottom: '20%', //TODO fix somehow
-    alignItems: 'center',
-  },
-  noPeopleWrapper: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  noPeopleContainer: {
-    alignItems: 'center',
-    padding: 20,
-  },
-  noPeopleText: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  noPeopleSubtext: {
-    color: '#aaa',
-    fontSize: 16,
-    textAlign: 'center',
-  },
-})
+

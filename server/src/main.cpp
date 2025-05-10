@@ -788,12 +788,9 @@ int main() {
                         return;
                     }
         
-                    if (photo_data.empty()) {
-                        throw std::runtime_error("Photo data is empty");
-                    }
         
                     std::optional<string> dbError = update_photo(user_id,
-                        std::vector<uint8_t>(photo_data.begin(), photo_data.end()));
+                    std::vector<uint8_t>(photo_data.begin(), photo_data.end()));
                     if (dbError.has_value()) {
                         respond_internal_server_error(res, dbError.value());
                         return;

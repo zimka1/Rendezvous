@@ -23,7 +23,7 @@ export const themes = {
         inputColor: "#F2F2F7",  
         textColor: "#000",
         inputLableColor: "#B0B0B0", 
-        headerFooterColor: "#C0C0C2",
+        headerFooterColor: "#EAEAEA",
         settingSectionColor: "#D5D5D5",    
         containerColor: "#FFFFFF",   
         textLinkColor: "#007AFF",

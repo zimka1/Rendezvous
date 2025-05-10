@@ -241,6 +241,24 @@ export default function UpdatePhoto() {
       Alert.alert('Upload error', err.message) // TODO too much of this shit appears on display
     }
   }
+  const withoutPhotoHandle = async () => {
+    if(from !== 'bio'){
+      const form = new FormData()
+      form.append('photo', {
+        name: 'profile.jpg',
+        type: 'image/jpeg',
+      } as any)
+      const res = await fetch(`${SERVER_IP}/post_photo`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: form,
+      })
+      router.replace(`./editProfile/${userId}`)
+      Alert.alert("Photo succesfully deleted")
+      return
+    }
+    router.replace("/")
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
@@ -302,7 +320,7 @@ export default function UpdatePhoto() {
                   </CameraView>
                 </View>
                 <TouchableOpacity
-                  onPress={() => router.replace("/")}
+                  onPress={() => withoutPhotoHandle()}
                   style={styles.withoutPhotoLink}
                 >
                   <Text style={styles.withoutPhotoText}>Without Photo</Text>
@@ -332,7 +350,7 @@ export default function UpdatePhoto() {
                 </View>
                 
                 <TouchableOpacity
-                  onPress={() => router.replace("/")}
+                  onPress={() => withoutPhotoHandle()}
                   style={styles.withoutPhotoLink}
                 >
                   <Text style={styles.withoutPhotoText}>Without Photo</Text>
