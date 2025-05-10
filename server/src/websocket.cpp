@@ -111,6 +111,12 @@ void process_match_two_users(nlohmann::json parsed_data,
                 connectedUsers[uid1]->send(response.dump(), uWS::OpCode::TEXT);
                 std::cout << "Sending match signal to " << uid1 << endl;
             }
+            else{
+                auto push_token_opt = get_push_token_by_user_id(uid1);
+                if (push_token_opt.has_value()) {
+                    send_push_notification(push_token_opt.value(), "There is a match 🤩", "Go to app to see who is it");
+                }
+            }
             if(connectedUsers[uid2] != NULL) {
                 nlohmann::json response = {
                     { "command", "match"},
@@ -118,6 +124,12 @@ void process_match_two_users(nlohmann::json parsed_data,
                 }; 
                 connectedUsers[uid2]->send(response.dump(), uWS::OpCode::TEXT);
                 std::cout << "Sending match signal to " << uid2 << endl;
+            }
+            else{
+                auto push_token_opt = get_push_token_by_user_id(uid2);
+                if (push_token_opt.has_value()) {
+                    send_push_notification(push_token_opt.value(), "There is a match 🤩", "Go to app to see who is it");
+                }
             }
             std::thread([uid1, uid2]() {
                 startMatchTimer(uid1, uid2);
@@ -171,7 +183,7 @@ void process_verify_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
     PQclear(res);
     cout << "Verified for " << user_id << endl;
     ws->send(json({{"command", "user_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
-    connectedUsers[user_id]->send(json({{"command", "account_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+    if(connectedUsers[user_id]) connectedUsers[user_id]->send(json({{"command", "account_verified"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
     auto push_token_opt = get_push_token_by_user_id(user_id);
     if (push_token_opt.has_value()) {
         send_push_notification(push_token_opt.value(), "Verification update", "Tap Refresh to see the result.");
@@ -188,7 +200,7 @@ void process_reject_user(json parsed, uWS::WebSocket<false, true, UserData>* ws)
     PQclear(res);
     cout << "Rejected for " << user_id << endl;
     ws->send(json({{"command", "user_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
-    connectedUsers[user_id]->send(json({{"command", "account_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
+    if (connectedUsers[user_id]) connectedUsers[user_id]->send(json({{"command", "account_rejected"}, {"user_id", user_id}}).dump(), uWS::OpCode::TEXT);
     auto push_token_opt = get_push_token_by_user_id(user_id);
     if (push_token_opt.has_value()) {
         send_push_notification(push_token_opt.value(), "Verification update", "Tap Refresh to see the result.");

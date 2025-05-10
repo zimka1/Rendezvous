@@ -130,19 +130,86 @@ bool is_user_verified(int user_id) {
     return reviewed_str == "t";
 }
 
+std::optional<json> get_user_filters(int user_id){
+    json result;
+    std::cout << "Getting user filters" << std::endl;
+    const char* query = R"(
+        SELECT 
+            preference,
+            max_age,
+            min_age
+        FROM users 
+        WHERE id = $1
+    )";
+    string user_id_str = std::to_string(user_id);
+    const char* params[1] = { user_id_str.c_str() };
+    PGresult* res = PQexecParams(
+        db,           
+        query,        
+        1,            
+        nullptr,          
+        params,          
+        nullptr,           
+        nullptr,           
+        0                
+    );
+    if (PQresultStatus(res) != PGRES_TUPLES_OK || PQntuples(res) == 0) {
+        PQclear(res);
+        result["error"] = "User not found or query failed";
+        return std::nullopt;
+    }
 
-std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids, int bar_id){
+    result["preference"] = PQgetvalue(res, 0, 0);
+    result["max_age"] = std::stoi(PQgetvalue(res, 0, 1));
+    result["min_age"] = std::stoi(PQgetvalue(res, 0, 2));
+    std::cout << result.dump(2) << std::endl;
+    PQclear(res);
+    return result;
+
+}
+
+std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::vector<int>& seen_ids, int bar_id, json user_filters){
+    std::cout << "Getting info of user" << std::endl;
     std::ostringstream sql;
-    sql << "SELECT bars_users.user_id FROM bars_users WHERE bar_id = $2 AND user_id <> $1";
+    string preference = "all";
+    int max_age = 100;
+    int min_age = 18;
+    try {
+        if (user_filters.contains("preference") && !user_filters["preference"].is_null()) {
+            preference = user_filters["preference"].get<std::string>();
+        }
+        if (user_filters.contains("max_age") && !user_filters["max_age"].is_null()) {
+            max_age = user_filters["max_age"].get<int>();
+        }
+        if (user_filters.contains("min_age") && !user_filters["min_age"].is_null()) {
+            min_age = user_filters["min_age"].get<int>();
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Error parsing filters: " << e.what() << std::endl;
+    }
+    
+    sql << "SELECT bu.user_id, bu.table_num "
+        << "FROM bars_users bu "
+        << "JOIN users u ON bu.user_id = u.id "
+        << "WHERE bu.bar_id = $2 "
+        << "AND bu.user_id <> $1 "
+        << "AND bu.is_active = TRUE "
+        << "AND u.reviewed = TRUE "
+        << "AND EXTRACT(YEAR FROM AGE(u.birthday)) BETWEEN " << min_age << " AND " << max_age << " ";
+    if (preference == "men") {
+        sql << "AND u.sex = 'male' ";
+    } else if (preference == "women") {
+        sql << "AND u.sex = 'female' ";
+    }
     if (!seen_ids.empty()) {
-        sql << " AND user_id NOT IN (";
+        sql << " AND bu.user_id NOT IN (";
         for (size_t i = 0; i < seen_ids.size(); ++i) {
             if (i) sql << ",";
             sql << seen_ids[i];
         }
         sql << ")";
     }
-    sql << " AND is_active = TRUE ORDER BY user_id LIMIT 1";
+    sql << " AND bu.is_active = TRUE ORDER BY bu.user_id LIMIT 1";
     std::string query = sql.str();
     std::cout << "SQL STRING: " << query << endl;
     std::string uid_str = std::to_string(current_user_id);
@@ -578,6 +645,7 @@ std::optional<std::string> update_user_settings(int id, bool show_age, bool show
     PGresult* result = PQexecParams(db, sql, 8, nullptr, params, nullptr, nullptr, 0);
 
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        std::cout << "FATAL" << std::endl;
         std::string err = PQerrorMessage(db);
         PQclear(result);
         return err;
@@ -588,9 +656,18 @@ std::optional<std::string> update_user_settings(int id, bool show_age, bool show
 }
 
 std::optional<json> get_user_by_id(int user_id) {
+    std::cout << "Getting user by its id" << std::endl;
     const char* query = R"(
-        SELECT name, email, nickname, sex, birthday, gender, preference, bio
-        FROM users WHERE id = $1
+        SELECT 
+            u.name, u.email, u.nickname, u.sex, u.birthday, 
+            u.gender, u.preference, u.bio, b.table_num,
+            u.show_table_num, u.show_age
+        FROM 
+            users u
+        LEFT JOIN 
+            bars_users b ON u.id = b.user_id
+        WHERE 
+            u.id = $1
     )";
     std::string user_id_str = std::to_string(user_id);
     const char* params[1] = { user_id_str.c_str() };
@@ -615,6 +692,7 @@ std::optional<json> get_user_by_id(int user_id) {
             age--; // Birthday hasn't occurred yet this year
         }
     }
+    
     json user = {
             {"id", user_id},
             {"name", PQgetvalue(result, 0, 0)},
@@ -624,10 +702,17 @@ std::optional<json> get_user_by_id(int user_id) {
             {"birthday", PQgetvalue(result, 0, 4)},
             {"gender", PQgetvalue(result, 0, 5)},
             {"preference", PQgetvalue(result, 0, 6)},
-            {"bio", PQgetvalue(result, 0, 7)},
-            {"age", age}
+            {"bio", PQgetvalue(result, 0, 7)}
     };
-
+    char* show_table = PQgetvalue(result, 0, 9);
+    if(*show_table == 't'){
+        int table_num = std::stoi(PQgetvalue(result, 0, 8));
+        user["table_num"] = table_num;
+    }
+    char* show_age = PQgetvalue(result, 0, 10);
+    if(*show_age == 't'){
+        user["age"] = age;
+    }
     PQclear(result);
     return user;
 }

@@ -9,7 +9,7 @@ import {
 import { SERVER_IP } from '../config'
 import { useUser } from '../context/UserContext'
 import { Header, Footer } from '../components/menu'
-import { AppIcon, TableIcon } from '../components/chatListIcons'
+import { TableIcon } from '../components/chatListIcons'
 import { useWebSocket} from '../context/WebSocketContext'
 import { useRouter } from 'expo-router'
 import { themes } from "../components/colors";
@@ -214,9 +214,9 @@ export default function meow() {
               age={userInfo?.age || 0}
               bio={userInfo?.bio || 'No bio'}
               photoBase64={userPhoto}
+              tableNumber={userInfo?.table_num ? userInfo.table_num : undefined}
               onSwipeLeft={() => handleDecline()}
               onSwipeRight={() => handleMatch()}
-              backgroundColor="#e3f2fd"
             />
           ) : (
             <View style={styles.noPeopleWrapper}>
@@ -228,7 +228,7 @@ export default function meow() {
           )}
         </View>
         
-        <Footer active="match"/>
+        <Footer active="match" enableMainDisplay={true}/>
       </View>
       <CustomAlertWithOneButton
                             visible={alertVisible}

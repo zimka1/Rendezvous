@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, View, Text, Image } from 'react-native';
+import { TableIcon } from '../components/chatListIcons'
 
 interface UserCardProps {
   name: string;
@@ -8,6 +9,7 @@ interface UserCardProps {
   photoBase64?: string; 
   onSwipeLeft?: () => void; 
   onSwipeRight?: () => void; 
+  tableNumber?: number;
   backgroundColor?: string; 
 }
 
@@ -18,6 +20,7 @@ const UserCard: React.FC<UserCardProps> = ({
   photoBase64, 
   onSwipeLeft, 
   onSwipeRight,
+  tableNumber,
   backgroundColor = '#f0f0f0' // Default background when no photo
 }) => {
   const pan = useRef(new Animated.ValueXY()).current;
@@ -174,11 +177,21 @@ const UserCard: React.FC<UserCardProps> = ({
           resizeMode="cover"
         />
       )}
-      
-      <View style={styles.topInfo}>
-        <Text style={styles.nameAge}>{name}, {age}</Text>
+      <View style={styles.topInfoContainer}>
+      <View style={styles.nameContainer}>
+        <Text style={styles.nameAge}>
+          {name}{age ? `, ${age}` : ''}
+        </Text>
       </View>
       
+      {tableNumber !== undefined && (
+        <View style={styles.tableContainer}>
+          <TableIcon color="#fff" size={20} />
+          <Text style={styles.tableNumberText}>{tableNumber}</Text>
+        </View>
+      )}
+    </View>
+            
       <Animated.View style={[styles.bioContainer, { height: bioHeight }]}>
         <Text style={styles.bioText}>{bio}</Text>
       </Animated.View>
@@ -254,6 +267,32 @@ const styles = StyleSheet.create({
   swipeHintText: {
     color: 'white',
     fontSize: 16,
+  },
+  topInfoContainer: {
+    position: 'absolute',
+    top: 20,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    zIndex: 2,
+  },
+  nameContainer: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 10,
+  },
+  tableContainer: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  tableNumberText: {
+    color: 'white',
+    fontSize: 16,
+    marginLeft: 5,
   },
 });
 
