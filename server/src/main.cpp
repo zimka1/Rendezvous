@@ -638,6 +638,7 @@ int main() {
                     if (!res->hasResponded()) {
                         respond_json_error(res, e.what());
                     }
+                    return;
                 }
             });
 
@@ -680,6 +681,11 @@ int main() {
                             cout << "Internal server error" << endl;
                             respond_internal_server_error(res, msg);
                         }
+                        return;
+                    }
+                    catch(...) {
+                        respond_internal_server_error(res, "Internal server error");
+                        return;
                     }
 
                     json response = {
@@ -718,8 +724,6 @@ int main() {
                         respond_internal_server_error(res, e.what()); 
                         return;
                     }
-
-                    json parsed = json::parse(*body);
                     
                     auto result = check_user_bar(user_id);
                     int bar_id = -1;
