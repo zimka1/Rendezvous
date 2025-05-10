@@ -113,8 +113,16 @@ int verify_token(const string& authHeader) {
             .with_issuer("rendezvous-server");
 
     verifier.verify(decoded);
-    string user_id = decoded.get_payload_claim("user_id").as_string();
-    return std::stoi(user_id);
+    string user_id_str = decoded.get_payload_claim("user_id").as_string();
+    int user_id = -1;
+    try{
+        user_id = std::stoi(user_id_str);
+    }
+    catch(...){
+        throw std::runtime_error("Error while converting uid");
+        return -1;
+    }
+    return user_id;
 }
 
 /* Function that creates token for user */
@@ -233,8 +241,8 @@ int main() {
                     } catch (const std::invalid_argument& e) {
                         respond_unauthorized(res, e.what());
                         return;
-                    } catch (const std::exception& e) {
-                        respond_internal_server_error(res, e.what()); 
+                    } catch (...) {
+                        respond_internal_server_error(res, "Server could not respond"); 
                         return;
                     }
                     try{
@@ -430,16 +438,22 @@ int main() {
                         respond_json_error(res, "Missing user ID in query");
                         return;
                     }
-
-                    int user_id = std::stoi(std::string(idParam));
+                    int user_id = -1;
+                    try{
+                        user_id = std::stoi(std::string(idParam));
+                    }
+                    catch(...){
+                        respond_internal_server_error(res, "Server could not respond"); 
+                        return;
+                    }
                     
                     try {
                         verify_token(authHeader);
                     } catch (const std::invalid_argument& e) {
                         respond_unauthorized(res, e.what());
                         return;
-                    } catch (const std::exception& e) {
-                        respond_internal_server_error(res, e.what()); 
+                    } catch (...) {
+                        respond_internal_server_error(res, "Server could not respond"); 
                         return;
                     }
                     
@@ -822,7 +836,14 @@ int main() {
                         return;
                     }
 
-                    int user_id = std::stoi(std::string(idParam));
+                    int user_id = -1;
+                    try{
+                        user_id = std::stoi(std::string(idParam));
+                    }
+                    catch(...){
+                        respond_internal_server_error(res, "Server could not respond"); 
+                        return;
+                    }
 
                     std::string authHeader = std::string(req->getHeader("authorization"));
 

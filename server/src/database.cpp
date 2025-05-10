@@ -243,7 +243,6 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
 
     if (!PQntuples(res)) {
         std::cout << "HHHHM" << endl;
-        // no unseen users left
         PQclear(res);
         return std::nullopt;
     }
@@ -378,14 +377,24 @@ void delete_user_from_bar(int user_id)
         PQclear(res);
         throw std::runtime_error("DB error: " + err);
     }
-    int affected_rows = std::stoi(PQcmdTuples(res));
-    if (affected_rows == 0) {
-        PQclear(res);
-        throw std::runtime_error("No user found with the given ID");
+    int affected_rows = 0;
+    try{
+        affected_rows = std::stoi(PQcmdTuples(res));
     }
-
-
+    catch(std::invalid_argument& error){
+        PQclear(res);
+        cerr << "Invalid argument in stoi" << endl;
+        throw std::runtime_error("Stoi conversion error");
+        return;
+    }
+    catch(...){
+        PQclear(res);
+        cerr << "Unknown exception while stoi" << endl;
+        throw std::runtime_error("Stoi conversion error");
+        return;
+    }
     PQclear(res);
+    if (affected_rows == 0) throw std::runtime_error("No user found with the given ID");
 }
 
 
@@ -476,10 +485,8 @@ bool match_users(string& u1, string& u2)
 
 
 std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data) {
-    const char* paramValues[2] = {
-        reinterpret_cast<const char*>(photo_data.data()),
-        reinterpret_cast<const char*>(&user_id) 
-    };
+    const char* paramValues[2];
+    paramValues[0] = reinterpret_cast<const char*>(photo_data.data());
 
     std::string user_id_str = std::to_string(user_id);
     paramValues[1] = user_id_str.c_str();
@@ -499,7 +506,7 @@ std::optional<string> update_photo(int user_id, std::vector<uint8_t> photo_data)
         paramFormats,
         0
     );
-    int rowsAffected = std::stoi(PQcmdTuples(result));
+
     if (PQresultStatus(result) != PGRES_COMMAND_OK) {
         std::string err = PQerrorMessage(db);
         PQclear(result);
@@ -541,10 +548,16 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
         PQclear(result);
         return std::nullopt;  
     }
-
-    int user_id = std::stoi(PQgetvalue(result, 0, 0));
-    PQclear(result);
-    return user_id;
+    try{
+        int user_id = std::stoi(PQgetvalue(result, 0, 0));
+        PQclear(result);
+        return user_id;
+    }
+    catch(...){
+        PQclear(result);
+        throw std::runtime_error("Error while stoi"); 
+        return std::nullopt;
+    }
 }
 
 
@@ -568,8 +581,15 @@ void login(string& email, string& password, int& user_id, std::string& role, std
         PQclear(result);
         throw std::runtime_error("Invalid email or password");
     }
-
-    user_id = std::stoi(PQgetvalue(result, 0, 0));
+    user_id = 0;
+    try{
+        user_id = std::stoi(PQgetvalue(result, 0, 0));
+    }
+    catch(...) {
+        PQclear(result);
+        throw std::runtime_error("Stoi conversion error");
+        return;
+    }
     string salt_hex = PQgetvalue(result, 0, 1);
     string hash_hex = PQgetvalue(result, 0, 2);
     role = PQgetvalue(result, 0, 3);
@@ -579,11 +599,13 @@ void login(string& email, string& password, int& user_id, std::string& role, std
     if (!verify_password(password, salt_hex, hash_hex)) {
         PQclear(result);
         throw std::runtime_error("Invalid email or password");
+        return;
     }
 
     if (!reviewed && role == "user") {
         PQclear(result);
         throw std::runtime_error("Your account is awaiting review.");
+        return;
     }
 
 
@@ -606,12 +628,29 @@ void delete_user_by_id(int user_id) {
         throw std::runtime_error(err);
         return;
     }
-    int affected_rows = std::stoi(PQcmdTuples(result));
-    if (affected_rows == 0) {
+    int affected_rows = 0;
+
+    try{
+        affected_rows = std::stoi(PQcmdTuples(result));
+    }
+    catch(std::invalid_argument& error){
         PQclear(result);
+        cerr << "Invalid argument in stoi" << endl;
+        throw std::runtime_error("Stoi conversion error");
+        return;
+    }
+    catch(...){
+        PQclear(result);
+        cerr << "Unknown exception while stoi" << endl;
+        throw std::runtime_error("Stoi conversion error");
+        return;
+    }
+
+    if (affected_rows == 0) {
         throw std::runtime_error("No user found with the given ID");
         return;  
     }
+
     PQclear(result);
 }
 
@@ -629,14 +668,25 @@ std::optional<json> get_user_settings(int user_id) {
         PQclear(result);
         return std::nullopt;
     }
+    int min_age = 18;
+    int max_age = 100;
+    try{
+        min_age = std::stoi(PQgetvalue(result, 0, 4));
+        max_age = std::stoi(PQgetvalue(result, 0, 5));
+    }
+    catch(...){
+        PQclear(result);
+        cerr << "Error while conversion from string to integer" << endl;
+        return std::nullopt;
+    }
 
     json settings = {
             {"show_age", std::string(PQgetvalue(result, 0, 0)) == "t"},
             {"show_table_num", std::string(PQgetvalue(result, 0, 1)) == "t"},
             {"show_only_after_match", std::string(PQgetvalue(result, 0, 2)) == "t"},
             {"theme", std::string(PQgetvalue(result, 0, 3))},
-            {"min_age", std::stoi(PQgetvalue(result, 0, 4))},
-            {"max_age", std::stoi(PQgetvalue(result, 0, 5))},
+            {"min_age", min_age},
+            {"max_age", max_age},
             {"preference", std::string(PQgetvalue(result, 0, 6))}
     };
 
@@ -738,8 +788,13 @@ std::optional<json> get_user_by_id(int user_id) {
     };
     char* show_table = PQgetvalue(result, 0, 9);
     if(*show_table == 't'){
-        int table_num = std::stoi(PQgetvalue(result, 0, 8));
-        user["table_num"] = table_num;
+        try{
+            int table_num = std::stoi(PQgetvalue(result, 0, 8));
+            user["table_num"] = table_num;
+        }
+        catch(...){
+            cerr << "Error while converting table_num" << endl;
+        }
     }
     char* show_age = PQgetvalue(result, 0, 10);
     if(*show_age == 't'){

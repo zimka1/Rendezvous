@@ -6,7 +6,7 @@
 - [x] Change color of default usercard
 - [x] Change themes on main display
 - [x] Table show on the userCard
-- [ ] UpdatePhoto  WARN  The <CameraView> component does not support children. This may lead to inconsistent behaviour or crashes. If you want to render content on top of the Camera, consider using absolute positioning.
+- [x] UpdatePhoto  WARN  The <CameraView> component does not support children. This may lead to inconsistent behaviour or crashes. If you want to render content on top of the Camera, consider using absolute positioning.
 - [ ] Replace does not work as return
 ## Server side:
 - [x] Create database for bars (Assigned to Kuzin)
@@ -16,14 +16,12 @@
 
 - [x] Swipe and like mechanism via web socket notifications (Assigned to Kuzin) (10 mins)
 - [x] Check by preference on the main display (Assigned to Kuzin) (10 mins)
-- [ ] Check try-catches and create more safe architecture of the server
+- [x] Check try-catches and create more safe architecture of the server
  
 - [ ] Simulate error (Assigned to Kuzin) 
-```
-Error executing query: 
-libc++abi: terminating due to uncaught exception of type std::invalid_argument: stoi: no conversion
-[1]    47763 abort      ./mtaa
-```
+
+
+
 
 
 # Bonus
