@@ -3,17 +3,12 @@
     "version": ">= 16.4.0",
     "appVersionSource": "remote"
   },
-  "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal"
-    },
-    "preview": {
-      "distribution": "internal"
-    },
-    "production": {
-      "autoIncrement": true
-    }
+  "build":{
+  "simulatr":{
+    "ios": {
+        "simulator": true
+      }
+  }
   },
   "submit": {
     "production": {}
