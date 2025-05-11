@@ -948,14 +948,15 @@ int main() {
                         cout << "Command " << command << endl;
                         string token;
                         int user_id = -1;
-                        if (!parsed.contains("token")) {
-                            //ws->send("Missing token", uWS::OpCode::TEXT);
-                            //ws->close();
-                            //return;
-                            cout << "missing token" << endl;
+
+                        try{
+                            token = "Bearer " + parsed["token"].get<string>();
+                            user_id = verify_token(token);
                         }
-                        token = "Bearer " + parsed["token"].get<string>();
-                        user_id = verify_token(token);
+                        catch(...){
+                            cout << "Missing token" << endl;
+                        }
+                        
 
                         auto it = COMMAND_MAP.find(command);
                         if (it == COMMAND_MAP.end()) return;

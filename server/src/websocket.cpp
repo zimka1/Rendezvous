@@ -239,6 +239,10 @@ void notify_waiters_about_new_user(int new_user_id) {
 
 
 void process_check_verification_result(int user_id, uWS::WebSocket<false, true, UserData>* ws) {
+    if (user_id == -1){ 
+        cout << "User id mssing in the process_check_verification_result" << endl;
+        return;
+    }
     const char* sql = "SELECT reviewed FROM users WHERE id = $1";
     std::string id_str = std::to_string(user_id);
     const char* params[1] = { id_str.c_str() };
@@ -323,6 +327,10 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
 
 // Process login and subscribe user to channels
 void process_login(int user_id, uWS::WebSocket<false, true, UserData> *ws) {
+    if (user_id == -1){
+        cout << "User id was not passed to login" << endl;
+        return;
+    }
     // Store user_id and chat channel in the user data
     auto* udata = ws->getUserData();
     udata->id = user_id;
