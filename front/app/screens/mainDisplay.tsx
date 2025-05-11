@@ -47,7 +47,7 @@ export default function meow() {
     contentContainer: {
       flex: 1,
       justifyContent: 'center',
-      paddingBottom: '20%', //TODO fix somehow
+      paddingBottom: 60, 
       alignItems: 'center',
       backgroundColor: currentTheme.containerColor
     },
@@ -230,17 +230,10 @@ export default function meow() {
     }
   }, [addUidSeen, fetchUnmatchedUser]);
 
-  if (loading) {
+  if (loading) { 
     return (
-      <SafeAreaView style={styles.container}>
-        <ActivityIndicator />
-      </SafeAreaView>
-    )
-  }
-  if (error) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <Text>Error: {error}</Text>
+      <SafeAreaView style={styles.mainContainer}> 
+        <ActivityIndicator size="large" color="#F77F00" />
       </SafeAreaView>
     )
   }

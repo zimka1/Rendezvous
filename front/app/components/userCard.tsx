@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Animated, PanResponder, StyleSheet, View, Text, Image } from 'react-native';
+import { Animated, PanResponder, StyleSheet, View, Text, Image, Dimensions } from 'react-native';
 import { TableIcon } from '../components/chatListIcons'
 
 interface UserCardProps {
@@ -21,14 +21,112 @@ const UserCard: React.FC<UserCardProps> = ({
   onSwipeLeft, 
   onSwipeRight,
   tableNumber,
-  backgroundColor = '#f0f0f0' // Default background when no photo
+  backgroundColor = '#ffffff' // Default background when no photo
 }) => {
   const pan = useRef(new Animated.ValueXY()).current;
   const [showBio, setShowBio] = useState(false);
   const [bioSwiped, setBioSwiped] = useState(false);
   const bioHeight = useRef(new Animated.Value(0)).current;
   const [bioHeightValue, setBioHeightValue] = useState(0); // Track bio height value
-  
+  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const maxCardWidth = 600; 
+  const baseRatio = 10 / 7;
+
+  const cardWidth = Math.min(screenWidth * 0.9, maxCardWidth);
+  const cardHeight = cardWidth * baseRatio;
+
+
+const styles = StyleSheet.create({
+  card: {
+    width: cardWidth,
+    height: cardHeight,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  userImage: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  topInfo: {
+    position: 'absolute',
+    top: 20,
+    left: 20,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 10,
+    zIndex: 2,
+  },
+  nameAge: {
+    color: 'white',
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  bioContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(111, 111, 111, 0.95)',
+    padding: 20,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    zIndex: 2,
+  },
+  bioText: {
+    fontSize: 16,
+    color: '#fff',
+  },
+  swipeHint: {
+    position: 'absolute',
+    bottom: 20,
+    alignSelf: 'center',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 20,
+    zIndex: 2,
+  },
+  swipeHintText: {
+    color: 'white',
+    fontSize: 16,
+  },
+  topInfoContainer: {
+    position: 'absolute',
+    top: 20,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    zIndex: 2,
+  },
+  nameContainer: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 10,
+  },
+  tableContainer: {
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    padding: 10,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  tableNumberText: {
+    color: 'white',
+    fontSize: 16,
+    marginLeft: 5,
+  },
+});
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -205,95 +303,5 @@ const UserCard: React.FC<UserCardProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    width: '90%',
-    height: 500,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  userImage: {
-    width: '100%',
-    height: '100%',
-    position: 'absolute',
-  },
-  topInfo: {
-    position: 'absolute',
-    top: 20,
-    left: 20,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: 10,
-    borderRadius: 10,
-    zIndex: 2,
-  },
-  nameAge: {
-    color: 'white',
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  bioContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(111, 111, 111, 0.95)',
-    padding: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    zIndex: 2,
-  },
-  bioText: {
-    fontSize: 16,
-    color: '#fff',
-  },
-  swipeHint: {
-    position: 'absolute',
-    bottom: 20,
-    alignSelf: 'center',
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: 10,
-    borderRadius: 20,
-    zIndex: 2,
-  },
-  swipeHintText: {
-    color: 'white',
-    fontSize: 16,
-  },
-  topInfoContainer: {
-    position: 'absolute',
-    top: 20,
-    left: 20,
-    right: 20,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    zIndex: 2,
-  },
-  nameContainer: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: 10,
-    borderRadius: 10,
-  },
-  tableContainer: {
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    padding: 10,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  tableNumberText: {
-    color: 'white',
-    fontSize: 16,
-    marginLeft: 5,
-  },
-});
 
 export default UserCard;

@@ -43,7 +43,7 @@ export default function UpdatePhoto() {
   const [alertVisible, setAlertVisible] = useState(false);  
   const currentTheme = themes[theme];
   const permissionChecked = useRef(false);
-
+  const showAlertUpload = useRef(false)
   const WIDTH = 350
   const HEIGHT = 500
 
@@ -254,9 +254,10 @@ export default function UpdatePhoto() {
       }
 
     } catch (err: any) {
-      Alert.alert('Upload error', err.message) // TODO too much of this shit appears on display
+      Alert.alert('Upload error', err.message) 
     }
   }
+
   const withoutPhotoHandle = async () => {
     if(from !== 'bio'){
       const form = new FormData()
