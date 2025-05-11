@@ -18,7 +18,6 @@
 - [x] Check by preference on the main display (Assigned to Kuzin) (10 mins)
 - [x] Check try-catches and create more safe architecture of the server
  
-- [ ] Simulate error (Assigned to Kuzin) 
 
 
 

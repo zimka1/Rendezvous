@@ -22,13 +22,13 @@ find_package(CURL REQUIRED)
 
 # Добавьте исполняемый файл
 add_executable(MTAA
-        server/src/main.cpp
-        server/src/globals.cpp
-        server/src/database.cpp
-        server/src/websocket.cpp
-        server/src/messagedb.cpp
-        server/src/passwordHash.cpp
-        server/src/passwordHash.cpp
+        src/main.cpp
+        src/globals.cpp
+        src/database.cpp
+        src/websocket.cpp
+        src/messagedb.cpp
+        src/passwordHash.cpp
+        src/passwordHash.cpp
 )
 
 target_include_directories(MTAA PRIVATE

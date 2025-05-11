@@ -113,7 +113,7 @@ export default function meow() {
       console.log(JSON.stringify({ uid: userId, uids_seen: customUidsSeen }))
       if(response.ok){
         const json = await response.json()
-        setUserInfo(json)
+        await setUserInfo(json)
         fetchUserPhoto(json.id)
       }
       if (response.status === 404) {
