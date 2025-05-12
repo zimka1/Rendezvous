@@ -256,9 +256,9 @@ export default function ProfileScreen() {
 
     const handleWidth = () => {
         if (isTablet) {
-          router.replace(`/screens/tabletChat/${userId}`);
+          router.replace(`/screens/tabletChat/${id}`);
         } else {
-          router.replace(`/screens/chatList`);
+          router.replace(`/screens/chat/${id}`);
         }
       };
 

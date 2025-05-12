@@ -138,6 +138,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       }
       
       if (!isWaitingReconnectRef.current && appStateRef.current === "active") {
+        console.log("Trying to reconnect")
         reconnect()
         if(isOnSettingsScreenRef.current){
           setShowConnectionAlert(false);
@@ -200,8 +201,12 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       const ready = socketRef.current?.readyState;
       if (ready !== WebSocket.OPEN) {
         console.warn("[WebSocket] Still disconnected after 10s");
+        
         if(!isOnSettingsScreenRef.current){
           setShowConnectionAlert(true);
+        }
+        else {
+          reconnect();
         }
         isWaitingReconnectRef.current = false;
         isManualReconnectRef.current = false;

@@ -136,6 +136,7 @@ export default function meow() {
         },
       });
       if (!res.ok) throw new Error('Failed to fetch photo');
+
   
       const blob = await res.blob();
       const mime = res.headers.get('Content-Type') || 'image/jpeg';
@@ -148,6 +149,7 @@ export default function meow() {
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
+     //console.log("BASe", base64data)
   
       setUserPhoto(base64data); 
     } catch (err) {
@@ -252,6 +254,7 @@ export default function meow() {
               tableNumber={userInfo?.table_num ? userInfo.table_num : undefined}
               onSwipeLeft={() => handleDecline()}
               onSwipeRight={() => handleMatch()}
+              backgroundColor="#ffffff"
             />
           ) : (
             <View style={styles.noPeopleWrapper}>

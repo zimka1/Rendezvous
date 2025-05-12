@@ -21,7 +21,7 @@ const UserCard: React.FC<UserCardProps> = ({
   onSwipeLeft, 
   onSwipeRight,
   tableNumber,
-  backgroundColor = '#ffffff' // Default background when no photo
+  backgroundColor = '#aaa' // Default background when no photo
 }) => {
   const pan = useRef(new Animated.ValueXY()).current;
   const [showBio, setShowBio] = useState(false);
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     width: cardWidth,
     height: cardHeight,
     borderRadius: 20,
-    shadowColor: '#000',
+    shadowColor: '#fff',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     position: 'absolute',
+    backgroundColor: '#fff'
   },
   topInfo: {
     position: 'absolute',
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
     >
       
       {photoBase64 && (
-        <Image 
+      <Image 
           source={{ uri: `${photoBase64}` }} 
           style={styles.userImage}
           resizeMode="cover"
