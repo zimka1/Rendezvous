@@ -242,7 +242,6 @@ std::optional<json> get_info_of_unmatched_users(int current_user_id, const std::
     }
 
     if (!PQntuples(res)) {
-        std::cout << "HHHHM" << endl;
         PQclear(res);
         return std::nullopt;
     }

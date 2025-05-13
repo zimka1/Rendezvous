@@ -573,7 +573,7 @@ int main() {
                     std::vector<int> uids_seen = parsed["uids_seen"].get<std::vector<int>>();
                     auto filters = get_user_filters(uid);
                     if (!filters.has_value()) {
-                        respond_row_not_found(res, "No more users");
+                        respond_row_not_found(res, "The user could not be found");
                         return;
                     }
                     auto result = get_info_of_unmatched_users(uid, uids_seen, bar_id, *filters);

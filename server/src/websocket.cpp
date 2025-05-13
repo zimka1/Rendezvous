@@ -8,7 +8,6 @@
 #include <curl/curl.h>
 
 using namespace std;
-// …
 
 
 bool send_push_notification(const std::string& push_token, const std::string& title, const std::string& body) {
