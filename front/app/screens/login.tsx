@@ -23,6 +23,29 @@ import { Platform } from 'react-native';
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 
+/**
+ * LoginScreen component
+ * 
+ * This component handles user login with email and password,
+ * including push notification token registration and navigation
+ * based on user role and verification status.
+ * 
+ * Features:
+ * - Controlled inputs for email and password.
+ * - Async login request to backend.
+ * - Handling HTTP statuses:
+ *     - 401 Unauthorized: shows an alert for wrong credentials.
+ *     - 403 Forbidden: handles unverified users by storing info and routing to verification screen.
+ *     - Other errors: shows a generic error alert.
+ * - Stores authentication data and preferences in AsyncStorage.
+ * - Registers push notification tokens using Expo Notifications API.
+ * - Routes user to different screens based on role ("waiter" or others).
+ * - Uses context hooks for user and WebSocket state management.
+ * - Theming support for dark/light mode.
+ * 
+ * @returns {JSX.Element} React component representing the login screen.
+ */
+
 export default function LoginScreen() {
     const router = useRouter();
     const { setUserId, setToken, setTheme, setVerified, theme, registration } = useUser();
@@ -166,12 +189,6 @@ export default function LoginScreen() {
                         command: "login",
                         token: json.token,
                     });
-                    // const hasPhoto = await checkPhoto(json.user_id, json.token);
-                    // if (!hasPhoto) {
-                    //     router.replace("./screens/updatePhoto");
-                    // } else {
-                    //     router.replace("./screens/notVerifiedScreen");
-                    // }
                 } catch (e) {
                     console.warn("403 response body is not valid JSON");
                 }

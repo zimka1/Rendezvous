@@ -27,7 +27,23 @@ import { themes } from "../components/colors";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CustomAlertWithOneButton } from "../components/customAlert";
 
-
+/**
+ * UpdatePhoto screen.
+ *
+ * This screen allows the user to capture or update their profile photo using the device's camera.
+ * It is shown during user registration or when the user explicitly chooses to change their photo in profile settings.
+ * 
+ * Features:
+ * - Requests and handles camera permissions
+ * - Allows switching between front and back cameras
+ * - Captures a photo and displays a preview
+ * - Uploads the photo to the backend server
+ * - Provides graceful fallback messaging and UI alerts in case of permission denial or camera errors
+ * 
+ * This screen enhances the onboarding process by allowing users to personalize their account with a photo.
+ *
+ * @returns {JSX.Element} A React component representing the photo update workflow.
+ */
 export default function UpdatePhoto() {
   const [permission, requestPermission] = useCameraPermissions()
   const [facing, setFacing] = useState<CameraType>('back')

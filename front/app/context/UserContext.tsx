@@ -4,7 +4,46 @@ import { useRouter } from "expo-router";
 import { useWebSocket } from "../context/WebSocketContext";
 import { SERVER_IP} from "../config"
 
-type UserContextType = {
+/**
+ * User context containing all application state and methods
+ * 
+ * @property userId - Current user ID or null if not logged in
+ * @property token - Authentication token or null
+ * @property barId - Current bar ID or null
+ * @property tableNum - Current table number or null
+ * @property theme - UI theme preference ("dark" | "light")
+ * @property role - User role or null
+ * @property isRestoring - Whether context is restoring state
+ * @property uids_seen - List of seen user IDs
+ * @property verified - Whether user is verified
+ * @property barLat - Bar latitude coordinate
+ * @property barLong - Bar longitude coordinate
+ * @property inBar - Whether user is currently in bar
+ * @property registration - Registration status
+ * @property apiQueue - Queue of pending API requests
+ * @property isOnline - Online status flag
+ * @property isOnSettingsScreen - Settings screen state flag
+ * @method setIsOnSettingsScreen - Sets settings screen state
+ * @method addToQueue - Adds API request to queue
+ * @method setIsOnline - Sets online status
+ * @method processQueue - Processes API queue
+ * @method setRegistration - Sets registration status
+ * @method setInBar - Sets in-bar status
+ * @method setUserId - Sets user ID
+ * @method setToken - Sets auth token
+ * @method setBarId - Sets bar ID
+ * @method setTableNum - Sets table number
+ * @method setTheme - Sets UI theme
+ * @method setRole - Sets user role
+ * @method setUidsSeen - Sets list of seen IDs
+ * @method addUidSeen - Adds ID to seen list
+ * @method resetUserContext - Resets all context values
+ * @method setVerified - Sets verification status
+ * @method setBarLat - Sets bar latitude
+ * @method setBarLong - Sets bar longitude
+ */
+export type UserContextType = {
+   /** Current user ID or null if not logged in */
   userId: number | null;
   token: string | null;
   barId: number | null;
@@ -48,8 +87,21 @@ interface ApiQueueItem {
   retryCount?: number;
 }
 
+
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+/**
+ * Provider component that supplies user context to the application
+ * 
+ * @param children - React child components
+ * 
+ * @remarks
+ * This provider manages all user-related state including:
+ * - Authentication state
+ * - User preferences
+ * - API queue management
+ * - Persistent storage synchronization
+ */
 export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [userId, setUserIdState] = useState<number | null>(null);
   const [token, setTokenState] = useState<string | null>(null);
@@ -325,6 +377,15 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+/**
+ * Hook to access the user context
+ * 
+ * @returns The complete user context
+ * @throws Error if used outside of UserProvider
+ * 
+ * @example
+ * const { userId, token } = useUser();
+ */
 export const useUser = () => {
   const context = useContext(UserContext);
   if (!context) throw new Error("useUser must be used inside <UserProvider>");

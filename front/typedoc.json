@@ -1,0 +1,7 @@
+{
+  "entryPoints": ["app"],
+  "entryPointStrategy": "expand",
+  "out": "docs",
+  "skipErrorChecking": true,
+  "includeVersion": true
+}

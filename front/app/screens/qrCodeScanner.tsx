@@ -29,6 +29,24 @@ import { AppIcon } from '../components/chatListIcons'
 import { themes } from "../components/colors";
 import { CustomAlertWithOneButton } from "../components/customAlert";
 
+/**
+ * UpdatePhoto screen
+ *
+ * This screen enables users to scan QR codes using the camera to check in at a location (e.g., bar/table).
+ * It handles:
+ * - Camera and location permissions
+ * - QR scanning functionality
+ * - Communicating with backend server for validation and user updates
+ * - UI feedback and custom alerts for error handling
+ * 
+ * This display is basically a secure verification place. It checks if user is still in bar
+ * and verifies that user that scanned the QR code is in fact in this bar.
+ *
+ * Also integrates theming and user context for authenticated operations.
+ *
+ * @returns {JSX.Element} A React component rendering the QR code scanning and check-in screen
+ */
+
 export default function UpdatePhoto() {
   const [cameraPermission, requestCameraPermission] = useCameraPermissions()
   const [facing, setFacing] = useState<CameraType>('back')

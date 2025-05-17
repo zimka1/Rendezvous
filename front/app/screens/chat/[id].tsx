@@ -23,7 +23,31 @@ import { StatusBar } from "expo-status-bar";
 import { SERVER_IP } from "../../config";
 import { themes } from "../../components/colors";
 
-
+/**
+ * `ChatScreen` is the main screen for a one-on-one chat interface.
+ * 
+ * It connects to a WebSocket context to send and receive real-time messages,
+ * fetches user data (such as avatar and profile info) for display in the chat header,
+ * and allows the authenticated user to send messages to another user.
+ * 
+ * The screen uses:
+ * - `useLocalSearchParams` to get chat metadata like user ID and unread count
+ * - `useWebSocket` for WebSocket control (enter/exit chat)
+ * - `useUser` for current user session data
+ * 
+ * Features:
+ * - Displays incoming and outgoing messages in a styled FlatList
+ * - Automatically fetches the user's profile and avatar
+ * - Supports message input and sending
+ * - Dynamically adapts to light/dark theme via `themes`
+ * 
+ * Params passed via router:
+ * @param id - The ID of the user this chat is with
+ * @param name - The name of the user
+ * @param unread_count - The number of unread messages
+ * 
+ * @returns A complete interactive chat interface
+ */
 export default function ChatScreen() {
     const { userId } = useUser();
     const { socket, sendJson } = useWebSocket();

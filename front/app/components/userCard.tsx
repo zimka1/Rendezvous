@@ -13,6 +13,42 @@ interface UserCardProps {
   backgroundColor?: string; 
 }
 
+/**
+ * UserCard component represents an interactive swipeable user profile card.
+ * 
+ * Features:
+ * - Swipe **left** or **right** to trigger optional callback handlers (`onSwipeLeft`, `onSwipeRight`).
+ * - Swipe **up** to reveal the user bio; swipe **down** to hide it.
+ * - Displays user photo, name, age, optional table number, and bio overlay.
+ * - Adaptively resizes to screen width, with a maximum card width of 600px.
+ * 
+ * @component
+ * 
+ * @param {string} name - User's name displayed on the card.
+ * @param {number} age - User's age displayed next to their name.
+ * @param {string} bio - A short biography of the user shown on swipe up.
+ * @param {string} [photoBase64] - Optional base64-encoded photo string. Falls back to a solid color background if not provided.
+ * @param {() => void} [onSwipeLeft] - Optional callback triggered when the card is swiped left.
+ * @param {() => void} [onSwipeRight] - Optional callback triggered when the card is swiped right.
+ * @param {number} [tableNumber] - Optional number displayed alongside a table icon, if applicable.
+ * @param {string} [backgroundColor='#aaa'] - Background color used when no photo is provided.
+ * 
+ * 
+ * @returns {JSX.Element} The user card that could be swiped to the left and right.
+ * @example
+ * ```tsx
+ * <UserCard
+ *   name="Alice"
+ *   age={28}
+ *   bio="Software engineer who loves hiking and coffee."
+ *   photoBase64={base64Photo}
+ *   onSwipeLeft={() => console.log("Swiped left")}
+ *   onSwipeRight={() => console.log("Swiped right")}
+ *   tableNumber={5}
+ * />
+ * ```
+ */
+
 const UserCard: React.FC<UserCardProps> = ({ 
   name, 
   age, 

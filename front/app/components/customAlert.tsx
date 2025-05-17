@@ -21,6 +21,17 @@ type Props = {
   confirmText?: string;
 };
 
+/**
+ * CustomAlert component
+ * 
+ * Features:
+ * - Modal dialog with a title, message, and two buttons: Cancel and Confirm.
+ * - Cancel button calls onClose, Confirm button calls onConfirm.
+ * - Default texts can be overridden via props.
+ * 
+ * Designed for reusable alert dialogs throughout the app.
+ * @returns {JSX.Element} custom alert that we made for this app. With specific colors.
+ */
 export function CustomAlert({
   visible,
   onClose,
@@ -50,6 +61,17 @@ export function CustomAlert({
   );
 }
 
+/**
+ * CustomAlertWithOneButton component
+ * 
+ * Features:
+ * - Modal dialog with a title, message, and a single confirm button.
+ * - Confirm button calls onConfirm.
+ * - Uses a LinearGradient background for the confirm button.
+ * 
+ * Designed for reusable alert dialogs throughout the app.
+ * @returns {JSX.Element} custom alert that we made for this app. With specific colors.
+ */
 
 export function CustomAlertWithOneButton({
   visible,

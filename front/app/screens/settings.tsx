@@ -20,13 +20,36 @@ import { themes } from "../components/colors";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
 
+/**
+ * SettingsScreen component
+ *
+ * This screen allows users to manage their personal preferences and account options.
+ * It includes features such as:
+ * - Viewing and adjusting age range preferences via a slider
+ * - Toggling visibility options (e.g., whether to show age, table number)
+ * - Choosing display theme (light/dark)
+ * - Selecting preferred match gender (men, women, all)
+ * - Logging out
+ * - Deleting the user account
+ *
+ * It loads current user settings from the backend on mount and supports offline queuing
+ * of updates and deletion requests if the user is offline.
+ *
+ * The screen also updates the global app state regarding the user's presence on the settings screen
+ * to suppress connection-related alerts when offline.
+ *
+ * @returns {JSX.Element} A React component that renders the settings UI
+ */
 
 export default function SettingsScreen() {
     const router = useRouter();
     const { userId, token, theme, setTheme, setToken, setUserId, resetUserContext, inBar, isOnline, setIsOnSettingsScreen, addToQueue } = useUser();
     const { disconnect } = useWebSocket();
 
-
+    /**
+     * Current settings state, fetched from the server or modified locally before sync.
+     * 
+     */
     const [settings, setSettings] = useState({
         show_only_after_match: false,
         show_age: false,
@@ -37,18 +60,47 @@ export default function SettingsScreen() {
         preference: "all"
     });
 
+    /**
+     * Preference of the user to see matches by gender.
+     * Can be "men", "women", or "all".
+     * 
+     */
     const [preference, setPreference] = useState<"men" | "women" | "all">("all");
 
-
+    /**
+     * Temporary age range to be shown on the slider before saving to the backend.
+     * 
+     */
     const [tempAgeRange, setTempAgeRange] = useState<[number, number]>([18, 30]);
+
+    /**
+     * Width of the slider for proper rendering.
+     * 
+     */
     const [sliderWidth, setSliderWidth] = useState(0);
+
+    /**
+     * Whether the modal confirmation window is shown.
+     * 
+     */
     const [showModal, setShowModal] = useState(false);
+
+    /**
+     * Alert configuration state.
+     * 
+     */
     const [alert, setAlert] = useState({
         visible: false,
         title: "",
         message: "",
         buttonText: "OK"
     });
+
+    /**
+     * Ref to track if we are on the settings screen to avoid showing global disconnection alert if the server disconnected.
+     * This display can work without connection. It will add API request to the queue and send it when the connection will be established.
+     * 
+     */
     const isOnSettingsScreenRef = useRef(isOnline);
     useEffect(() => {
         setIsOnSettingsScreen(true);
@@ -64,6 +116,14 @@ export default function SettingsScreen() {
 
     const currentTheme = themes[theme];
 
+    /**
+     * Handles logout:
+     * - Disconnects WebSocket
+     * - Clears AsyncStorage
+     * - Resets user context
+     * - Navigates to login screen
+     * 
+     */
     const handleLogout = async () => {
         disconnect();
         await AsyncStorage.clear();
@@ -77,6 +137,11 @@ export default function SettingsScreen() {
         router.replace("/");
     };
 
+    /**
+     * Handles account deletion request.
+     * Shows an alert on success or failure. Queues the request if offline.
+     * 
+     */
     const handleDeleteAccount = async () => {
         try {
             const timeoutPromise = new Promise<never>((_, reject) => 
@@ -136,7 +201,10 @@ export default function SettingsScreen() {
         }
     };
     
-
+    /**
+     * Loads the settings from the server and updates the UI state accordingly.
+     * 
+     */
     useEffect(() => {
         const loadSettings = async () => {
             try {
@@ -177,6 +245,11 @@ export default function SettingsScreen() {
         loadSettings();
     }, []);
 
+    /**
+     * Updates the user settings both locally and remotely.
+     * @param newSettings - Partial settings object containing only the updated fields
+     * 
+     */
     const updateSettings = async (newSettings: Partial<typeof settings>) => {
         const updated = { ...settings, ...newSettings };
         setSettings(updated);
@@ -217,7 +290,10 @@ export default function SettingsScreen() {
             setAlert({ visible: true, title: "Error", message: "Failed to update settings.", buttonText: "OK" });
         }
     };
-
+    /** 
+     * Function for updating new value in settings
+     * 
+     */
     const handleToggle = (key: keyof typeof settings) => {
         updateSettings({ [key]: !settings[key] });
     };

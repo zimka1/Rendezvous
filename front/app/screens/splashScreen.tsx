@@ -4,6 +4,25 @@ import { useRouter } from 'expo-router';
 import { useUser } from '../context/UserContext';
 import { themes } from "../components/colors";
 
+/**
+ * SplashScreen component.
+ * 
+ * This screen is displayed immediately after a user scans a valid QR code.
+ * It presents a smooth animation featuring the "SIP & SPARK" title, followed by
+ * the user's table number. After the animation sequence completes, the app navigates
+ * automatically to the main display.
+ * 
+ * Animation sequence:
+ * - Fade and scale in the title text ("Sip & Spark")
+ * - After a delay, fade out the title and fade in the table number
+ * - Automatically redirect to the main screen after a few seconds
+ * 
+ * This screen is purely visual and intended to enhance the onboarding experience
+ * for users arriving at a table.
+ *
+ * @returns {JSX.Element} A React component with timed animations and auto-navigation.
+ */
+
 const SplashScreen = () => {
   const [titleAnim] = useState(new Animated.Value(0));
   const [tableAnim] = useState(new Animated.Value(0));
@@ -55,7 +74,7 @@ const SplashScreen = () => {
   
 
   useEffect(() => {
-    // 1. Анимация появления заголовка
+    // Animation of title appearing
     Animated.timing(titleAnim, {
       toValue: 1,
       duration: 1000,
@@ -63,16 +82,16 @@ const SplashScreen = () => {
       useNativeDriver: true,
     }).start();
 
-    // 2. Через 2 секунды начинаем переход
+    // After two seconds starting the trnasition
     setTimeout(() => {
-      // 3. Анимация исчезновения заголовка
+      // Animation of disappearing of title
       Animated.timing(titleAnim, {
         toValue: 0,
         duration: 500,
         easing: Easing.in(Easing.exp),
         useNativeDriver: true,
       }).start(() => {
-        // 4. После исчезновения заголовка показываем номер стола
+        // After title is gone displaying the table number
         Animated.timing(tableAnim, {
           toValue: 1,
           duration: 800,
@@ -82,7 +101,7 @@ const SplashScreen = () => {
       });
     }, 2000);
 
-    // 5. Переход через 5 секунд
+    // Transition after 5 seconds
     const timeout = setTimeout(() => {
       router.replace('./mainDisplay');
     }, 5000);
@@ -92,7 +111,7 @@ const SplashScreen = () => {
 
   return (
     <View style={styles.container}>
-      {/* Заголовок Sip & Spark */}
+      {/* Title Sip & Spark */}
       <Animated.View style={[
         styles.titleContainer,
         {
@@ -110,7 +129,7 @@ const SplashScreen = () => {
         <Text style={styles.spark}>Spark</Text>
       </Animated.View>
 
-      {/* Блок с номером стола */}
+      {/* Table number */}
       <Animated.View style={[
         styles.tableContainer,
         {

@@ -1,3 +1,6 @@
+/**
+ * Themes styles for the app. Currently dark and light only.
+ */
 export const themes = {
     dark: {
         titleColor: "#fff",

@@ -23,7 +23,20 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { useLocalSearchParams } from "expo-router";
 import { themes } from "../../components/colors";
 
-
+/**
+ * Allows users to edit their profile details such as name, nickname, birthday, and bio.
+ * Retrieves current profile data and photo using the user ID from the route parameters.
+ * Uses `UserContext` to access authentication tokens and theme preferences.
+ *
+ * Features:
+ * - Fetches and pre-fills the current user data and profile photo
+ * - Submits updated user data to the server using a PUT request
+ * - Displays loading indicators and handles errors gracefully
+ * - Dynamically styles UI elements based on the current theme
+ *
+ * @param id - The ID of the user for changing its profile settings
+ * @returns JSX component for changing the profile info of user.
+ */
 export default function EditProfileScreen() {
     const { userId, token, theme } = useUser();
     const router = useRouter();

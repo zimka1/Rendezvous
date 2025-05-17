@@ -17,7 +17,23 @@ import UserCard from '../components/userCard'
 import { CustomAlertWithOneButton } from "../components/customAlert";
 import * as Location from 'expo-location'
 
-export default function meow() {
+/**
+ * Main screen component that displays user profiles in the bar(Basically an engine of the app, main events take place here). 
+ * It uses a uidsSeen array that is stored in the userContext.
+ * Fetches unmatched user from the server by preferences that are setted on the settings screen.
+ * On this display there is also a component userCard that user could swipe to the left (dislike) or right(like).
+ *
+ * Features:
+ * - Fetches unmatched user info and photos from server
+ * - Displays a user card with swipe left/right actions
+ * - Checks user proximity to bar and alerts if too far
+ * - Uses WebSocket to send match events
+ * - Shows loading and empty states
+ *
+ * @returns {JSX.Element} React component JSX
+ */
+
+export default function MainDisplay() {
   const { userId, uids_seen, token, barId, addUidSeen, barLat, barLong, tableNum, setInBar} = useUser()
   const [userInfo, setUserInfo] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -149,7 +165,6 @@ export default function meow() {
         reader.onerror = reject;
         reader.readAsDataURL(blob);
       });
-     //console.log("BASe", base64data)
   
       setUserPhoto(base64data); 
     } catch (err) {

@@ -13,6 +13,24 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { themes } from "../components/colors";
 import { useUser } from "../context/UserContext";
 
+/**
+ * Floating label date picker component with modal presentation for registration
+ * 
+ * @remarks
+ * Features:
+ * - Animated floating label
+ * - Cross-platform date picker (iOS spinner/Android default)
+ * - Modal presentation on mobile
+ * - Theme support
+ * - Custom date formatting
+ * 
+ * @example
+ * <FloatingDatePicker
+ *   label="Birth Date"
+ *   value="1990-01-01"
+ *   onChange={(formatted, raw) => console.log(formatted, raw)}
+ * />
+ */
 const FloatingDatePicker = ({
   label,
   value,

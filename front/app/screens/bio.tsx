@@ -18,6 +18,14 @@ import { SERVER_IP } from "../config";
 import { useUser } from "../context/UserContext";
 import { themes } from "../components/colors";
 
+/**
+ * BioScreen component is used as the bio input screen after user registration.
+ * It allows users to enter a short biography about themselves, validates input length,
+ * and sets all the user information on the server before navigating to the next screen.
+ * 
+ * @returns {JSX.Element} A React component for entering and updating the user's bio.
+ */
+
 // Bio input screen after registration
 export default function BioScreen() {
     const [bio, setBio] = useState('');

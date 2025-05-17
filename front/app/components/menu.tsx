@@ -14,6 +14,23 @@ interface HeaderProps {
   LeftIcon?: React.FC<{ size?: number; color?: string }>
 }
 
+/**
+ * `Header` is a reusable component that sticks to the top of the screen and displays a page title,
+ * an optional icon on the left, and a settings button on the right. 
+ * On the main display it will display table icon and the table number.
+ * 
+ * The settings icon navigates to the `/screens/settings` route when pressed.
+ * The appearance is themed using the current user theme.
+ * 
+ * 
+ * @param {HeaderProps}
+ * 
+ * @example
+ * ```tsx
+ * <Header title="Chat" />
+ * ```
+ */
+
 // Sticks to the top, full-width background #000
 export function Header({
   title,
@@ -83,6 +100,23 @@ interface FooterProps {
   enableMainDisplay?: true | false
 }
 
+/**
+ * `Footer` is a bottom navigation bar that provides quick access to key sections: Chat, Match (or QR Scanner), and Profile.
+ * 
+ * It adapts its layout based on screen size (tablet vs. phone) and highlights the currently active section.
+ * 
+ * The "match" icon can either link to a main display or QR code scanner depending if user is currently in the bar.
+ * 
+ * @component
+ * 
+ * @param {"chat" | "match" | "profile"} [active] - Indicates the currently active tab to highlight.
+ * @param {boolean} [enableMainDisplay] - If true, the match icon links to `/screens/mainDisplay`; otherwise to `/screens/qrCodeScanner`.
+ * 
+ * @example
+ * ```tsx
+ * <Footer active="chat" enableMainDisplay />
+ * ```
+ */
 export function Footer({ active, enableMainDisplay }: FooterProps) {
   const router = useRouter()
   const { userId } = useUser()

@@ -14,6 +14,27 @@ import { CustomAlertWithOneButton } from "../components/customAlert";
 import { TreePalmIcon } from "../components/treePalmIcon";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+/**
+ * `NotVerifiedScreen` React component.
+ *
+ * Displays a waiting screen indicating that the user's account is not yet verified by staff.
+ * The screen informs the user to request verification from a waiter/staff member.
+ * 
+ * While waiting, the user can press a large refresh button ("clicker") which increments a click count
+ * and attempts to re-check the verification status by sending a WebSocket message.
+ * This provides a simple interactive element to keep the user engaged.
+ * 
+ * The component listens for WebSocket messages about verification status updates:
+ * - On receiving "account_verified" or "account_rejected", it enables the user to trigger verification checks.
+ * - On receiving "check_verification_result", it shows success or rejection alerts accordingly.
+ * 
+ * When verification is successful, the user is notified with a congratulatory alert and redirected to the QR code scanner.
+ * If verification is rejected, the user is alerted and redirected back to the login screen.
+ * 
+ * The component uses animated icons and button scaling for visual feedback on interactions.
+ * 
+ * @returns {JSX.Element} A React Native component showing verification status and interactive refresh.
+ */
 
 export default function NotVerifiedScreen() {
     const { theme, token, role, setBarId, setTableNum, resetUserContext } = useUser();

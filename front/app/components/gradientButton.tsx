@@ -18,6 +18,32 @@ interface GradientButtonProps {
   containerStyle?: ViewStyle
 }
 
+/**
+ * `GradientButton` is a customizable button component with a linear gradient background.
+ * It accepts a title, press handler, and optional styling for both the text and the container.
+ * 
+ * The button uses `expo-linear-gradient` for visual styling and centers its content by default.
+ * 
+ * @component
+ * 
+ * @param {string} title - The label text displayed on the button.
+ * @param {() => void} onPress - Callback function triggered when the button is pressed.
+ * @param {number} [width] - Optional custom width for the button.
+ * @param {number} [height] - Optional custom height for the button.
+ * @param {TextStyle} [textStyle] - Optional custom style for the button's text.
+ * @param {ViewStyle} [containerStyle] - Optional custom style for the gradient container.
+ * 
+ * @example
+ * ```tsx
+ * <GradientButton
+ *   title="Scan QR"
+ *   onPress={() => console.log('Pressed')}
+ *   width={200}
+ *   height={50}
+ * />
+ * ```
+ */
+
 export default function GradientButton({
   title,
   onPress,

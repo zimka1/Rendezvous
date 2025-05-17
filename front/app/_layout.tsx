@@ -15,7 +15,23 @@ Notifications.setNotificationHandler({
   }),
 });
 
-
+/**
+ * Layout component serves as main layout for the app.
+ * 
+ * This component wraps the entire app with global context providers and UI elements, including:
+ * 
+ * - `UserProvider`: Provides user-related state (e.g., authentication, theme).
+ * - `WebSocketProvider`: Provides WebSocket connection and messaging across the app.
+ * - `GlobalAlertRenderer`: Displays global alerts triggered by the app.
+ * - `GlobalAlertMatch`: Displays special match alerts or modal dialogs.
+ * 
+ * It also configures notification settings on app startup using Expo's Notifications API.
+ * 
+ * The navigation stack is configured with `expo-router`, disabling the default headers
+ * and enabling a fade animation between screens.
+ * 
+ * @returns The root layout component wrapping all screens and global UI.
+ */
 export default function RootLayout() {
   useEffect(() => {
     const registerForNotifications = async () => {

@@ -35,6 +35,14 @@ interface ChatItem {
     photoBase64?: string;        // Base64 encoded user photo (optional)
 }
 
+/**
+ * tabletChat screen displays a list of users the current user has had match with on the left
+ * and on the right it opens the chat with user. Basically this display is merge of two displays: chat and chatList.
+ * Works on the devices that have width more then 768px.
+ *
+ * @param id - The ID of the user this chat is with
+ * @returns {JSX.Element} React component JSX for displaying chat user list with chat on the right
+ */
 export default function ChatScreen() {
     // ChatList
     const router = useRouter();

@@ -23,6 +23,17 @@ import FloatingDatePicker from "../components/FloatingDatePickerForReg";
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+/**
+ * RegistrationScreen component
+ *
+ * Allows new users to register by providing their name, email, nickname, password,
+ * gender, birthday, and preferences. Includes validation, error handling, theming,
+ * and push notification token registration. Makes use of animated components, custom
+ * date pickers, and haptic feedback for better UX. Then it proceeds to the bio display.
+ * All user info will be sent from the bio screen.
+ *
+ * @returns {JSX.Element} A React component rendering the user registration screen
+ */
 export default function RegistrationScreen() {
   const router = useRouter();
   const genderHeight = useRef(new Animated.Value(70)).current;

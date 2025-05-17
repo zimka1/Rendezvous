@@ -46,6 +46,19 @@ const WebSocketContext = createContext<WebSocketContextType>({
   isSocketOpen: false,
 });
 
+/**
+ * WebSocket context provider component
+ * 
+ * @remarks
+ * Manages WebSocket connection lifecycle including:
+ * - Automatic reconnection attempts
+ * - App state awareness (background/foreground)
+ * - Connection status alerts
+ * - Message routing
+ * - Match notifications
+ * 
+ * @param children - React children components
+ */
 export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
   const socketRef = useRef<WebSocket | null>(null);
   const [isSocketOpen, setIsSocketOpen] = useState(false);
@@ -276,4 +289,13 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   );
 };
 
+/**
+ * Hook to access WebSocket context
+ * 
+ * @returns The complete WebSocket context
+ * @throws Error if used outside of WebSocketProvider
+ * 
+ * @example
+ * const { sendJson, isSocketOpen } = useWebSocket();
+ */
 export const useWebSocket = () => useContext(WebSocketContext);

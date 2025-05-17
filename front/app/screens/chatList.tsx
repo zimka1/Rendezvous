@@ -35,6 +35,21 @@ interface ChatItem {
     photoBase64?: string;        // Base64 encoded user photo (optional)
 }
 
+/**
+ * ChatListScreen displays a list of users the current user has had match with,
+ * supports live updates via WebSocket, and fetches user photos, unread message counts,
+ * and the last message from the server.
+ *
+ * Features:
+ * - Loads list of users the current user has chatted with
+ * - Fetches user profile photos
+ * - Listens to WebSocket for new messages, unread count, and updates
+ * - Navigates to individual chats when tapped
+ * - Uses context for user info, theme, and WebSocket
+ *
+ * @returns {JSX.Element} React component JSX for displaying chat user list
+ */
+
 export default function ChatListScreen() {
     const router = useRouter();
     const [users, setUsers] = useState<ChatItem[]>([]); // State for storing chat users

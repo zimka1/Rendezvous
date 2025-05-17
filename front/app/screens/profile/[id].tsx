@@ -23,7 +23,19 @@ import { Ionicons } from "@expo/vector-icons";
 import { Header, Footer } from '../../components/menu';
 import { themes } from "../../components/colors";
 
-
+/**
+ * Displays a detailed user profile, including avatar, name, email, status, and bio.
+ * Uses the `userId` and `token` from the `UserContext` to fetch user information from the server.
+ * Also loads and displays the user's profile picture, if available.
+ *
+ * Features:
+ * - Fetches and renders user information and photo based on the user ID from URL params.
+ * - Responsive design with styled cards and buttons using dynamic theming.
+ * - Handles loading and error states gracefully.
+ *
+ * @param id - The ID of the user for showing its profile settings
+ * @returns JSX component for displaying the profile info of user.
+ */
 export default function ProfileScreen() {
     const router = useRouter();
     const { userId, token, theme, inBar} = useUser();
@@ -199,6 +211,7 @@ export default function ProfileScreen() {
 
     useEffect(() => {
         const fetchUserData = async () => {
+            if(token === null){ return; }
             try {
                 // Fetch both user info and photo in parallel
                 const [infoResponse, photo] = await Promise.all([
@@ -212,6 +225,7 @@ export default function ProfileScreen() {
                 ]);
 
                 if (!infoResponse.ok) {
+                    console.log(infoResponse.status);
                     throw new Error('Failed to fetch user data');
                 }
 

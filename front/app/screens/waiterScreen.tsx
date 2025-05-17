@@ -24,6 +24,28 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
     UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
+
+/**
+ * WaiterScreen component.
+ * 
+ * This screen is intended for waiters who are responsible for moderating new user registrations.
+ * It provides functionality to:
+ * - View a list of users awaiting approval
+ * - Approve or reject users based on their gender
+ * - Handle real-time updates via WebSocket
+ * - Toggle between light and dark themes
+ * - Logout securely and reset user context
+ * 
+ * Behavior:
+ * - On mount, it fetches pending users from the backend using a WebSocket command
+ * - Listens to WebSocket messages to update the user list in real time
+ * - Allows toggling user detail view (accordion-like expansion)
+ * 
+ * Accessible only to authenticated users with the "waiter" role.
+ *
+ * @returns {JSX.Element} A React Native component displaying moderation controls for user approval.
+ */
+
 export default function WaiterScreen() {
     const router = useRouter();
     const { socket, sendJson, addMessageListener, removeMessageListener, disconnect, isSocketOpen } = useWebSocket();

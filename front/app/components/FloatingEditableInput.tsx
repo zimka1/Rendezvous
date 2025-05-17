@@ -10,6 +10,26 @@ import { themes } from "../components/colors";
 import { useUser } from "../context/UserContext";
 
 
+/**
+ * Floating label text input component with animations
+ * 
+ * @remarks
+ * Features:
+ * - Animated floating label that moves up when focused or has value
+ * - Theme support (adapts to light/dark mode)
+ * - Customizable through standard TextInput props
+ * - Forward ref to underlying TextInput
+ * 
+ * @example
+ * <FloatingInput
+ *   label="Email"
+ *   value={email}
+ *   onChangeText={setEmail}
+ *   keyboardType="email-address"
+ *   autoCapitalize="none"
+ * />
+ */
+
 const FloatingInput = React.forwardRef<TextInput, TextInputProps & {
   label: string;
 }>(({ label, value, onChangeText, ...props }, ref) => {
