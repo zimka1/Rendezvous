@@ -2,7 +2,7 @@
 
 # Bonus
 - [x] Create SQL&python script with test bars and accounts (Assigned to Both)
-- [ ] Make API test for get_unmatched_user_info (Assigned to Zimnitski)
+- [x] Make API test for get_unmatched_user_info (Assigned to Zimnitski)
 
 
 
