@@ -560,6 +560,38 @@ std::optional<int> register_user(string& name, string& email, string& nickname, 
 }
 
 
+bool verify_user_by_id(int user_id, std::string& error_message) {
+    const char* sql = "UPDATE users SET reviewed = TRUE WHERE id = $1";
+    std::string uid_str = std::to_string(user_id);
+    const char* params[1] = { uid_str.c_str() };
+
+    PGresult* result = PQexecParams(db, sql, 1, nullptr, params, nullptr, nullptr, 0);
+    if (PQresultStatus(result) != PGRES_COMMAND_OK) {
+        error_message = PQerrorMessage(db);
+        PQclear(result);
+        return false;
+    }
+
+    int affected = 0;
+    try {
+        affected = std::stoi(PQcmdTuples(result));
+    } catch (...) {
+        PQclear(result);
+        error_message = "Invalid conversion for affected row count";
+        return false;
+    }
+
+    PQclear(result);
+    if (affected == 0) {
+        error_message = "No user found with that ID";
+        return false;
+    }
+
+    return true;
+}
+
+
+
 void login(string& email, string& password, int& user_id, std::string& role, std::string& theme) {
     if (email.empty() || password.empty()) {
         throw std::runtime_error("Email and password are required");
@@ -979,11 +1011,12 @@ static bool create_db_users(){
             show_age                BOOLEAN         NOT NULL DEFAULT FALSE,
             show_table_num          BOOLEAN         NOT NULL DEFAULT FALSE,
             show_only_after_match   BOOLEAN         NOT NULL DEFAULT FALSE,
-            min_age                 INTEGER         NOT NULL DEFAULT 18,
-            max_age                 INTEGER         NOT NULL DEFAULT 70,
+            min_age                 INTEGER         NOT NULL DEFAULT 18 CHECK (min_age >= 18 AND min_age <= 100),
+            max_age                 INTEGER         NOT NULL DEFAULT 70 CHECK (max_age >= 18 AND max_age <= 100),
             online                  BOOLEAN         NOT NULL DEFAULT FALSE,
             theme                   TEXT            NOT NULL DEFAULT 'dark',
-            expo_push_token         TEXT            
+            expo_push_token         TEXT,
+            CONSTRAINT age_range_check CHECK (min_age <= max_age)
         )
     )";
 

@@ -272,6 +272,48 @@ int main() {
         })
 
 
+        /* Admin-only: manually verify a user account */
+        .post("/admin/verify_user", [](auto* res, auto* req) {
+            std::shared_ptr<std::string> body = std::make_shared<std::string>();
+
+            res->onData([res, body](std::string_view chunk, bool last) mutable {
+                body->append(chunk);
+                if (!last) return;
+
+                try {
+                    json parsed = json::parse(*body);
+                    if (!parsed.contains("id") || !parsed["id"].is_number_integer()) {
+                        respond_json_error(res, "Missing or invalid 'id' field");
+                        return;
+                    }
+
+                    int user_id = parsed["id"].get<int>();
+                    std::string db_error;
+
+                    if (!verify_user_by_id(user_id, db_error)) {
+                        if (db_error == "No user found with that ID") {
+                            respond_row_not_found(res, db_error);
+                        } else {
+                            respond_internal_server_error(res, db_error);
+                        }
+                        return;
+                    }
+
+                    respond_ok_json(res, "User verified");
+
+                } catch (const std::exception& e) {
+                    respond_json_error(res, e.what());
+                }
+            });
+
+            res->onAborted([]() {
+                std::cout << "Verify aborted by client\n";
+            });
+        })
+
+
+
+
 
         /* Login endpoint, will also create a token for user */
         .post("/login", [](auto* res, auto* /*req*/) {
@@ -409,7 +451,7 @@ int main() {
                             user_id, show_age, show_table_num, show_only_after_match, min_age, max_age, preference, theme);
 
                     if (dbErr.has_value()) {
-                        respond_internal_server_error(res, dbErr.value());
+                        respond_json_error(res, dbErr.value());
                         return;
                     }
 
