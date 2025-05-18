@@ -313,7 +313,7 @@ export default function UpdatePhoto() {
         {!alertVisible && (
           <>
             {photoUri ? (
-              // Preview mode (остаётся без изменений)
+              // Preview mode
               <>
                 <Text style={styles.confirmTitle}>Looking great!</Text>
                 <Image
@@ -334,7 +334,7 @@ export default function UpdatePhoto() {
                 </View>
               </>
             ) : permission?.status === PermissionStatus.GRANTED ? (
-              // Camera mode (когда разрешение есть)
+              // Camera mode 
               <>
                 <View style={styles.cameraWrapper}>
                 <CameraView
@@ -343,15 +343,13 @@ export default function UpdatePhoto() {
                   facing={facing}
                 />
                 
-                {/* Кнопка переворота камеры */}
                 <TouchableOpacity 
                   onPress={toggleFacing} 
                   style={styles.flipContainer}
                 >
                   <MaterialIcons name="flip-camera-ios" size={45} color="#fff" />
                 </TouchableOpacity>
-                
-                {/* Кнопка съемки */}
+              
                 <View style={styles.bottomButtons}>
                   <TouchableOpacity onPress={snapPicture} style={styles.snapBtn}>
                     <View style={styles.innerCircle} />
@@ -366,7 +364,7 @@ export default function UpdatePhoto() {
                 </TouchableOpacity>
               </>
             ) : (
-              // Initial screen (когда разрешения ещё нет)
+              // Initial screen 
               <>
                 <View style={styles.cameraWrapperIdle}>
                   <MaterialIcons 

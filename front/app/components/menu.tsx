@@ -105,7 +105,7 @@ interface FooterProps {
  * 
  * It adapts its layout based on screen size (tablet vs. phone) and highlights the currently active section.
  * 
- * The "match" icon can either link to a main display or QR code scanner depending if user is currently in the bar.
+ * The heart icon can either link to a main display or QR code scanner depending if user is currently in the bar.
  * 
  * @component
  * 

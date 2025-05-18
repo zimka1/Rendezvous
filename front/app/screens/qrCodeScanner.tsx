@@ -226,7 +226,7 @@ export default function UpdatePhoto() {
       await setBarLat(barLatitude)
       await setBarLong(barLongitude)
       await setInBar(true)
-      router.replace('./splashScreen') // replace with the actual next screen route
+      router.replace('./splashScreen')
       return;
     } 
     else {
