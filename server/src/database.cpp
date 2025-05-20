@@ -1043,7 +1043,8 @@ static bool create_db_messages(){
             user_from INT REFERENCES users(id) ON DELETE CASCADE,  
             user_to INT REFERENCES users(id) ON DELETE CASCADE,    
             hasBeenRead BOOLEAN DEFAULT FALSE,  
-            message TEXT NOT NULL               
+            message TEXT NOT NULL,
+            timestamp TIMESTAMPTZ DEFAULT NOW()               
         )
     )";
 

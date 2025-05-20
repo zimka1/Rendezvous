@@ -95,10 +95,10 @@ export default function ProfileScreen() {
             width: 150,
             height: 150,
             borderRadius: 120,
-            backgroundColor: "#444",
+            backgroundColor: currentTheme.avatarBackground,
         },
         avatarInitial: {
-            color: "#ccc",
+            color: currentTheme.textColor,
             fontSize: 50,
             lineHeight: 150,
             fontWeight: "bold",

@@ -7,6 +7,7 @@ export const themes = {
         googleColor: "#fff",
         inputColor: "#333",
         textColor: "#fff",
+        avatarBackground: "#444",
         inputLableColor: "#cccccc",
         headerFooterColor: "#111",
         settingSectionColor: "#2a2a2a",
@@ -15,28 +16,36 @@ export const themes = {
         dangerZoneColor: "#ffcc00",  
         footerIconsOffColor: "#B3B3B3", 
         placeholderAvatarColor: "#444",
+        messageText: "#fff",
         chatItemBorderColor: "#222",
         myMessageColor: "#FF5F7E",
         theirMessageColor: "#F77F00",
+        // myMessageColor: "#FDF5A6",
+        // theirMessageColor: "#A8DDFD",
         profileCardColor: "#586994"
     },
     light: {
-        titleColor: "#000",
+        titleColor: "#363636",
         googleColor: "#F2F2F7",
-        inputColor: "#F2F2F7",  
-        textColor: "#000",
+        inputColor: "#adadad",  
+        textColor: "#363636",
+        avatarBackground: "#c8c8c8",
         inputLableColor: "#B0B0B0", 
-        headerFooterColor: "#EAEAEA",
+        headerFooterColor: "#d6d6d6",
         settingSectionColor: "#D5D5D5",    
-        containerColor: "#FFFFFF",   
+        containerColor: "#f7f7f7",   
         textLinkColor: "#007AFF",
         dangerZoneColor: "#DD4B1A",
-        footerIconsOffColor: "#000",  
+        footerIconsOffColor: "#363636",  
         placeholderAvatarColor: "#D5D5D5",
         chatItemBorderColor: "#D5D5D5",
-        myMessageColor: "#EA1744",
-        theirMessageColor: "#F56416",
+        messageText: "#fff",
+        myMessageColor: "#1A73E8",
+        theirMessageColor: "#5F6368",
         profileCardColor: "#F1F1F1"
     },
+    newtheme: {
+        
+    }
   };
   

@@ -54,14 +54,15 @@ void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     int user_from = parsed_data["user_from"];
     int user_to = parsed_data["user_to"];
     int hasBeenRead = parsed_data["hasBeenRead"];
+    std::string timestamp = parsed_data["timestamp"];
     std::string message = parsed_data["message"];
 
     // SQL query to insert a message into the 'messages' table
-    const char* insertMessageSQL = "INSERT INTO messages (user_from, user_to, hasBeenRead, message) VALUES ($1, $2, $3, $4)";
+    const char* insertMessageSQL = "INSERT INTO messages (user_from, user_to, hasBeenRead, timestamp, message) VALUES ($1, $2, $3, $4, $5)";
 
     // Execute the SQL query with parameters
-    PGresult* res = PQexecParams(db, insertMessageSQL, 4, nullptr,
-                                 (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(hasBeenRead).c_str(), message.c_str()},
+    PGresult* res = PQexecParams(db, insertMessageSQL, 5, nullptr,
+                                 (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(hasBeenRead).c_str(), timestamp.c_str(), message.c_str()},
                                  nullptr, nullptr, 0);
 
     // Check if the query execution was successful
@@ -108,7 +109,7 @@ void markMessagesAsRead(int user_from, int user_to) {
 // Get all messages between two users
 json getAllMessages(int user_from, int user_to) {
     // SQL query to fetch all messages between two users
-    const char* getMessagesSQL = "SELECT id, user_from, user_to, message FROM messages WHERE (user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)";
+    const char* getMessagesSQL = "SELECT id, user_from, user_to, timestamp, message FROM messages WHERE (user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)";
 
     PGresult* res = PQexecParams(db, getMessagesSQL, 4, nullptr,
                                  (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(user_to).c_str(), std::to_string(user_from).c_str()},
@@ -122,10 +123,11 @@ json getAllMessages(int user_from, int user_to) {
             int id = std::stoi(PQgetvalue(res, i, 0));
             int from = std::stoi(PQgetvalue(res, i, 1));
             int to = std::stoi(PQgetvalue(res, i, 2));
-            const char* messageText = PQgetvalue(res, i, 3);
+            const char* timestamp = PQgetvalue(res, i, 3);
+            const char* messageText = PQgetvalue(res, i, 4);
 
             // Add the message to the array
-            messages.push_back({{"id", id}, {"from", from}, {"to", to}, {"message", messageText}});
+            messages.push_back({{"id", id}, {"from", from}, {"to", to}, {"timestamp", timestamp}, {"message", messageText}});
         }
     } else {
         std::cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;
@@ -140,7 +142,7 @@ json getAllMessages(int user_from, int user_to) {
 // Get only read messages between two users
 json getOnlyReadMessages(int user_from, int user_to) {
     // SQL query to fetch only read messages between two users
-    const char* getMessagesSQL = "SELECT id, user_from, user_to, message FROM messages WHERE ((user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)) AND hasBeenRead = TRUE";
+    const char* getMessagesSQL = "SELECT id, user_from, user_to, timestamp, message FROM messages WHERE ((user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)) AND hasBeenRead = TRUE";
 
     PGresult* res = PQexecParams(db, getMessagesSQL, 4, nullptr,
                                  (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(user_to).c_str(), std::to_string(user_from).c_str()},
@@ -154,10 +156,11 @@ json getOnlyReadMessages(int user_from, int user_to) {
             int id = std::stoi(PQgetvalue(res, i, 0));
             int user_from = std::stoi(PQgetvalue(res, i, 1));
             int user_to = std::stoi(PQgetvalue(res, i, 2));
-            const char* messageText = PQgetvalue(res, i, 3);
+            const char* timestamp = PQgetvalue(res, i, 3);
+            const char* messageText = PQgetvalue(res, i, 4);
 
             // Add the message to the array
-            messages.push_back({{"id", id}, {"from", user_from}, {"to", user_to}, {"message", messageText}});
+            messages.push_back({{"id", id}, {"from", user_from}, {"to", user_to}, {"timestamp", timestamp}, {"message", messageText}});
         }
     } else {
         std::cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;
@@ -171,7 +174,7 @@ json getOnlyReadMessages(int user_from, int user_to) {
 // Get only unread messages between two users
 json getOnlyUnreadMessages(int user_from, int user_to) {
     // SQL query to fetch only unread messages between two users
-    const char* getMessagesSQL = "SELECT id, user_from, user_to, message FROM messages WHERE ((user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)) AND hasBeenRead = FALSE";
+    const char* getMessagesSQL = "SELECT id, user_from, user_to, timestamp, message FROM messages WHERE ((user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)) AND hasBeenRead = FALSE";
 
     PGresult* res = PQexecParams(db, getMessagesSQL, 4, nullptr,
                                  (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(user_to).c_str(), std::to_string(user_from).c_str()},
@@ -185,10 +188,11 @@ json getOnlyUnreadMessages(int user_from, int user_to) {
             int id = std::stoi(PQgetvalue(res, i, 0));
             int user_from = std::stoi(PQgetvalue(res, i, 1));
             int user_to = std::stoi(PQgetvalue(res, i, 2));
-            const char* messageText = PQgetvalue(res, i, 3);
+            const char* timestamp = PQgetvalue(res, i, 3);
+            const char* messageText = PQgetvalue(res, i, 4);
 
             // Add the message to the array
-            messages.push_back({{"id", id}, {"from", user_from}, {"to", user_to}, {"message", messageText}});
+            messages.push_back({{"id", id}, {"from", user_from}, {"to", user_to}, {"timestamp", timestamp}, {"message", messageText}});
         }
     } else {
         std::cerr << "Error executing query: " << PQerrorMessage(db) << std::endl;

@@ -83,7 +83,7 @@ export default function ChatScreen() {
     useEffect(() => {
         // Проверяем, что функции существуют
         if (setInChat && setOutOfChat) {
-            setInChat();    
+            setInChat();
             return () => {
                 setOutOfChat();
             };
@@ -91,6 +91,28 @@ export default function ChatScreen() {
             console.warn("setInChat or setOutOfChat is not defined in WebSocketContext");
         }
     }, [setInChat, setOutOfChat]);
+
+    function formatTime(isoString: string): string {
+        console.log(isoString);
+        const date = new Date(isoString);
+        console.log(date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function normalizeTimestamp(ts: string): string {
+        ts = ts.replace(/\.(\d{3})\d+/, '.$1');
+    
+        const offsetFix = ts.match(/([+-]\d{2})$/);
+        if (offsetFix) {
+            ts += ':00';
+        }
+    
+        return ts;
+    }
+    
+    
+
+
 
     const styles = StyleSheet.create({
         container: {
@@ -110,7 +132,7 @@ export default function ChatScreen() {
         headerTitle: {
             fontSize: 20,
             fontWeight: "600",
-            color: "#fff",
+            color: currentTheme.titleColor,
             textAlign: "center",
             flex: 1,
             marginHorizontal: 10,
@@ -124,18 +146,18 @@ export default function ChatScreen() {
             width: 45,
             height: 45,
             borderRadius: 50,
-            backgroundColor: "#444",
+            backgroundColor: currentTheme.inputColor,
             alignItems: "center",
             justifyContent: "center",
         },
         avatarInitial: {
-            color: "#fff",
+            color: currentTheme.textColor,
             fontSize: 16,
             fontWeight: "bold",
         },
         messageContainer: {
-          flex: 1,
-          backgroundColor: currentTheme.containerColor
+            flex: 1,
+            backgroundColor: currentTheme.containerColor
         },
         messages: {
             padding: 12,
@@ -143,7 +165,8 @@ export default function ChatScreen() {
         },
         messageBubble: {
             maxWidth: "70%",
-            padding: 10,
+            paddingVertical: 5,
+            paddingHorizontal: 10,
             marginVertical: 6,
             borderRadius: 14,
         },
@@ -151,14 +174,23 @@ export default function ChatScreen() {
             backgroundColor: currentTheme.myMessageColor,
             alignSelf: "flex-end",
             marginRight: 15,
+            borderBottomRightRadius: 0,
         },
         theirMessage: {
-            backgroundColor: "#F77F00",
+            backgroundColor: currentTheme.theirMessageColor,
             alignSelf: "flex-start",
             marginLeft: 15,
+            borderBottomLeftRadius: 0,
         },
         messageText: {
-            color: "#fff",
+            color: currentTheme.messageText,
+            fontSize: 16,
+        },
+        timestampText: {
+            fontSize: 10,
+            color: "#aaa",
+            marginTop: 4,
+            textAlign: "right",
         },
         inputContainer: {
             flexDirection: "row",
@@ -278,10 +310,10 @@ export default function ChatScreen() {
                 console.warn("Received non-string WebSocket message:", event.data);
                 return;
             }
-            
+
             const raw = event.data.trim();
             if (!raw.startsWith("{") && !raw.startsWith("[")) return;
-            
+
 
             try {
                 const data = JSON.parse(raw);
@@ -292,6 +324,7 @@ export default function ChatScreen() {
                         id: `srv-${msg.id}-${Math.random()}`,
                         text: msg.message,
                         fromMe: msg.from === userId,
+                        timestamp: msg.timestamp || new Date().toISOString(),
                         hasBeenRead: true,
                     }));
                     setMessages(adapted);
@@ -303,6 +336,7 @@ export default function ChatScreen() {
                         id: msg.id.toString(),
                         text: msg.message,
                         fromMe: msg.from === userId,
+                        timestamp: msg.timestamp || new Date().toISOString(),
                         hasBeenRead: false,
                     }));
                     setMessages((prev) => [...prev, ...adapted]);
@@ -329,7 +363,7 @@ export default function ChatScreen() {
                             user_id: targetUserId,
                             token: token
                         });
-                        
+
                     } else {
                         sendJson({
                             command: "save_read_private_msg",
@@ -367,13 +401,13 @@ export default function ChatScreen() {
                 token: token
             });
         };
-        
+
         if (socket.readyState === WebSocket.OPEN) {
             loadMessages();
         } else {
             socket.addEventListener("open", loadMessages);
         }
-        
+
         // Clean up after effect
         return () => {
             socket.removeEventListener("message", handleMessage);
@@ -385,11 +419,14 @@ export default function ChatScreen() {
     const handleSend = () => {
         if (!input.trim() || !socket || !userId) return;
 
+        const now = new Date().toISOString();
+
         const message = {
             command: "private_msg",
             user_from: userId,
             user_to: targetUserId,
             message: input,
+            timestamp: now,
             token: token
         };
         // Add message locally
@@ -400,6 +437,7 @@ export default function ChatScreen() {
                 text: input,
                 fromMe: true,
                 hasBeenRead: false,
+                timestamp: now,
             },
         ]);
 
@@ -465,7 +503,13 @@ export default function ChatScreen() {
                 ]}
             >
                 <Text style={styles.messageText}>{item.text}</Text>
+                {item.timestamp && (
+                    <Text style={styles.timestampText}>
+                        {formatTime(normalizeTimestamp(item.timestamp))}
+                    </Text>
+                )}
             </View>
+
         );
     };
 
@@ -482,7 +526,7 @@ export default function ChatScreen() {
     const hasPhoto = userPhoto && userPhoto.startsWith('data:image');
 
 
-    
+
 
     return (
         <>
@@ -542,7 +586,7 @@ export default function ChatScreen() {
                                     value={input}
                                     onChangeText={setInput}
                                     placeholder="Enter your message..."
-                                    placeholderTextColor="#aaa"
+                                    placeholderTextColor={currentTheme.textColor}
                                     style={styles.input}
                                     onSubmitEditing={handleSend}
                                     returnKeyType="send"
