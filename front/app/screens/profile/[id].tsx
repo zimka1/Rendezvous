@@ -348,7 +348,7 @@ export default function ProfileScreen() {
                                     end={{ x: 1, y: 1 }}
                                     style={styles.buttonWrapper}
                                 >
-                                    <TouchableOpacity style={styles.button} onPress={() => router.push(`../editProfile/${id}`)}>
+                                    <TouchableOpacity style={styles.button} onPress={() => router.replace(`../editProfile/${id}`)}>
                                         <Text style={styles.buttonText}>Change</Text>
                                     </TouchableOpacity>
                                 </LinearGradient>

@@ -369,7 +369,7 @@ export default function SettingsScreen() {
             alignItems: "center",
         },
         toggle_male: {
-            backgroundColor: currentTheme.inputColor,
+            backgroundColor: currentTheme.settingPreferencesColor,
             borderTopLeftRadius: 20,
             borderBottomLeftRadius: 20,
             padding: 10,
@@ -377,7 +377,7 @@ export default function SettingsScreen() {
             zIndex: 2,
         },
         toggle_all: {
-            backgroundColor: currentTheme.inputColor,
+            backgroundColor: currentTheme.settingPreferencesColor,
             width: 40,
             height: 40,
             borderLeftWidth: 1,
@@ -386,7 +386,7 @@ export default function SettingsScreen() {
             zIndex: 2,
         },
         toggle_female: {
-            backgroundColor: currentTheme.inputColor,
+            backgroundColor: currentTheme.settingPreferencesColor,
             borderTopRightRadius: 20,
             borderBottomRightRadius: 20,
             padding: 10,
@@ -424,7 +424,6 @@ export default function SettingsScreen() {
 
     return (
         <>
-            <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }}>
                 <View style={styles.container}>
                     <Header title="Settings" />

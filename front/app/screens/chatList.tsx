@@ -368,7 +368,6 @@ export default function ChatListScreen() {
     // Main component render
     return (
         <>
-            <Stack.Screen options={{ headerShown: false }} />
             <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }}>
                 <View style={styles.container}>
                     <Header title="Chat List" />

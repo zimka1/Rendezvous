@@ -22,6 +22,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { SERVER_IP } from "../../config";
 import { themes } from "../../components/colors";
+import { format, isToday, isYesterday } from 'date-fns';
+import { enUS } from 'date-fns/locale';
+
 
 /**
  * `ChatScreen` is the main screen for a one-on-one chat interface.
@@ -100,15 +103,59 @@ export default function ChatScreen() {
     }
 
     function normalizeTimestamp(ts: string): string {
+    
+        ts = ts.replace(' ', 'T');
+    
         ts = ts.replace(/\.(\d{3})\d+/, '.$1');
     
-        const offsetFix = ts.match(/([+-]\d{2})$/);
-        if (offsetFix) {
-            ts += ':00';
+        // Приводим offset +0 → +00:00
+        if (ts.match(/[+-]\d$/)) {
+            ts += '0:00';
+        } else if (ts.match(/[+-]\d+$/)) {
+            ts = ts.replace(/([+-]\d+)$/, (match) => {
+                const padded = match.padEnd(3, '0');
+                return `${padded}:00`;
+            });
         }
     
         return ts;
     }
+    
+    
+
+    function getDateLabel(date: Date): string {
+        if (isToday(date)) return 'Today';
+        if (isYesterday(date)) return 'Yesterday';
+        return format(date, 'MMMM d, yyyy', { locale: enUS });
+    }
+    
+    function insertDateSeparators(messages: any[]): any[] {
+        const result: any[] = [];
+        let lastDate = '';
+    
+        for (const msg of messages) {
+            const rawTimestamp = msg.timestamp;
+            const normalized = normalizeTimestamp(rawTimestamp);
+            const msgDate = new Date(normalized);
+    
+            if (isNaN(msgDate.getTime())) {
+                console.warn('Invalid date format for message:', msg);
+                continue;
+            }
+    
+            const label = getDateLabel(msgDate);
+    
+            if (label !== lastDate) {
+                result.push({ id: `date-${label}`, type: 'date', label });
+                lastDate = label;
+            }
+    
+            result.push(msg);
+        }
+    
+        return result;
+    }
+    
     
     
 
@@ -168,7 +215,7 @@ export default function ChatScreen() {
             paddingVertical: 5,
             paddingHorizontal: 10,
             marginVertical: 6,
-            borderRadius: 14,
+            borderRadius: 16,
         },
         myMessage: {
             backgroundColor: currentTheme.myMessageColor,
@@ -457,15 +504,42 @@ export default function ChatScreen() {
     const readMessages = messages.filter((msg) => msg.hasBeenRead);
     const unreadMessages = messages.filter((msg) => !msg.hasBeenRead);
 
-    const displayMessages = [
+    const displayMessages = insertDateSeparators([
         ...readMessages,
         ...(curUnreadCount > 0
             ? [{ id: "divider", type: "divider" }, ...unreadMessages]
             : []),
-    ];
+    ]);
+    
 
     // Render each message bubble, and insert divider before unread messages
     const renderItem = ({ item }: { item: any }) => {
+        if (item.type === "date") {
+            return (
+                <View style={{ alignItems: 'center', marginVertical: 10 }}>
+                    <View
+                        style={{
+                            paddingHorizontal: 12,
+                            paddingVertical: 4,
+                            backgroundColor: "#3a3a3a",
+                            borderRadius: 6,
+                            marginHorizontal: 8,
+                        }}
+                    >
+                        <Text
+                            style={{
+                                color: "#eee",
+                                fontSize: 13,
+                                fontWeight: "bold",
+                            }}
+                        >
+                            {item.label}
+                        </Text>
+                    </View>
+                </View>
+            );
+        }
+    
         if (item.type === "divider") {
             return (
                 <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
@@ -494,7 +568,7 @@ export default function ChatScreen() {
                 </View>
             );
         }
-
+    
         return (
             <View
                 style={[
@@ -509,9 +583,9 @@ export default function ChatScreen() {
                     </Text>
                 )}
             </View>
-
         );
     };
+    
 
     if (loadingUser) {
         return (

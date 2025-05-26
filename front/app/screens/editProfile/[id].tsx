@@ -96,7 +96,7 @@ export default function EditProfileScreen() {
         avatarInitialEdit: {
             color: currentTheme.textColor,
             fontSize: 50,
-            lineHeight: 120,
+            lineHeight: 150,
             fontWeight: "bold",
             marginLeft: 'auto',
             marginRight: 'auto',

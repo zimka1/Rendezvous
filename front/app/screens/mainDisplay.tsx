@@ -261,7 +261,7 @@ export default function MainDisplay() {
       <Header title={tableNum !== null ? tableNum.toString() : "N/A"} LeftIcon={TableIcon} />
         <View style={styles.contentContainer}>
           {userInfo && showUser ? (
-            <UserCard
+            <UserCard 
               name={userInfo?.name || 'No name'}
               age={userInfo?.age || 0}
               bio={userInfo?.bio || 'No bio'}
