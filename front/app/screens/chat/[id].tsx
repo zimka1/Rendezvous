@@ -83,6 +83,18 @@ export default function ChatScreen() {
 
     const { setInChat, setOutOfChat } = useWebSocket();
 
+    const [beforeId, setBeforeId] = useState<number | null>(null);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
+
+    const [scrolledOnce, setScrolledOnce] = useState(false);
+
+    const previousOffset = useRef(0);
+
+    const [skipAutoScroll, setSkipAutoScroll] = useState(false);
+
+
+
     useEffect(() => {
         // Проверяем, что функции существуют
         if (setInChat && setOutOfChat) {
@@ -96,18 +108,18 @@ export default function ChatScreen() {
     }, [setInChat, setOutOfChat]);
 
     function formatTime(isoString: string): string {
-        console.log(isoString);
+        // console.log(isoString);
         const date = new Date(isoString);
-        console.log(date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+        // console.log(date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
     function normalizeTimestamp(ts: string): string {
-    
+
         ts = ts.replace(' ', 'T');
-    
+
         ts = ts.replace(/\.(\d{3})\d+/, '.$1');
-    
+
         // Приводим offset +0 → +00:00
         if (ts.match(/[+-]\d$/)) {
             ts += '0:00';
@@ -117,47 +129,46 @@ export default function ChatScreen() {
                 return `${padded}:00`;
             });
         }
-    
+
         return ts;
     }
-    
-    
+
 
     function getDateLabel(date: Date): string {
         if (isToday(date)) return 'Today';
         if (isYesterday(date)) return 'Yesterday';
         return format(date, 'MMMM d, yyyy', { locale: enUS });
     }
-    
+
     function insertDateSeparators(messages: any[]): any[] {
         const result: any[] = [];
         let lastDate = '';
-    
+
         for (const msg of messages) {
             const rawTimestamp = msg.timestamp;
             const normalized = normalizeTimestamp(rawTimestamp);
             const msgDate = new Date(normalized);
-    
+
             if (isNaN(msgDate.getTime())) {
                 console.warn('Invalid date format for message:', msg);
                 continue;
             }
-    
+
             const label = getDateLabel(msgDate);
-    
+
             if (label !== lastDate) {
                 result.push({ id: `date-${label}`, type: 'date', label });
                 lastDate = label;
             }
-    
+
             result.push(msg);
         }
-    
+
         return result;
     }
-    
-    
-    
+
+
+
 
 
 
@@ -265,6 +276,7 @@ export default function ChatScreen() {
         },
     });
 
+
     const fetchUserPhoto = async (userId: number): Promise<string | null> => {
         try {
             const response = await fetch(`${SERVER_IP}/get_photo?id=${userId}`, {
@@ -292,6 +304,69 @@ export default function ChatScreen() {
             return null;
         }
     };
+
+
+    const loadMoreMessages = async () => {
+        if (loadingMore || !hasMore) return;
+        setLoadingMore(true);
+        try {
+            const url = new URL(`${SERVER_IP}/get_messages_before`);
+            url.searchParams.set("user_id", targetUserId.toString());
+            if (beforeId !== null) {
+                url.searchParams.set("before_id", beforeId.toString());
+            }
+            console.log(beforeId)
+            const res = await fetch(url.toString(), {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            const raw = await res.text(); // читаем один раз
+            console.log("Raw response from server:", raw);
+
+            let data;
+            try {
+                data = JSON.parse(raw);
+            } catch (e) {
+                console.error("Failed to parse JSON from server:", e);
+                return;
+            }
+
+            if (!Array.isArray(data.messages)) {
+                console.error("Expected 'messages' to be an array, got:", data.messages);
+                return;
+            }
+
+            console.log("Fetched message IDs:", data.messages.map((m: any) => m.id));
+
+
+
+            const adapted = data.messages
+                .reverse()
+                .map((msg: any) => ({
+                    id: msg.id,
+                    text: msg.message,
+                    fromMe: msg.from === userId,
+                    timestamp: msg.timestamp,
+                    hasBeenRead: msg.hasBeenRead,
+                }));
+
+            setMessages((prev) => [...adapted, ...prev]);
+
+            if (adapted.length > 0) {
+                setBeforeId(adapted[0].id);
+            }
+
+            if (!data.has_more || adapted.length < 20) {
+                setHasMore(false);
+            }
+
+        } catch (err) {
+            console.error("Error loading paginated messages", err);
+        } finally {
+            setLoadingMore(false);
+        }
+    };
+
 
 
     // Fetch user data for header
@@ -327,14 +402,17 @@ export default function ChatScreen() {
         fetchUserData();
     }, [id, token]);
 
-    // Scroll to bottom when messages update
     useEffect(() => {
+        if (skipAutoScroll) {
+            console.log("Skip scroll")
+            setSkipAutoScroll(false)
+            return; // ← пропускаем скролл
+        }
         setTimeout(() => {
-            if (flatListRef.current) {
-                flatListRef.current.scrollToEnd({ animated: true });
-            }
+            flatListRef.current?.scrollToEnd({ animated: true });
         }, 100);
-    }, [messages]); // Прокрутка при изменении сообщений
+    }, [messages]);
+    
 
 
     // Scroll to bottom when keyboard appears
@@ -347,6 +425,7 @@ export default function ChatScreen() {
 
         return () => keyboardListener.remove();
     }, []);
+
 
     // WebSocket message listener
     useEffect(() => {
@@ -393,6 +472,18 @@ export default function ChatScreen() {
                 if (data.command === "private_msg") {
                     if (data.user_from === targetUserId) {
                         // Mark message as read
+
+                        setMessages(prev => [
+                            ...prev,
+                            {
+                                id: data.id || `ws-${Date.now()}`,
+                                text: data.message,
+                                fromMe: false,
+                                timestamp: data.timestamp || new Date().toISOString(),
+                                hasBeenRead: true,
+                            }
+                        ]);
+
                         sendJson({
                             command: "save_read_private_msg",
                             user_to: data.user_to,
@@ -403,13 +494,6 @@ export default function ChatScreen() {
                         });
 
                         setCurUnreadCount(0);
-
-                        // Refresh message list
-                        sendJson({
-                            command: "get_messages",
-                            user_id: targetUserId,
-                            token: token
-                        });
 
                     } else {
                         sendJson({
@@ -423,16 +507,6 @@ export default function ChatScreen() {
                     }
                 }
 
-                // Server confirms a message was sent
-                if (data.command === "sentAcknowledgement") {
-                    if (data.user_to === targetUserId) {
-                        sendJson({
-                            command: "get_messages",
-                            user_id: targetUserId,
-                            token: token
-                        });
-                    }
-                }
             } catch (err) {
                 console.warn("Invalid WebSocket message:", raw);
             }
@@ -441,24 +515,24 @@ export default function ChatScreen() {
         socket.addEventListener("message", handleMessage);
 
         // On initial connect, load messages
-        const loadMessages = () => {
-            sendJson({
-                command: "get_messages",
-                user_id: targetUserId,
-                token: token
-            });
-        };
+        // const loadMessages = () => {
+        //     sendJson({
+        //         command: "get_messages",
+        //         user_id: targetUserId,
+        //         token: token
+        //     });
+        // };
 
-        if (socket.readyState === WebSocket.OPEN) {
-            loadMessages();
+        if (socket?.readyState === WebSocket.OPEN) {
+            loadMoreMessages();
         } else {
-            socket.addEventListener("open", loadMessages);
+            socket?.addEventListener("open", loadMoreMessages);
         }
 
         // Clean up after effect
         return () => {
             socket.removeEventListener("message", handleMessage);
-            socket.removeEventListener("open", loadMessages);
+            socket.removeEventListener("open", loadMoreMessages);
         };
     }, [socket, userId]);
 
@@ -504,13 +578,9 @@ export default function ChatScreen() {
     const readMessages = messages.filter((msg) => msg.hasBeenRead);
     const unreadMessages = messages.filter((msg) => !msg.hasBeenRead);
 
-    const displayMessages = insertDateSeparators([
-        ...readMessages,
-        ...(curUnreadCount > 0
-            ? [{ id: "divider", type: "divider" }, ...unreadMessages]
-            : []),
-    ]);
-    
+    const displayMessages = insertDateSeparators(messages);
+
+
 
     // Render each message bubble, and insert divider before unread messages
     const renderItem = ({ item }: { item: any }) => {
@@ -539,7 +609,7 @@ export default function ChatScreen() {
                 </View>
             );
         }
-    
+
         if (item.type === "divider") {
             return (
                 <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 16 }}>
@@ -568,7 +638,7 @@ export default function ChatScreen() {
                 </View>
             );
         }
-    
+
         return (
             <View
                 style={[
@@ -585,7 +655,7 @@ export default function ChatScreen() {
             </View>
         );
     };
-    
+
 
     if (loadingUser) {
         return (
@@ -647,11 +717,34 @@ export default function ChatScreen() {
                             scrollEnabled
                             keyboardShouldPersistTaps="handled"
                             keyboardDismissMode="on-drag"
-                            onContentSizeChange={() =>
-                                flatListRef.current?.scrollToEnd({ animated: true })
+
+                            onScrollBeginDrag={() => {
+                                if (!scrolledOnce) setScrolledOnce(true);
+                            }}
+
+                            // Обработка скролла для определения направления
+                            onScroll={({ nativeEvent }) => {
+                                const currentOffset = nativeEvent.contentOffset.y;
+                                const isScrollingUp = currentOffset < previousOffset.current;
+                                previousOffset.current = currentOffset;
+
+                                if (isScrollingUp && scrolledOnce && !loadingMore) {
+                                    const distanceFromTop = currentOffset;
+                                    if (distanceFromTop < 100) { // или другой порог
+                                        setSkipAutoScroll(true)
+                                        loadMoreMessages();
+                                    }
+                                }
+                            }}
+
+                            ListFooterComponent={
+                                loadingMore ? (
+                                    <ActivityIndicator size="small" color="#999" style={{ marginVertical: 10 }} />
+                                ) : null
                             }
-                            ListFooterComponent={<View style={{ height: 10 }} />}
                         />
+
+
 
                         {/* Input field and send button */}
                         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>

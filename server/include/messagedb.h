@@ -17,3 +17,4 @@ int getUnreadMessagesCount(int user_from, int user_to);
 json getUserInfo(int user_id);
 json getLastMessage(int user_from, int user_to);
 bool checkMessagesExist(int user1, int user2);
+std::vector<json> get_messages_before(int user_id, int target_user_id, int before_id, int limit);

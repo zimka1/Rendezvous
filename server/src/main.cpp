@@ -923,6 +923,55 @@ int main() {
             });
         })
 
+    .get("/get_messages_before", [](auto* res, auto* req) {
+        std::shared_ptr<std::string> authHeader_ptr = std::make_shared<std::string>(req->getHeader("authorization"));
+
+        res->onData([res, req, authHeader_ptr](std::string_view data, bool last) mutable {
+            try {
+                std::string authHeader = *authHeader_ptr;
+                std::string_view idParam = req->getQuery("user_id");
+                std::string_view beforeParam = req->getQuery("before_id");
+                const int limit = 20;
+
+                if (idParam.empty()) {
+                    respond_json_error(res, "Missing user_id");
+                    return;
+                }
+                
+                int user_id = 0;
+                int target_user_id = std::stoi(std::string(idParam));
+                int before_id = beforeParam.empty() ? INT_MAX : std::stoi(std::string(beforeParam));
+
+                cout << "BEFORE   " << before_id << endl;
+
+                try {
+                    user_id = verify_token(authHeader);
+                } catch (const std::exception& e) {
+                    respond_unauthorized(res, e.what());
+                    return;
+                }
+
+                std::vector<json> messages = get_messages_before(user_id, target_user_id, before_id, limit);
+                json response;
+                response["messages"] = messages;
+                for (const auto& msg : messages) {
+                        std::cout << "id=" << msg["id"] << " text=" << msg["message"] << std::endl;
+                    }
+                response["has_more"] = (messages.size() == limit); // assume if < limit — no more
+                respond_ok_json_manual(res, response);
+
+            } catch (const std::exception& e) {
+                respond_json_error(res, e.what());
+            }
+        });
+
+        res->onAborted([]() {
+            std::cout << "get_messages_before aborted\n";
+        });
+    })
+
+
+
         /* Save token that is used for notifiactions */
         .post("/save_push_token", [](auto* res, auto* req) {
             std::shared_ptr<std::string> body = std::make_shared<std::string>();

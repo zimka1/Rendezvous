@@ -107,7 +107,7 @@ void markMessagesAsRead(int user_from, int user_to) {
 
 
 // Get all messages between two users
-json getAllMessages(int user_from, int user_to) {
+json getAllMessages(int user_from, int user_to) { 
     // SQL query to fetch all messages between two users
     const char* getMessagesSQL = "SELECT id, user_from, user_to, timestamp, message FROM messages WHERE (user_from = $1 AND user_to = $2) OR (user_from = $3 AND user_to = $4)";
 
@@ -296,4 +296,61 @@ bool checkMessagesExist(int user1, int user2) {
     PQclear(res);
 
     return messageCount > 0;
+}
+
+std::vector<json> get_messages_before(int user_id, int target_user_id, int before_id, int limit) {
+    std::vector<json> result;
+
+    const char* query = R"(
+        SELECT id, user_from, user_to, message, hasBeenRead, timestamp
+        FROM messages
+        WHERE ((user_from = $1 AND user_to = $2) OR (user_from = $2 AND user_to = $1))
+          AND id < $3
+        ORDER BY id DESC
+        LIMIT $4
+    )";
+
+    // Преобразуем параметры в строки
+    std::string userStr = std::to_string(user_id);
+    std::string targetUserStr = std::to_string(target_user_id);
+    std::string beforeStr = std::to_string(before_id);
+    std::string limitStr = std::to_string(limit);
+
+    const char* paramValues[] = { userStr.c_str(), targetUserStr.c_str(), beforeStr.c_str(), limitStr.c_str() };
+
+    PGresult* res = PQexecParams(
+        db,
+        query,
+        4,                // number of params
+        nullptr,          // param types (inferred)
+        paramValues,
+        nullptr, nullptr, 0  // don't use binary format
+    );
+
+    if (PQresultStatus(res) != PGRES_TUPLES_OK) {
+        std::cerr << "Error executing get_messages_before: " << PQerrorMessage(db) << std::endl;
+        PQclear(res);
+        return result;
+    }
+
+    int rows = PQntuples(res);
+    for (int i = 0; i < rows; ++i) {
+        json msg;
+        msg["id"] = std::stoi(PQgetvalue(res, i, 0));
+        msg["from"] = std::stoi(PQgetvalue(res, i, 1));
+        msg["to"] = std::stoi(PQgetvalue(res, i, 2));
+        msg["message"] = PQgetvalue(res, i, 3);
+        msg["hasBeenRead"] = std::string(PQgetvalue(res, i, 4)) == "t";
+        msg["timestamp"] = PQgetvalue(res, i, 5);
+
+        result.push_back(msg);
+    }
+
+    if (getUnreadMessagesCount(target_user_id, user_id)) {
+        markMessagesAsRead(target_user_id, user_id);
+    }
+
+
+    PQclear(res);
+    return result;
 }
