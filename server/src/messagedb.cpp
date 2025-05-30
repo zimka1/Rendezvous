@@ -47,8 +47,11 @@ json getUserList(uWS::WebSocket<false, true, UserData> *ws) {
 
 // Save a message to the database
 void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
+    std::cout << "AHAHAHHAHA" << std::endl;
     // Get user data from the WebSocket connection
     auto* udata = ws->getUserData();
+
+    std::cout << parsed_data["user_from"] << ' ' << parsed_data["user_to"] << ' ' << parsed_data["hasBeenRead"] << ' ' << parsed_data["timestamp"] << ' ' << parsed_data["message"] <<std::endl;
 
     // Extract message details from the parsed JSON data
     int user_from = parsed_data["user_from"];
@@ -57,13 +60,29 @@ void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     std::string timestamp = parsed_data["timestamp"];
     std::string message = parsed_data["message"];
 
+    std::cout << "HEHEHEHEH" << std::endl;
+
+
+    std::string str_from = std::to_string(user_from);
+    std::string str_to = std::to_string(user_to);
+    std::string str_read = std::to_string(hasBeenRead);
+
+    std::cout << "HIHIHIHIHIHI" << std::endl;
+
+    const char* paramValues[] = {
+        str_from.c_str(),
+        str_to.c_str(),
+        str_read.c_str(),
+        timestamp.c_str(),
+        message.c_str()
+    };
+    std::cout << user_from << ' ' << user_to << ' ' << hasBeenRead << ' ' << timestamp << ' ' << message <<std::endl;
     // SQL query to insert a message into the 'messages' table
     const char* insertMessageSQL = "INSERT INTO messages (user_from, user_to, hasBeenRead, timestamp, message) VALUES ($1, $2, $3, $4, $5)";
 
     // Execute the SQL query with parameters
-    PGresult* res = PQexecParams(db, insertMessageSQL, 5, nullptr,
-                                 (const char*[]){std::to_string(user_from).c_str(), std::to_string(user_to).c_str(), std::to_string(hasBeenRead).c_str(), timestamp.c_str(), message.c_str()},
-                                 nullptr, nullptr, 0);
+    PGresult* res = PQexecParams(db, insertMessageSQL, 5, nullptr, paramValues, nullptr, nullptr, 0);
+
 
     // Check if the query execution was successful
     if (PQresultStatus(res) != PGRES_COMMAND_OK) {

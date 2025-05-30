@@ -297,6 +297,15 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
     // Log the message sending event
     cout << "User " << user_from << " sent message to " << user_to << endl;
 
+    auto userInfoOpt = get_user_by_id(user_to);
+    if (!userInfoOpt.has_value()) {
+        std::cerr << "User info not found for user_id=" << user_to << std::endl;
+        return;
+    }
+    json userInfo = userInfoOpt.value(); // или *userInfoOpt
+
+
+
     // If the recipient is connected, send the message directly
     if (connectedUsers[user_to]) {
         json response = {
@@ -310,7 +319,7 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
        connectedUsers[user_to]->send(response.dump(), uWS::OpCode::TEXT);
        auto push_token_opt = get_push_token_by_user_id(user_to);
        if (push_token_opt.has_value()) {
-            send_push_notification(push_token_opt.value(), "New message", message);
+            send_push_notification(push_token_opt.value(), userInfo["name"], message);
         }
     } else {
         // If the recipient is offline, save the message to the database
@@ -319,7 +328,7 @@ void process_private_msg(json parsed_data, uWS::WebSocket<false, true, UserData>
 
         auto push_token_opt = get_push_token_by_user_id(user_to);
         if (push_token_opt.has_value()) {
-            send_push_notification(push_token_opt.value(), "New message", message);
+            send_push_notification(push_token_opt.value(), userInfo["name"], message);
         }
     }
 }

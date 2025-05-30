@@ -157,6 +157,7 @@ export default function ChatListScreen() {
                         command: "save_read_private_msg",
                         user_to: data.user_to,
                         user_from: data.user_from,
+                        timestamp: data.timestamp || new Date().toISOString(),
                         message: data.message,
                         hasBeenRead: 0,
                         token: token
