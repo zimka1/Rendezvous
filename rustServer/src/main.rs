@@ -1,46 +1,13 @@
 mod auth;       // Authentication module
 mod db;         // Database module
 mod app_errors; // Application errors module
+mod routes;
 
+// Standard library and external crate imports
 use std::net::SocketAddr;
 use warp::{Filter, Rejection, Reply};
 use futures_util::{SinkExt, StreamExt};
-use serde_json::json;
-use crate::app_errors::auth::AuthError;
-
-use db::models::LoginRequest;
-
-// Login request handler
-pub async fn handle_login(body: LoginRequest) -> Result<Box<dyn Reply>, Rejection> {
-    // Attempt to login user with provided credentials
-    match db::auth::login_user(body).await {
-        Ok(response) => Ok(Box::new(warp::reply::json(&response))),
-        
-        // Handle different authentication errors
-        Err(e) => {
-            let (status_code, error_message) = match e {
-                AuthError::InvalidCredentials => (
-                    warp::http::StatusCode::UNAUTHORIZED,
-                    "Invalid email or password".to_string()
-                ),
-                AuthError::NotReviewed => (
-                    warp::http::StatusCode::FORBIDDEN,
-                    "Your account is awaiting review".to_string()
-                ),
-                AuthError::DbError(_) | AuthError::TokenError => (
-                    warp::http::StatusCode::INTERNAL_SERVER_ERROR,
-                    "Internal server error".to_string()
-                ),
-            };
-
-            // Return error response with appropriate status code
-            Ok(Box::new(warp::reply::with_status(
-                warp::reply::json(&json!({ "error": error_message })),
-                status_code
-            )))
-        }
-    }
-}
+use crate::routes::auth::{handle_login, handle_register};
 
 // WebSocket connection handler
 async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl Reply, Rejection> {
@@ -95,6 +62,12 @@ async fn main() {
         .and(warp::body::json())
         .and_then(handle_login);
 
+    // Define route for login endpoint
+    let register_route = warp::path!("register")
+        .and(warp::post())
+        .and(warp::body::json())
+        .and_then(handle_register);
+
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -102,6 +75,7 @@ async fn main() {
 
     // Combine all routes with CORS support
     let routes = login_route
+        .or(register_route)
         .or(websocket_route)
         .with(warp::cors().allow_any_origin());
 

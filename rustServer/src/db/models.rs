@@ -1,4 +1,5 @@
 use serde::{Serialize, Deserialize};
+use chrono::NaiveDate;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct LoginRequest {
@@ -22,4 +23,24 @@ pub struct UserAuth {
     pub role: String,
     pub reviewed: bool,
     pub theme: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RegisterRequest {
+    pub name: String,
+    pub email: String,
+    pub password: String,
+    pub nickname: String,
+    pub sex: String,
+    pub birthday: NaiveDate,
+    pub gender: String,
+    pub preference: String,
+    pub bio: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RegisterResponse{
+    pub status: String,
+    pub user_id: i32,
+    pub token: String,
 }

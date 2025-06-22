@@ -4,7 +4,7 @@ import os
 import copy
 
 
-BASE_URL = "http://147.175.163.19:8080"
+BASE_URL = "http://172.20.10.8:8080"
 
 @pytest.fixture(scope="session")
 def user_payload():
