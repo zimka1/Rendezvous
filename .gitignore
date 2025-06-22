@@ -27,4 +27,4 @@ vcpkg_installed/
 .env
 front/eas.json
 
-
+target/
