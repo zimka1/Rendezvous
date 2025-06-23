@@ -7,6 +7,7 @@ pub struct LoginRequest {
     pub password: String,
 }
 
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct LoginResponse {
     pub user_id: i32,
@@ -14,6 +15,7 @@ pub struct LoginResponse {
     pub role: String,
     pub theme: String,
 }
+
 
 #[derive(Debug)]
 pub struct UserAuth {
@@ -24,6 +26,7 @@ pub struct UserAuth {
     pub reviewed: Option<bool>,
     pub theme: String,
 }
+
 
 #[derive(Debug, Deserialize)]
 pub struct RegisterRequest {
@@ -38,6 +41,7 @@ pub struct RegisterRequest {
     pub bio: String,
 }
 
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct RegisterResponse{
     pub status: String,
@@ -46,4 +50,13 @@ pub struct RegisterResponse{
 }
 
 
-
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GetSettingsResponse {
+    pub show_age: bool,
+    pub show_table_num: bool,
+    pub show_only_after_match: bool,
+    pub theme: String,
+    pub min_age: i32,
+    pub max_age: i32,
+    pub preference: String,
+}

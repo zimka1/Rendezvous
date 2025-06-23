@@ -8,6 +8,8 @@ use std::net::SocketAddr;
 use warp::{Filter, Rejection, Reply};
 use futures_util::{SinkExt, StreamExt};
 use crate::routes::auth::{handle_login, handle_register, handle_unregister};
+use crate::routes::settings::handle_get_settings;
+
 
 // WebSocket connection handler
 async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl Reply, Rejection> {
@@ -73,6 +75,11 @@ async fn main() {
         .and(warp::header::headers_cloned())
         .and_then(handle_unregister);
 
+    let get_settings_route = warp::path!("get_settings")
+        .and(warp::get())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_get_settings);
+
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -82,6 +89,7 @@ async fn main() {
     let routes = login_route
         .or(register_route)
         .or(unregister_route)
+        .or(get_settings_route)
         .or(websocket_route)
         .with(warp::cors().allow_any_origin());
 
