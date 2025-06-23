@@ -1,7 +1,8 @@
 mod auth;       // Authentication module
 mod db;         // Database module
 mod app_errors; // Application errors module
-mod routes;
+mod routes;     // HTTP routes module
+mod models;     // 
 
 // Standard library and external crate imports
 use std::net::SocketAddr;
@@ -9,7 +10,8 @@ use warp::{Filter, Rejection, Reply};
 use futures_util::{SinkExt, StreamExt};
 use crate::routes::auth::{handle_login, handle_register, handle_unregister};
 use crate::routes::settings::{handle_get_settings, handle_update_settings};
-
+use crate::routes::user_info::handle_get_user;
+use crate::models::user_info::GetUserQuery;
 
 // WebSocket connection handler
 async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl Reply, Rejection> {
@@ -86,6 +88,12 @@ async fn main() {
         .and(warp::body::json())
         .and_then(handle_update_settings);
 
+    let get_user_route = warp::path("get_user")
+        .and(warp::get())
+        .and(warp::query::<GetUserQuery>())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_get_user);
+
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -97,6 +105,7 @@ async fn main() {
         .or(unregister_route)
         .or(get_settings_route)
         .or(update_settings_route)
+        .or(get_user_route)
         .or(websocket_route)
         .with(warp::cors().allow_any_origin());
 

@@ -1,5 +1,5 @@
 use super::connection::get_db_client;
-use super::models::settings::{GetSettingsResponse, UpdateSettingsRequest};
+use crate::models::settings::{GetSettingsResponse, UpdateSettingsRequest};
 
 use crate::app_errors::settings::{SettingsError, UpdateSettingsError};
 

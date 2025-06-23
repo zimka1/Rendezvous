@@ -2,7 +2,7 @@ use warp::{Reply, Rejection, http::HeaderMap};
 use crate::auth::token::verify_token;
 use crate::db::settings::{get_user_settings, update_user_settings};
 use crate::app_errors::settings::{SettingsError, UpdateSettingsError};
-use crate::db::models::settings::UpdateSettingsRequest;
+use crate::models::settings::UpdateSettingsRequest;
 use serde_json::json;
 
 pub async fn handle_get_settings(headers: HeaderMap) -> Result<Box<dyn Reply>, Rejection> {

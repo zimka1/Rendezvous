@@ -1,7 +1,7 @@
 use serde_json::json;
 use crate::app_errors::auth::{LoginError, RegisterError, UnregisterError};
 use warp::{Rejection, Reply};
-use crate::db::models::auth::{LoginRequest, RegisterRequest};
+use crate::models::auth::{LoginRequest, RegisterRequest};
 use crate::db::auth;
 
 // Login request handler
