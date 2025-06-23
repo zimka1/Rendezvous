@@ -1,7 +1,7 @@
 use super::connection::get_db_client;
-use super::models::{GetSettingsResponse};
+use super::models::settings::{GetSettingsResponse, UpdateSettingsRequest};
 
-use crate::app_errors::settings::SettingsError;
+use crate::app_errors::settings::{SettingsError, UpdateSettingsError};
 
 pub async fn get_user_settings(user_id: i32) -> Result<Option<GetSettingsResponse>, SettingsError> {
     let client = get_db_client();
@@ -27,4 +27,36 @@ pub async fn get_user_settings(user_id: i32) -> Result<Option<GetSettingsRespons
     } else {
         Ok(None)
     }
+}
+
+
+pub async fn update_user_settings(user_id: i32, data: UpdateSettingsRequest) -> Result<(), UpdateSettingsError> {
+    let client = get_db_client();
+
+    client
+        .execute(
+            "UPDATE users SET
+                show_age = $1,
+                show_table_num = $2,
+                show_only_after_match = $3,
+                theme = $4,
+                min_age = $5,
+                max_age = $6,
+                preference = $7
+             WHERE id = $8",
+            &[
+                &data.show_age,
+                &data.show_table_num,
+                &data.show_only_after_match,
+                &data.theme,
+                &data.min_age,
+                &data.max_age,
+                &data.preference,
+                &user_id,
+            ],
+        )
+        .await
+        .map_err(UpdateSettingsError::DbError)?;
+
+    Ok(())
 }

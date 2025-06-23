@@ -1,5 +1,5 @@
 use super::connection::get_db_client;
-use super::models::{UserAuth, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse};
+use super::models::auth::{UserAuth, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse};
 use crate::auth::{password, token};
 use crate::auth::token::verify_token;
 use crate::app_errors::auth::{LoginError, RegisterError, UnregisterError};
