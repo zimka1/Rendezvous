@@ -7,7 +7,7 @@ mod routes;
 use std::net::SocketAddr;
 use warp::{Filter, Rejection, Reply};
 use futures_util::{SinkExt, StreamExt};
-use crate::routes::auth::{handle_login, handle_register};
+use crate::routes::auth::{handle_login, handle_register, handle_unregister};
 
 // WebSocket connection handler
 async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl Reply, Rejection> {
@@ -68,6 +68,11 @@ async fn main() {
         .and(warp::body::json())
         .and_then(handle_register);
 
+    let unregister_route = warp::path!("unregister")
+        .and(warp::delete())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_unregister);
+
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -76,6 +81,7 @@ async fn main() {
     // Combine all routes with CORS support
     let routes = login_route
         .or(register_route)
+        .or(unregister_route)
         .or(websocket_route)
         .with(warp::cors().allow_any_origin());
 

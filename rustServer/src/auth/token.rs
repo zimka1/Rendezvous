@@ -1,4 +1,4 @@
-use jsonwebtoken::{encode, Header, EncodingKey};
+use jsonwebtoken::{encode, Header, EncodingKey, decode, DecodingKey, Validation, Algorithm};
 use serde::{Serialize, Deserialize};
 use chrono::{Utc, Duration};
 use std::env;
@@ -9,11 +9,10 @@ use dotenvy::dotenv;
 pub struct Claims {
     pub sub: i32,    // Subject (user ID)
     pub exp: usize,  // Expiration timestamp
-    pub role: String, // User role
 }
 
 // Creates a JWT token for authenticated users
-pub fn create_token(user_id: i32, role: &str) -> Result<String, jsonwebtoken::errors::Error> {
+pub fn create_token(user_id: i32) -> Result<String, jsonwebtoken::errors::Error> {
     // Load environment variables
     dotenv().ok();
     
@@ -33,7 +32,6 @@ pub fn create_token(user_id: i32, role: &str) -> Result<String, jsonwebtoken::er
     let claims = Claims {
         sub: user_id,
         exp: expiration,
-        role: role.to_string(),
     };
     
     // Generate and return JWT
@@ -42,4 +40,25 @@ pub fn create_token(user_id: i32, role: &str) -> Result<String, jsonwebtoken::er
         &claims,
         &EncodingKey::from_secret(secret.as_ref()),
     )
+}
+
+/// Verifies a JWT token and returns the user ID and role if valid
+pub fn verify_token(token: &str) -> Result<i32, jsonwebtoken::errors::Error> {
+    // Load environment variables
+    dotenv().ok();
+
+    // Get secret key from environment
+    let secret = env::var("JWT_SECRET")
+        .map_err(|_| jsonwebtoken::errors::Error::from(
+            jsonwebtoken::errors::ErrorKind::InvalidKeyFormat
+        ))?;
+
+    // Validate token
+    let token_data = decode::<Claims>(
+        token.trim().strip_prefix("Bearer ").unwrap_or(token),
+        &DecodingKey::from_secret(secret.as_ref()),
+        &Validation::new(Algorithm::HS256),
+    )?;
+
+    Ok(token_data.claims.sub)
 }

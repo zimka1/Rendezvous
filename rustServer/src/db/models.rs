@@ -21,7 +21,7 @@ pub struct UserAuth {
     pub password_salt: String,
     pub password_hash: String,
     pub role: String,
-    pub reviewed: bool,
+    pub reviewed: Option<bool>,
     pub theme: String,
 }
 
@@ -44,3 +44,6 @@ pub struct RegisterResponse{
     pub user_id: i32,
     pub token: String,
 }
+
+
+

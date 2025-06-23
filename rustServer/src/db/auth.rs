@@ -1,46 +1,55 @@
 use super::connection::get_db_client;
 use super::models::{UserAuth, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse};
-use crate::auth::token::create_token;
 use crate::auth::{password, token};
-use crate::app_errors::auth::{LoginError, RegisterError};
+use crate::auth::token::verify_token;
+use crate::app_errors::auth::{LoginError, RegisterError, UnregisterError};
 
 // Handle user login process
 pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, LoginError> {
     // Fetch user auth data from database
-    let user = get_db_client()
-        .query_one(
+    let row = get_db_client()
+        .query_opt(
             "SELECT id, password_salt, password_hash, role, reviewed, theme 
              FROM users WHERE email = $1",
-            &[&login_data.email]
+            &[&login_data.email],
         )
-        .await?;
+        .await
+        .map_err(LoginError::DbError)?;
+
+    let row = match row {
+        Some(r) => r,
+        None => return Err(LoginError::InvalidCredentials),
+    };
 
     // Map database row to UserAuth struct
     let user_auth = UserAuth {
-        id: user.get(0),
-        password_salt: user.get(1),
-        password_hash: user.get(2),
-        role: user.get(3),
-        reviewed: user.get(4),
-        theme: user.get(5),
+        id: row.get(0),
+        password_salt: row.get(1),
+        password_hash: row.get(2),
+        role: row.get(3),
+        reviewed: row.get(4),
+        theme: row.get(5),
     };
 
     // Verify password
-    if !password::verify_password(
+    let password_ok = password::verify_password(
         &login_data.password,
         &user_auth.password_salt,
-        &user_auth.password_hash
-    ).map_err(|_| LoginError::InvalidCredentials)? {
+        &user_auth.password_hash,
+    )
+    .map_err(|_| LoginError::HashingError)?;
+
+    if !password_ok {
         return Err(LoginError::InvalidCredentials);
     }
 
     // Check if account is reviewed
-    if !user_auth.reviewed && user_auth.role == "user" {
+    if user_auth.reviewed.unwrap_or(false) == false && user_auth.role == "user" {
         return Err(LoginError::NotReviewed);
     }
 
     // Generate JWT token
-    let token = token::create_token(user_auth.id, &user_auth.role)
+    let token = token::create_token(user_auth.id)
         .map_err(|_| LoginError::TokenError)?;
 
     // Return successful login response
@@ -51,6 +60,7 @@ pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, Login
         theme: user_auth.theme,
     })
 }
+
 
 
 pub async fn register_user(register_data: RegisterRequest) -> Result<RegisterResponse, RegisterError> {
@@ -91,7 +101,7 @@ pub async fn register_user(register_data: RegisterRequest) -> Result<RegisterRes
     match result {
         Ok(row) => {
             let user_id: i32 = row.get(0);
-            let token = token::create_token(user_id, role)
+            let token = token::create_token(user_id)
                 .map_err(|_| RegisterError::TokenError)?;
             
             Ok(RegisterResponse {
@@ -109,4 +119,27 @@ pub async fn register_user(register_data: RegisterRequest) -> Result<RegisterRes
             }
         }
     }
+}
+
+
+// Delete user by ID extracted from token
+pub async fn unregister_user(auth_header: &str) -> Result<(), UnregisterError> {
+    let token = auth_header
+        .trim()
+        .strip_prefix("Bearer ")
+        .unwrap_or(auth_header);
+
+    let user_id = verify_token(token).map_err(|_| UnregisterError::InvalidToken)?;
+
+    let client = get_db_client();
+    let affected = client
+        .execute("DELETE FROM users WHERE id = $1", &[&user_id])
+        .await
+        .map_err(UnregisterError::DbError)?;
+
+    if affected == 0 {
+        return Err(UnregisterError::UserNotFound);
+    }
+
+    Ok(())
 }
