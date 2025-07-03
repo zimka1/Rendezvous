@@ -1,6 +1,7 @@
 use super::connection::get_db_client;
-use crate::models::user_info::{GetUserResponse};
-use crate::app_errors::user_info::{GetUserError};
+use crate::models::user_info::{GetUserResponse, UpdateUserRequest};
+use crate::app_errors::user_info::{GetUserError, UpdateUserError};
+use chrono::NaiveDate;
 
 pub async fn get_user_by_id(user_id: i32) -> Result<Option<GetUserResponse>, GetUserError> {
     let client = get_db_client();
@@ -39,4 +40,58 @@ pub async fn get_user_by_id(user_id: i32) -> Result<Option<GetUserResponse>, Get
     } else {
         Ok(None)
     }
+}
+
+
+pub async fn update_user_in_db(
+    user_id: i32,
+    update_data: &UpdateUserRequest,
+) -> Result<(), UpdateUserError> {
+    let client = get_db_client();
+
+    let birthday_date = match &update_data.birthday {
+        Some(date_str) => Some(
+            NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+                .map_err(|_| UpdateUserError::InvalidDateFormat)?
+        ),
+        None => None
+    };
+
+    client.execute(
+        r#"
+        UPDATE users
+        SET name = COALESCE($1, name),
+            nickname = COALESCE($2, nickname),
+            birthday = COALESCE($3, birthday),
+            bio = COALESCE($4, bio)
+        WHERE id = $5
+        "#,
+        &[
+            &update_data.name,
+            &update_data.nickname,
+            &birthday_date,
+            &update_data.bio,
+            &user_id,
+        ],
+    )
+    .await
+    .map_err(UpdateUserError::DbError)?;
+
+    Ok(())
+}
+
+pub async fn update_user_bio_in_db(
+    user_id: i32,
+    bio: &str,
+) -> Result<(), UpdateUserError> {
+    let client = get_db_client();
+    
+    client.execute(
+        "UPDATE users SET bio = $1 WHERE id = $2",
+        &[&bio, &user_id],
+    )
+    .await
+    .map_err(UpdateUserError::DbError)?;
+
+    Ok(())
 }

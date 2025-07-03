@@ -20,3 +20,17 @@ pub struct GetUserResponse {
 pub struct GetUserQuery {
    pub id: i32,
 }
+
+
+#[derive(Debug, Serialize)]
+pub struct UpdateUserResponse {
+    pub message: String,
+}
+
+#[derive(Debug, serde::Deserialize)]
+pub struct UpdateUserRequest {
+    pub name: Option<String>,
+    pub nickname: Option<String>,
+    pub birthday: Option<String>,
+    pub bio: Option<String>,
+}

@@ -10,7 +10,8 @@ use warp::{Filter, Rejection, Reply};
 use futures_util::{SinkExt, StreamExt};
 use crate::routes::auth::{handle_login, handle_register, handle_unregister};
 use crate::routes::settings::{handle_get_settings, handle_update_settings};
-use crate::routes::user_info::handle_get_user;
+use crate::models::user_info::{UpdateUserRequest};
+use crate::routes::user_info::{handle_get_user, handle_update_user};
 use crate::models::user_info::GetUserQuery;
 
 // WebSocket connection handler
@@ -94,6 +95,12 @@ async fn main() {
         .and(warp::header::headers_cloned())
         .and_then(handle_get_user);
 
+    let update_user_route = warp::path("update_user")
+        .and(warp::put())
+        .and(warp::body::json::<UpdateUserRequest>())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_update_user);
+
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -106,6 +113,7 @@ async fn main() {
         .or(get_settings_route)
         .or(update_settings_route)
         .or(get_user_route)
+        .or(update_user_route)
         .or(websocket_route)
         .with(warp::cors().allow_any_origin());
 

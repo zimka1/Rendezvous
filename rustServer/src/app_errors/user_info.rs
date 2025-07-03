@@ -17,3 +17,17 @@ pub enum GetUserError {
 }
 
 impl Reject for GetUserError {}
+
+#[derive(Debug, thiserror::Error)]
+pub enum UpdateUserError {
+    #[error("Invalid token")]
+    InvalidToken,
+    
+    #[error("Invalid date format, expected YYYY-MM-DD")]
+    InvalidDateFormat,
+    
+    #[error("Database error")]
+    DbError(#[from] tokio_postgres::Error),
+}
+
+impl warp::reject::Reject for UpdateUserError {}
