@@ -120,6 +120,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       console.log("Online")
       setShowConnectionAlert(false);
       setIsSocketOpen(true);
+      console.log("Send")
       ws.send(JSON.stringify({ command: "login", token }));
     };
 

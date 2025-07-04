@@ -6,6 +6,7 @@ use crate::db::auth;
 
 // Login request handler
 pub async fn handle_login(body: LoginRequest) -> Result<Box<dyn Reply>, Rejection> {
+    println!("Logiiiin");
     match auth::login_user(body).await {
         Ok(response) => Ok(Box::new(warp::reply::json(&response))),
         Err(e) => {
@@ -44,6 +45,7 @@ pub async fn handle_login(body: LoginRequest) -> Result<Box<dyn Reply>, Rejectio
 
 // Register request handler
 pub async fn handle_register(body: RegisterRequest) -> Result<Box<dyn Reply>, Rejection> {
+    println!("Register!!");
     // Attempt to login user with provided credentials
     match auth::register_user(body).await {
         Ok(response) => Ok(Box::new(warp::reply::json(&response))),

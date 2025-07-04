@@ -4,9 +4,9 @@ use crate::db::user_info::{get_user_by_id, update_user_bio_in_db, update_user_in
 use crate::models::user_info::{UpdateUserRequest, UpdateUserResponse};
 use crate::app_errors::user_info::{GetUserError, UpdateUserError};
 use serde_json::json;
-use crate::models::user_info::GetUserQuery;
+use crate::models::user_info::GetUserRequest;
 
-pub async fn handle_get_user(query: GetUserQuery, headers: HeaderMap) -> Result<Box<dyn Reply>, Rejection> {
+pub async fn handle_get_user(query: GetUserRequest, headers: HeaderMap) -> Result<Box<dyn Reply>, Rejection> {
     let auth_header = headers
         .get("authorization")
         .ok_or_else(|| warp::reject::custom(GetUserError::MissingToken))?

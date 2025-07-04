@@ -17,7 +17,7 @@ pub struct GetUserResponse {
 
 
 #[derive(serde::Deserialize)]
-pub struct GetUserQuery {
+pub struct GetUserRequest {
    pub id: i32,
 }
 
