@@ -29,8 +29,10 @@ pub async fn get_user_settings(user_id: i32) -> Result<Option<GetSettingsRespons
     }
 }
 
-
-pub async fn update_user_settings(user_id: i32, data: UpdateSettingsRequest) -> Result<(), UpdateSettingsError> {
+pub async fn update_user_settings(
+    user_id: i32,
+    data: UpdateSettingsRequest,
+) -> Result<(), UpdateSettingsError> {
     let client = get_db_client();
 
     client

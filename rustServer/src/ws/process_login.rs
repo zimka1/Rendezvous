@@ -1,10 +1,9 @@
-use super::main::{CONNECTED_USERS, Tx};
-use warp::ws::{Message};
-use serde_json::{json};
+use super::main::{Tx, CONNECTED_USERS};
+use serde_json::json;
+use warp::ws::Message;
 
 pub async fn process_login(user_id: Result<i32, impl std::error::Error>, tx: Tx) {
     if let Ok(uid) = user_id {
-        println!("{}", uid);
         CONNECTED_USERS.write().await.insert(uid, tx.clone());
 
         let response = json!({ "command": "logged_in", "user_id": uid });

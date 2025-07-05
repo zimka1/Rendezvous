@@ -1,7 +1,6 @@
-use warp::reject::Reject;
 use thiserror::Error;
 use tokio_postgres::Error as PgError;
-
+use warp::reject::Reject;
 
 #[derive(Error, Debug)]
 pub enum SettingsError {
@@ -17,7 +16,6 @@ pub enum SettingsError {
     #[error("Database error")]
     DbError(#[from] tokio_postgres::Error),
 }
-
 
 #[derive(Error, Debug)]
 pub enum UpdateSettingsError {

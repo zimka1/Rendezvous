@@ -1,20 +1,22 @@
-use warp::{Reply, Rejection, http::HeaderMap};
+use crate::app_errors::user_info::{GetUserError, UpdateUserError};
 use crate::auth::token::verify_token;
 use crate::db::user_info::{get_user_by_id, update_user_bio_in_db, update_user_in_db};
-use crate::models::user_info::{UpdateUserRequest, UpdateUserResponse};
-use crate::app_errors::user_info::{GetUserError, UpdateUserError};
-use serde_json::json;
 use crate::models::user_info::GetUserRequest;
+use crate::models::user_info::{UpdateUserRequest, UpdateUserResponse};
+use serde_json::json;
+use warp::{http::HeaderMap, Rejection, Reply};
 
-pub async fn handle_get_user(query: GetUserRequest, headers: HeaderMap) -> Result<Box<dyn Reply>, Rejection> {
+pub async fn handle_get_user(
+    query: GetUserRequest,
+    headers: HeaderMap,
+) -> Result<Box<dyn Reply>, Rejection> {
     let auth_header = headers
         .get("authorization")
         .ok_or_else(|| warp::reject::custom(GetUserError::MissingToken))?
         .to_str()
         .map_err(|_| warp::reject::custom(GetUserError::InvalidTokenFormat))?;
 
-    verify_token(auth_header)
-        .map_err(|_| warp::reject::custom(GetUserError::InvalidToken))?;
+    verify_token(auth_header).map_err(|_| warp::reject::custom(GetUserError::InvalidToken))?;
 
     match get_user_by_id(query.id).await {
         Ok(Some(user)) => Ok(Box::new(warp::reply::json(&user))),
@@ -49,11 +51,10 @@ pub async fn handle_get_user(query: GetUserRequest, headers: HeaderMap) -> Resul
     }
 }
 
-
 pub async fn handle_update_user(
     update_data: UpdateUserRequest,
     headers: HeaderMap,
-) -> Result<Box<dyn Reply>, Rejection>  {
+) -> Result<Box<dyn Reply>, Rejection> {
     let auth_header = headers
         .get("authorization")
         .ok_or_else(|| warp::reject::custom(GetUserError::MissingToken))?
@@ -62,10 +63,10 @@ pub async fn handle_update_user(
 
     let user_id = verify_token(&auth_header)
         .map_err(|_| warp::reject::custom(UpdateUserError::InvalidToken))?;
-    
-    if update_data.name.is_none() 
-        && update_data.nickname.is_none() 
-        && update_data.birthday.is_none() 
+
+    if update_data.name.is_none()
+        && update_data.nickname.is_none()
+        && update_data.birthday.is_none()
     {
         if let Some(bio) = update_data.bio {
             update_user_bio_in_db(user_id, &bio)

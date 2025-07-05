@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use serde::{Serialize};
+use serde::Serialize;
 
 #[derive(Debug, Serialize)]
 pub struct GetUserResponse {
@@ -15,12 +15,10 @@ pub struct GetUserResponse {
     pub table_num: Option<i32>,
 }
 
-
 #[derive(serde::Deserialize)]
 pub struct GetUserRequest {
-   pub id: i32,
+    pub id: i32,
 }
-
 
 #[derive(Debug, Serialize)]
 pub struct UpdateUserResponse {

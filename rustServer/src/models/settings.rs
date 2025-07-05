@@ -1,4 +1,4 @@
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GetSettingsResponse {
@@ -10,7 +10,6 @@ pub struct GetSettingsResponse {
     pub max_age: i32,
     pub preference: String,
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct UpdateSettingsRequest {

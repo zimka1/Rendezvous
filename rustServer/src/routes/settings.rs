@@ -1,9 +1,9 @@
-use warp::{Reply, Rejection, http::HeaderMap};
+use crate::app_errors::settings::{SettingsError, UpdateSettingsError};
 use crate::auth::token::verify_token;
 use crate::db::settings::{get_user_settings, update_user_settings};
-use crate::app_errors::settings::{SettingsError, UpdateSettingsError};
 use crate::models::settings::UpdateSettingsRequest;
 use serde_json::json;
+use warp::{http::HeaderMap, Rejection, Reply};
 
 pub async fn handle_get_settings(headers: HeaderMap) -> Result<Box<dyn Reply>, Rejection> {
     let auth_header = headers
@@ -12,17 +12,15 @@ pub async fn handle_get_settings(headers: HeaderMap) -> Result<Box<dyn Reply>, R
         .to_str()
         .map_err(|_| warp::reject::custom(SettingsError::InvalidTokenFormat))?;
 
-    let user_id = verify_token(auth_header)
-        .map_err(|_| warp::reject::custom(SettingsError::InvalidToken))?;
+    let user_id =
+        verify_token(auth_header).map_err(|_| warp::reject::custom(SettingsError::InvalidToken))?;
 
     match get_user_settings(user_id).await {
         Ok(Some(settings)) => Ok(Box::new(warp::reply::json(&settings))),
-        Ok(None) => {
-            Ok(Box::new(warp::reply::with_status(
-                warp::reply::json(&json!({ "error": "User not found" })),
-                warp::http::StatusCode::NOT_FOUND,
-            )))
-        }
+        Ok(None) => Ok(Box::new(warp::reply::with_status(
+            warp::reply::json(&json!({ "error": "User not found" })),
+            warp::http::StatusCode::NOT_FOUND,
+        ))),
         Err(e) => {
             let (status_code, error_message) = match e {
                 SettingsError::MissingToken => (
@@ -47,8 +45,10 @@ pub async fn handle_get_settings(headers: HeaderMap) -> Result<Box<dyn Reply>, R
     }
 }
 
-
-pub async fn handle_update_settings(headers: HeaderMap, body: UpdateSettingsRequest) -> Result<Box<dyn Reply>, Rejection> {
+pub async fn handle_update_settings(
+    headers: HeaderMap,
+    body: UpdateSettingsRequest,
+) -> Result<Box<dyn Reply>, Rejection> {
     let auth_header = headers
         .get("authorization")
         .ok_or_else(|| warp::reject::custom(UpdateSettingsError::MissingToken))?

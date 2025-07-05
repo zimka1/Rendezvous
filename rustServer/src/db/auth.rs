@@ -1,8 +1,10 @@
 use super::connection::get_db_client;
-use crate::models::auth::{UserAuth, LoginRequest, LoginResponse, RegisterRequest, RegisterResponse};
-use crate::auth::{password, token};
-use crate::auth::token::verify_token;
 use crate::app_errors::auth::{LoginError, RegisterError, UnregisterError};
+use crate::auth::token::verify_token;
+use crate::auth::{password, token};
+use crate::models::auth::{
+    LoginRequest, LoginResponse, RegisterRequest, RegisterResponse, UserAuth,
+};
 
 // Handle user login process
 pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, LoginError> {
@@ -49,8 +51,7 @@ pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, Login
     }
 
     // Generate JWT token
-    let token = token::create_token(user_auth.id)
-        .map_err(|_| LoginError::TokenError)?;
+    let token = token::create_token(user_auth.id).map_err(|_| LoginError::TokenError)?;
 
     // Return successful login response
     Ok(LoginResponse {
@@ -61,9 +62,9 @@ pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, Login
     })
 }
 
-
-
-pub async fn register_user(register_data: RegisterRequest) -> Result<RegisterResponse, RegisterError> {
+pub async fn register_user(
+    register_data: RegisterRequest,
+) -> Result<RegisterResponse, RegisterError> {
     let insert_sql = r#"
         INSERT INTO users (name, email, nickname, sex, birthday, password_salt, password_hash, gender, preference, bio, role)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -77,33 +78,34 @@ pub async fn register_user(register_data: RegisterRequest) -> Result<RegisterRes
         Some(register_data.gender.as_str())
     };
 
-    let (password_salt, password_hash) = password::hash_password(&register_data.password)
-        .map_err(|_| RegisterError::OtherError)?;
+    let (password_salt, password_hash) =
+        password::hash_password(&register_data.password).map_err(|_| RegisterError::OtherError)?;
 
     let client = get_db_client();
-    let result = client.query_one(
-        insert_sql,
-        &[
-            &register_data.name,
-            &register_data.email,
-            &register_data.nickname,
-            &register_data.sex,
-            &register_data.birthday,
-            &password_salt,
-            &password_hash,
-            &gender,
-            &register_data.preference,
-            &register_data.bio,
-            &role,
-        ],
-    ).await;
+    let result = client
+        .query_one(
+            insert_sql,
+            &[
+                &register_data.name,
+                &register_data.email,
+                &register_data.nickname,
+                &register_data.sex,
+                &register_data.birthday,
+                &password_salt,
+                &password_hash,
+                &gender,
+                &register_data.preference,
+                &register_data.bio,
+                &role,
+            ],
+        )
+        .await;
 
     match result {
         Ok(row) => {
             let user_id: i32 = row.get(0);
-            let token = token::create_token(user_id)
-                .map_err(|_| RegisterError::TokenError)?;
-            
+            let token = token::create_token(user_id).map_err(|_| RegisterError::TokenError)?;
+
             Ok(RegisterResponse {
                 status: "success".to_string(),
                 user_id,
@@ -120,7 +122,6 @@ pub async fn register_user(register_data: RegisterRequest) -> Result<RegisterRes
         }
     }
 }
-
 
 // Delete user by ID extracted from token
 pub async fn unregister_user(auth_header: &str) -> Result<(), UnregisterError> {

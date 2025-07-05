@@ -1,13 +1,18 @@
 use super::process_login::process_login;
-use warp::ws::{Message};
-use futures_util::{StreamExt, SinkExt};
-use serde_json::{Value};
+use super::process_private_msg::process_private_msg;
+use crate::auth::token::verify_token;
+use crate::models::msg::PrivateMsgRequest;
+use crate::models::ws::{Command, COMMAND_MAP};
+use futures_util::{SinkExt, StreamExt};
+use once_cell::sync::Lazy;
+use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{RwLock, mpsc::{UnboundedSender, UnboundedReceiver, unbounded_channel}};
-use once_cell::sync::Lazy;
-use crate::models::ws::{Command, COMMAND_MAP};
-use crate::auth::token::verify_token;
+use tokio::sync::{
+    mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender},
+    RwLock,
+};
+use warp::ws::Message;
 
 // Type alias for the sending side of the user message channel
 pub type Tx = UnboundedSender<Message>;
@@ -71,7 +76,11 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
 
                                         // Match and handle the received command
                                         match cmd {
-                                            Command::PrivateMsg => println!("process_private_msg(&parsed, &tx).await"),
+                                            Command::PrivateMsg => if let Ok(msg) = serde_json::from_value::<PrivateMsgRequest>(parsed.clone()) {
+                                                process_private_msg(&msg, &tx).await;
+                                            } else {
+                                                let _ = tx.send(Message::text("Invalid private message payload"));
+                                            },
                                             Command::Login => process_login(user_id, tx.clone()).await,
                                             Command::Logout => println!("process_logout(tx.clone()).await"),
                                             Command::UserListDb => println!("process_user_list_db(tx.clone()).await"),

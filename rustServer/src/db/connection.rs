@@ -1,7 +1,7 @@
-use tokio_postgres::{Client, NoTls};
+use dotenvy;
 use once_cell::sync::OnceCell;
 use std::env;
-use dotenvy;
+use tokio_postgres::{Client, NoTls};
 
 pub static DB: OnceCell<Client> = OnceCell::new();
 

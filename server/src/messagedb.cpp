@@ -47,7 +47,6 @@ json getUserList(uWS::WebSocket<false, true, UserData> *ws) {
 
 // Save a message to the database
 void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
-    std::cout << "AHAHAHHAHA" << std::endl;
     // Get user data from the WebSocket connection
     auto* udata = ws->getUserData();
 
@@ -60,14 +59,11 @@ void saveMessage(json parsed_data, uWS::WebSocket<false, true, UserData> *ws) {
     std::string timestamp = parsed_data["timestamp"];
     std::string message = parsed_data["message"];
 
-    std::cout << "HEHEHEHEH" << std::endl;
-
 
     std::string str_from = std::to_string(user_from);
     std::string str_to = std::to_string(user_to);
     std::string str_read = std::to_string(hasBeenRead);
 
-    std::cout << "HIHIHIHIHIHI" << std::endl;
 
     const char* paramValues[] = {
         str_from.c_str(),

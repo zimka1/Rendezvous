@@ -20,10 +20,8 @@ pub enum LoginError {
     HashingError,
 }
 
-
-
 #[derive(Error, Debug)]
-pub enum RegisterError {    
+pub enum RegisterError {
     #[error("Token generation failed")]
     TokenError,
 
@@ -35,9 +33,7 @@ pub enum RegisterError {
 
     #[error("Database error")]
     DbError(#[from] tokio_postgres::Error),
-
 }
-
 
 #[derive(Error, Debug)]
 pub enum UnregisterError {

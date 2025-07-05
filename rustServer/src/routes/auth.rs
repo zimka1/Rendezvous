@@ -1,8 +1,8 @@
-use serde_json::json;
 use crate::app_errors::auth::{LoginError, RegisterError, UnregisterError};
-use warp::{Rejection, Reply};
-use crate::models::auth::{LoginRequest, RegisterRequest};
 use crate::db::auth;
+use crate::models::auth::{LoginRequest, RegisterRequest};
+use serde_json::json;
+use warp::{Rejection, Reply};
 
 // Login request handler
 pub async fn handle_login(body: LoginRequest) -> Result<Box<dyn Reply>, Rejection> {
@@ -41,39 +41,40 @@ pub async fn handle_login(body: LoginRequest) -> Result<Box<dyn Reply>, Rejectio
     }
 }
 
-
-
 // Register request handler
 pub async fn handle_register(body: RegisterRequest) -> Result<Box<dyn Reply>, Rejection> {
     println!("Register!!");
     // Attempt to login user with provided credentials
     match auth::register_user(body).await {
         Ok(response) => Ok(Box::new(warp::reply::json(&response))),
-        
+
         // Handle different authentication errors
         Err(e) => {
             let (status_code, error_message) = match e {
                 RegisterError::DuplicateEmail => (
                     warp::http::StatusCode::CONFLICT,
-                    "This email is already registered".to_string()
+                    "This email is already registered".to_string(),
                 ),
-                RegisterError::DbError(_) | RegisterError::TokenError | RegisterError::OtherError => (
+                RegisterError::DbError(_)
+                | RegisterError::TokenError
+                | RegisterError::OtherError => (
                     warp::http::StatusCode::INTERNAL_SERVER_ERROR,
-                    "Internal server error".to_string()
+                    "Internal server error".to_string(),
                 ),
-
             };
 
             // Return error response with appropriate status code
             Ok(Box::new(warp::reply::with_status(
                 warp::reply::json(&json!({ "error": error_message })),
-                status_code
+                status_code,
             )))
         }
     }
 }
 
-pub async fn handle_unregister(headers: warp::http::HeaderMap) -> Result<Box<dyn Reply>, Rejection> {
+pub async fn handle_unregister(
+    headers: warp::http::HeaderMap,
+) -> Result<Box<dyn Reply>, Rejection> {
     // Extract authorization token from headers
     let auth_header = headers
         .get("authorization")

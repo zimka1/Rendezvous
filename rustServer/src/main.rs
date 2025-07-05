@@ -1,23 +1,23 @@
-mod auth;       // Authentication module
-mod db;         // Database module
 mod app_errors; // Application errors module
-mod routes;     // HTTP routes module
-mod models;     // 
+mod auth; // Authentication module
+mod db; // Database module
+mod models; //
+mod routes; // HTTP routes module
 mod ws;
 
 // Standard library and external crate imports
-use std::net::SocketAddr;
-use warp::{Filter,};
-use crate::routes::auth::{handle_login, handle_register, handle_unregister};
-use crate::routes::settings::{handle_get_settings, handle_update_settings};
-use crate::models::user_info::UpdateUserRequest;
-use crate::models::settings::UpdateSettingsRequest;
-use crate::routes::user_info::{handle_get_user, handle_update_user};
-use crate::models::user_info::GetUserRequest;
-use crate::models::auth::{RegisterRequest, LoginRequest};
-use crate::routes::push_token::handle_save_push_token;
+use crate::models::auth::{LoginRequest, RegisterRequest};
 use crate::models::push_token::SavePushTokenRequest;
+use crate::models::settings::UpdateSettingsRequest;
+use crate::models::user_info::GetUserRequest;
+use crate::models::user_info::UpdateUserRequest;
+use crate::routes::auth::{handle_login, handle_register, handle_unregister};
+use crate::routes::push_token::handle_save_push_token;
+use crate::routes::settings::{handle_get_settings, handle_update_settings};
+use crate::routes::user_info::{handle_get_user, handle_update_user};
 use crate::ws::main::websocket_handler;
+use std::net::SocketAddr;
+use warp::Filter;
 
 // Main application entry point
 #[tokio::main]
@@ -92,6 +92,6 @@ async fn main() {
     // Start the server
     let addr: SocketAddr = "0.0.0.0:8080".parse().unwrap();
     println!("Server running on http://{}", addr);
-    
+
     warp::serve(routes).run(addr).await;
 }

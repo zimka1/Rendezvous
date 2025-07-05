@@ -344,8 +344,6 @@ void process_login(int user_id, uWS::WebSocket<false, true, UserData> *ws) {
     udata->id = user_id;
     udata->hisChat = "user" + std::to_string(user_id); // personal channel name
 
-    // Subscribe the socket to the public and personal channels
-    ws->subscribe("public");
     ws->subscribe(udata->hisChat);
     
     // Add user to the connected users map
@@ -360,9 +358,6 @@ void process_login(int user_id, uWS::WebSocket<false, true, UserData> *ws) {
 
     // Log to server console
     std::cout << "User logged in with ID: " << user_id << std::endl;
-
-    // Notify all in public channel
-    ws->publish("public", "User " + std::to_string(user_id) + " logged in");
 }
 
 

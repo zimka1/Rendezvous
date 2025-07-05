@@ -1,6 +1,6 @@
 use thiserror::Error;
-use warp::reject::Reject;
 use tokio_postgres::Error as PgError;
+use warp::reject::Reject;
 
 #[derive(Error, Debug)]
 pub enum PushTokenError {
