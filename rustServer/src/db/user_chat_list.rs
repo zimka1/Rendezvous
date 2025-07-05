@@ -21,10 +21,7 @@ pub async fn get_user_list_from_db(user_id: i32) -> Result<Vec<UserListItem>, Ge
             &[&user_id],
         )
         .await
-        .map_err(|e| {
-            println!("DB error: {:?}", e);
-            GetUserListError::DbError(e)
-        })?;
+        .map_err(|e| GetUserListError::DbError(e))?;
 
     let mut users = Vec::new();
 
@@ -41,10 +38,7 @@ pub async fn get_user_list_from_db(user_id: i32) -> Result<Vec<UserListItem>, Ge
                 &[&chat_user_id, &user_id],
             )
             .await
-            .map_err(|e| {
-                println!("DB error: {:?}", e);
-                GetUserListError::DbError(e)
-            })?;
+            .map_err(|e| GetUserListError::DbError(e))?;
 
         let unread_count: i64 = unread_count_row.get(0);
 
@@ -60,10 +54,7 @@ pub async fn get_user_list_from_db(user_id: i32) -> Result<Vec<UserListItem>, Ge
                 &[&chat_user_id, &user_id],
             )
             .await
-            .map_err(|e| {
-                println!("DB error: {:?}", e);
-                GetUserListError::DbError(e)
-            })?;
+            .map_err(|e| GetUserListError::DbError(e))?;
 
         let last_message = last_msg_row.map(|msg_row| LastMessage {
             id: msg_row.get(0),

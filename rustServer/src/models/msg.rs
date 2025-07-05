@@ -1,5 +1,7 @@
 use serde::Deserialize;
 use serde::Serialize;
+use chrono::{DateTime, Utc};
+
 
 #[derive(Deserialize)]
 pub struct PrivateMsgRequest {
@@ -34,4 +36,27 @@ pub struct UnreadMessagesCountResponse {
 #[derive(Debug, Deserialize)]
 pub struct GetUnreadMessagesCountRequest {
     pub user_id: i32,
+}
+
+
+#[derive(Debug, Serialize)]
+pub struct MessageItem {
+    pub id: i32,
+    pub from: i32,
+    pub to: i32,
+    pub message: String,
+    pub has_been_read: bool,
+    pub timestamp: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct GetMessagesResponse {
+    pub messages: Vec<MessageItem>,
+    pub has_more: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct GetMessagesQuery {
+    pub user_id: Option<i32>,
+    pub before_id: Option<i32>,
 }
