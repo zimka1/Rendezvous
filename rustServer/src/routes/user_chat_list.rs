@@ -6,7 +6,6 @@ use warp::{http::HeaderMap, Rejection, Reply};
 use serde_json::json;
 
 pub async fn handle_get_user_chat_list(headers: HeaderMap) -> Result<Box<dyn Reply>, Rejection> {
-    // Извлечение и проверка токена
     let auth_header = headers
         .get("authorization")
         .ok_or_else(|| warp::reject::custom(GetUserListError::MissingToken))?
@@ -16,7 +15,6 @@ pub async fn handle_get_user_chat_list(headers: HeaderMap) -> Result<Box<dyn Rep
     let user_id = verify_token(auth_header)
         .map_err(|_| warp::reject::custom(GetUserListError::InvalidToken))?;
 
-    // Получение списка пользователей из БД
     match get_user_list_from_db(user_id).await {
         Ok(users) => {
             let response = UserListResponse {
