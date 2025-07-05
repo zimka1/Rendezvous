@@ -15,6 +15,8 @@ use crate::models::settings::UpdateSettingsRequest;
 use crate::routes::user_info::{handle_get_user, handle_update_user};
 use crate::models::user_info::GetUserRequest;
 use crate::models::auth::{RegisterRequest, LoginRequest};
+use crate::routes::push_token::handle_save_push_token;
+use crate::models::push_token::SavePushTokenRequest;
 use crate::ws::main::websocket_handler;
 
 // Main application entry point
@@ -64,6 +66,12 @@ async fn main() {
         .and(warp::header::headers_cloned())
         .and_then(handle_update_user);
 
+    let save_push_token_route = warp::path!("save_push_token")
+        .and(warp::post())
+        .and(warp::header::headers_cloned())
+        .and(warp::body::json::<SavePushTokenRequest>())
+        .and_then(handle_save_push_token);
+
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -77,6 +85,7 @@ async fn main() {
         .or(update_settings_route)
         .or(get_user_route)
         .or(update_user_route)
+        .or(save_push_token_route)
         .or(websocket_route)
         .with(warp::cors().allow_any_origin());
 
