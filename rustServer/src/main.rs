@@ -11,10 +11,13 @@ use crate::models::push_token::SavePushTokenRequest;
 use crate::models::settings::UpdateSettingsRequest;
 use crate::models::user_info::GetUserRequest;
 use crate::models::user_info::UpdateUserRequest;
+use crate::models::msg::{GetLastMessageRequest, GetUnreadMessagesCountRequest};
 use crate::routes::auth::{handle_login, handle_register, handle_unregister};
 use crate::routes::push_token::handle_save_push_token;
 use crate::routes::settings::{handle_get_settings, handle_update_settings};
 use crate::routes::user_info::{handle_get_user, handle_update_user};
+use crate::routes::user_chat_list::handle_get_user_chat_list;
+use crate::routes::msg::{handle_get_last_message, handle_get_unread_msg_count};
 use crate::ws::main::websocket_handler;
 use std::net::SocketAddr;
 use warp::Filter;
@@ -72,6 +75,24 @@ async fn main() {
         .and(warp::body::json::<SavePushTokenRequest>())
         .and_then(handle_save_push_token);
 
+    let get_user_chat_list_route = warp::path("get_user_chat_list")
+        .and(warp::get())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_get_user_chat_list);
+
+    let get_last_message_route = warp::path("get_last_message")
+        .and(warp::get())
+        .and(warp::query::<GetLastMessageRequest>())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_get_last_message);
+
+    let get_unread_msg_count_route = warp::path("get_unread_msg_count")
+        .and(warp::get())
+        .and(warp::query::<GetUnreadMessagesCountRequest>())
+        .and(warp::header::headers_cloned())
+        .and_then(handle_get_unread_msg_count);
+    
+    
     // Define route for WebSocket endpoint
     let websocket_route = warp::path!("ws")
         .and(warp::ws())
@@ -85,8 +106,11 @@ async fn main() {
         .or(update_settings_route)
         .or(get_user_route)
         .or(update_user_route)
-        .or(save_push_token_route)
+        .or(get_user_chat_list_route)
+        .or(get_last_message_route)
+        .or(get_unread_msg_count_route)
         .or(websocket_route)
+        .or(save_push_token_route)
         .with(warp::cors().allow_any_origin());
 
     // Start the server

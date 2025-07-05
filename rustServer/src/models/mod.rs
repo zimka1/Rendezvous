@@ -4,3 +4,4 @@ pub mod push_token;
 pub mod settings;
 pub mod user_info;
 pub mod ws;
+pub mod user_chat_list;
