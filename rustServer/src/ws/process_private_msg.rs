@@ -39,7 +39,7 @@ pub async fn process_private_msg(parsed: &PrivateMsgRequest, tx: &Tx) {
         }
     } else {
         // User is offline: save to database
-        if let Err(e) = save_message(user_from, user_to, message_text, timestamp).await {
+        if let Err(e) = save_message(user_from, user_to, message_text, *timestamp).await {
             eprintln!("Failed to save message: {}", e);
             let _ = tx.send(Message::text("Failed to save message"));
             return;

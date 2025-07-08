@@ -3,12 +3,13 @@ use tokio_postgres::Error;
 use tokio_postgres::Row;
 use crate::models::msg::{LastMessageResponse, UnreadMessagesCountResponse, MessageItem};
 use crate::app_errors::msg::{MsgError, GetMessagesError};
+use chrono::{DateTime, Utc};
 
 pub async fn save_message(
     user_from: i32,
     user_to: i32,
     message: &str,
-    timestamp: &str,
+    timestamp: DateTime<Utc>,
 ) -> Result<(), Error> {
     let client = get_db_client();
     client

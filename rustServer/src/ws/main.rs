@@ -1,5 +1,7 @@
 use super::process_login::process_login;
 use super::process_private_msg::process_private_msg;
+use super::process_check_verification_result::process_check_verification;
+use super::process_verify_reject_user::{process_reject_user, process_verify_user};
 use crate::auth::token::verify_token;
 use crate::models::msg::PrivateMsgRequest;
 use crate::models::ws::{Command, COMMAND_MAP};
@@ -73,7 +75,7 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
                                         let user_id = token
                                             .as_deref()
                                             .map_or(Ok(-1), verify_token);
-
+                                        
                                         // Match and handle the received command
                                         match cmd {
                                             Command::PrivateMsg => if let Ok(msg) = serde_json::from_value::<PrivateMsgRequest>(parsed.clone()) {
@@ -81,18 +83,27 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
                                             } else {
                                                 let _ = tx.send(Message::text("Invalid private message payload"));
                                             },
-                                            Command::Login => process_login(user_id, tx.clone()).await,
+                                            Command::Login => {
+                                                if let Ok(uid) = user_id{
+                                                    process_login(uid, &tx).await
+                                                }
+                                            },
                                             Command::Logout => println!("process_logout(tx.clone()).await"),
-                                            Command::UserListDb => println!("process_user_list_db(tx.clone()).await"),
-                                            Command::GetMessages => println!("process_get_messages(&parsed, &tx).await"),
-                                            Command::GetLastMessage => println!("process_get_last_message(&parsed, &tx).await"),
                                             Command::SaveReadPrivateMsg => println!("process_save_read_private_msg(&parsed, &tx).await"),
-                                            Command::GetUnreadMessagesCount => println!("process_get_unread_messages_count(&parsed, &tx).await"),
-                                            Command::GetPendingUsers => println!("process_get_pending_users(tx.clone()).await"),
-                                            Command::VerifyUser => println!("process_verify_user(&parsed, &tx).await"),
-                                            Command::RejectUser => println!("process_reject_user(&parsed, &tx).await"),
+                                            Command::VerifyUser => {
+                                                if let Ok(uid) = user_id {
+                                                    process_verify_user(uid, &tx).await;
+                                                }
+                                            },
+                                            Command::RejectUser => {
+                                                if let Ok(uid) = user_id {
+                                                    process_reject_user(uid, &tx).await;
+                                                }
+                                            },
                                             Command::Match => println!("process_match(&parsed, &tx).await"),
-                                            Command::CheckVerification => println!("process_check_verification(user_id, &tx).await"),
+                                            Command::CheckVerification => {
+                                                process_check_verification(user_id, tx.clone()).await
+                                            }
                                         }
                                     } else {
                                         // If the command is not recognized
