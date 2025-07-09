@@ -5,6 +5,7 @@ use super::process_verify_reject_user::{process_reject_user, process_verify_user
 use crate::auth::token::verify_token;
 use crate::models::msg::PrivateMsgRequest;
 use crate::models::ws::{Command, COMMAND_MAP};
+use crate::models::waiter::VerifyRejectUserRequest;
 use futures_util::{SinkExt, StreamExt};
 use once_cell::sync::Lazy;
 use serde_json::Value;
@@ -80,8 +81,6 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
                                         match cmd {
                                             Command::PrivateMsg => if let Ok(msg) = serde_json::from_value::<PrivateMsgRequest>(parsed.clone()) {
                                                 process_private_msg(&msg, &tx).await;
-                                            } else {
-                                                let _ = tx.send(Message::text("Invalid private message payload"));
                                             },
                                             Command::Login => {
                                                 if let Ok(uid) = user_id{
@@ -90,15 +89,11 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
                                             },
                                             Command::Logout => println!("process_logout(tx.clone()).await"),
                                             Command::SaveReadPrivateMsg => println!("process_save_read_private_msg(&parsed, &tx).await"),
-                                            Command::VerifyUser => {
-                                                if let Ok(uid) = user_id {
-                                                    process_verify_user(uid, &tx).await;
-                                                }
+                                            Command::VerifyUser => if let Ok(msg) = serde_json::from_value::<VerifyRejectUserRequest>(parsed.clone()) {
+                                                process_verify_user(&msg, &tx).await
                                             },
-                                            Command::RejectUser => {
-                                                if let Ok(uid) = user_id {
-                                                    process_reject_user(uid, &tx).await;
-                                                }
+                                            Command::RejectUser => if let Ok(msg) = serde_json::from_value::<VerifyRejectUserRequest>(parsed.clone()) {
+                                                process_reject_user(&msg, &tx).await
                                             },
                                             Command::Match => println!("process_match(&parsed, &tx).await"),
                                             Command::CheckVerification => {

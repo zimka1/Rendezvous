@@ -10,36 +10,53 @@ pub async fn handle_login(body: LoginRequest) -> Result<Box<dyn Reply>, Rejectio
     match auth::login_user(body).await {
         Ok(response) => Ok(Box::new(warp::reply::json(&response))),
         Err(e) => {
-            let (status_code, error_message) = match e {
-                LoginError::InvalidCredentials => (
-                    warp::http::StatusCode::UNAUTHORIZED,
-                    "Invalid email or password".to_string(),
-                ),
-                LoginError::NotReviewed => (
-                    warp::http::StatusCode::FORBIDDEN,
-                    "Your account is awaiting review".to_string(),
-                ),
-                LoginError::TokenError => (
-                    warp::http::StatusCode::INTERNAL_SERVER_ERROR,
-                    "Failed to generate token".to_string(),
-                ),
-                LoginError::HashingError => (
-                    warp::http::StatusCode::INTERNAL_SERVER_ERROR,
-                    "Password verification failed".to_string(),
-                ),
-                LoginError::DbError(_) => (
-                    warp::http::StatusCode::INTERNAL_SERVER_ERROR,
-                    "Database error".to_string(),
-                ),
-            };
-
-            Ok(Box::new(warp::reply::with_status(
-                warp::reply::json(&json!({ "error": error_message })),
-                status_code,
-            )))
+            match e {
+                LoginError::InvalidCredentials => {
+                    let body = json!({ "error": "Invalid email or password" });
+                    Ok(Box::new(warp::reply::with_status(
+                        warp::reply::json(&body),
+                        warp::http::StatusCode::UNAUTHORIZED,
+                    )))
+                },
+                LoginError::NotReviewed { user_id, token, role, theme } => {
+                    let body = json!({
+                        "error": "Your account is awaiting review",
+                        "user_id": user_id,
+                        "token": token,
+                        "role": role,
+                        "theme": theme,
+                    });
+                    Ok(Box::new(warp::reply::with_status(
+                        warp::reply::json(&body),
+                        warp::http::StatusCode::FORBIDDEN,
+                    )))
+                },
+                LoginError::TokenError => {
+                    let body = json!({ "error": "Failed to generate token" });
+                    Ok(Box::new(warp::reply::with_status(
+                        warp::reply::json(&body),
+                        warp::http::StatusCode::INTERNAL_SERVER_ERROR,
+                    )))
+                },
+                LoginError::HashingError => {
+                    let body = json!({ "error": "Password verification failed" });
+                    Ok(Box::new(warp::reply::with_status(
+                        warp::reply::json(&body),
+                        warp::http::StatusCode::INTERNAL_SERVER_ERROR,
+                    )))
+                },
+                LoginError::DbError(_) => {
+                    let body = json!({ "error": "Database error" });
+                    Ok(Box::new(warp::reply::with_status(
+                        warp::reply::json(&body),
+                        warp::http::StatusCode::INTERNAL_SERVER_ERROR,
+                    )))
+                },
+            }
         }
     }
 }
+
 
 // Register request handler
 pub async fn handle_register(body: RegisterRequest) -> Result<Box<dyn Reply>, Rejection> {

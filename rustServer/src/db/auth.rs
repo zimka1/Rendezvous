@@ -45,13 +45,18 @@ pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, Login
         return Err(LoginError::InvalidCredentials);
     }
 
-    // Check if account is reviewed
-    if user_auth.reviewed.unwrap_or(false) == false && user_auth.role == "user" {
-        return Err(LoginError::NotReviewed);
-    }
-
     // Generate JWT token
     let token = token::create_token(user_auth.id).map_err(|_| LoginError::TokenError)?;
+
+    // Check if account is reviewed
+    if user_auth.reviewed.unwrap_or(false) == false && user_auth.role == "user" {
+        return Err(LoginError::NotReviewed {
+            user_id: user_auth.id,
+            token,
+            role: user_auth.role.clone(),
+            theme: user_auth.theme.clone(),
+        });
+    }
 
     // Return successful login response
     Ok(LoginResponse {
@@ -61,6 +66,7 @@ pub async fn login_user(login_data: LoginRequest) -> Result<LoginResponse, Login
         theme: user_auth.theme,
     })
 }
+
 
 pub async fn register_user(
     register_data: RegisterRequest,

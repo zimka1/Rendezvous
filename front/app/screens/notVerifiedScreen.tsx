@@ -39,7 +39,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export default function NotVerifiedScreen() {
     const { theme, token, role, setBarId, setTableNum, resetUserContext } = useUser();
     const { verified, setVerified } = useUser();
-    const currentTheme = themes[theme];
+    const currentTheme = themes["dark"];
     const router = useRouter();
     const { socket, sendJson, addMessageListener, removeMessageListener, isSocketOpen } = useWebSocket();
     const [rejectedAlert, setRejectedAlert] = useState(false);

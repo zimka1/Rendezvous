@@ -14,7 +14,12 @@ pub enum LoginError {
     TokenError,
 
     #[error("User not reviewed yet")]
-    NotReviewed,
+    NotReviewed {
+        user_id: i32,
+        token: String,
+        role: String,
+        theme: String,
+    },
 
     #[error("Password hash verification failed")]
     HashingError,

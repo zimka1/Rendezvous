@@ -27,3 +27,5 @@ pub static COMMAND_MAP: Lazy<HashMap<&'static str, Command>> = Lazy::new(|| {
         ("check_verification", CheckVerification),
     ])
 });
+
+

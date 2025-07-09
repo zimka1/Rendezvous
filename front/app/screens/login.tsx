@@ -190,7 +190,7 @@ export default function LoginScreen() {
                         token: json.token,
                     });
                 } catch (e) {
-                    console.warn("403 response body is not valid JSON");
+                    console.warn("403 response body is not valid JSON", e);
                 }
                 router.replace("./screens/notVerifiedScreen");
                 return;

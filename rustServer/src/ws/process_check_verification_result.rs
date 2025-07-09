@@ -17,7 +17,7 @@ pub async fn process_check_verification(user_id: Result<i32, impl std::error::Er
         Ok(Some(is_verified)) => {
             let response = json!({
                 "command": "check_verification_result",
-                "verified": is_verified,
+                "verified": true,
                 "answer": is_verified,
             });
             let _ = tx.send(Message::text(response.to_string()));

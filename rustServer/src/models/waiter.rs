@@ -1,4 +1,6 @@
 use serde::Serialize;
+use serde::Deserialize;
+
 
 #[derive(Debug, Serialize)]
 pub struct PendingUserItem {
@@ -14,3 +16,7 @@ pub struct PendingUsersResponse {
 }
 
 
+#[derive(Deserialize)]
+pub struct VerifyRejectUserRequest {
+    pub user_id: i32,
+}

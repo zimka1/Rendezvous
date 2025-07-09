@@ -186,16 +186,28 @@ export default function WaiterScreen() {
             marginVertical: 5,
         },
     });
+
+    const fetchPendingUsers = async () => {
+        if (!token) return;
+        try {
+            const response = await fetch(`${SERVER_IP}/get_pending_users`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!response.ok) throw new Error("Failed to fetch pending users");
+            const data = await response.json();
+            console.log("Pending users:", data.users);
+            setPendingUsers(data.users);
+        } catch (err) {
+            console.error("Error fetching pending users:", err);
+        }
+    };
+    
+    useEffect(() => {
+        fetchPendingUsers();
+    }, [token]);
     
     useEffect(() => {
         if (!token || !userId) return;
-
-        const fetchUsers = () => {
-            console.log("Fetching pending users...");
-            sendJson({ command: "get_pending_users", token });
-        };
-
-        fetchUsers();
 
         const listener = (raw: any) => {
             let msg;
@@ -205,14 +217,10 @@ export default function WaiterScreen() {
                 console.warn("Invalid JSON from WebSocket:", raw);
                 return;
             }
-
-            if (msg.command === "pending_users") {
-                setPendingUsers(msg.users);
-            } else if (msg.command === "user_verified" || msg.command === "user_rejected") {
-                fetchUsers();
-            } else if (msg.command === "new_user_to_verify") {
+            
+            if (msg.command === "new_user_to_verify") {
                 console.log("New user appeared, re-fetching pending users...");
-                fetchUsers();
+                fetchPendingUsers();
             }
         };
 
@@ -248,6 +256,7 @@ export default function WaiterScreen() {
     const handleReject = (id: number) => {
         setSelectedUserId(id);
         setShowModal(true);
+        setPendingUsers((prev) => prev.filter((user) => user.id !== id));
     };
 
     const handleExpandToggle = (id: number) => {
