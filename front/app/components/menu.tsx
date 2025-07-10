@@ -87,7 +87,7 @@ export function Header({
       )}
     </View>
         <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
-          <SettingsIcon size={35} color={isSettings ? "#F77F00" : currentTheme.footerIconsOffColor} />
+          <SettingsIcon size={35} color={isSettings ? currentTheme.footerIconsOnColor : currentTheme.footerIconsOffColor} />
         </TouchableOpacity>
       </View>
     </View>
@@ -158,25 +158,25 @@ export function Footer({ active, enableMainDisplay }: FooterProps) {
     <View style={styles.footer}>
       <TouchableOpacity>
         <Text style={styles.footerIcon}  onPress={handleWidth}>
-          <ChatIcon size={40} color={active === "chat" ? "#F77F00" : currentTheme.footerIconsOffColor} />
+          <ChatIcon size={40} color={active === "chat" ? currentTheme.footerIconsOnColor : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
       {enableMainDisplay ? (
         <TouchableOpacity onPress={() => router.replace(`/screens/mainDisplay`)}>
         <Text style={styles.footerIcon}>
-          <HeartIcon size={40} color={active === "match" ? "#F77F00" : currentTheme.footerIconsOffColor} />
+          <HeartIcon size={40} color={active === "match" ? currentTheme.footerIconsOnColor : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
       ) : (
         <TouchableOpacity onPress={() => router.replace(`/screens/qrCodeScanner`)}>
         <Text style={styles.footerIcon}>
-          <HeartIcon size={40} color={active === "match" ? "#F77F00" : currentTheme.footerIconsOffColor} />
+          <HeartIcon size={40} color={active === "match" ? currentTheme.footerIconsOnColor : currentTheme.footerIconsOffColor} />
         </Text>
         </TouchableOpacity>
       )}
       <TouchableOpacity onPress={() => router.replace(`/screens/profile/${userId}`)}>
         <Text style={styles.footerIcon}>
-          <ProfileIcon size={40} color={active === "profile" ? "#F77F00" : currentTheme.footerIconsOffColor} />
+          <ProfileIcon size={40} color={active === "profile" ? currentTheme.footerIconsOnColor : currentTheme.footerIconsOffColor} />
         </Text>
       </TouchableOpacity>
     </View>

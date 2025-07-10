@@ -12,7 +12,6 @@ pub async fn save_message(parsed: &SaveMsgRequest) -> Result<(), Error> {
     let timestamp = &parsed.timestamp;
     
     let client = get_db_client();
-    println!("{:?}", parsed);
     client
         .execute(
             "INSERT INTO messages (user_from, user_to, hasBeenRead, timestamp, message) VALUES ($1, $2, $3, $4, $5)",

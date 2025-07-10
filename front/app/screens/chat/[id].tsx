@@ -175,7 +175,7 @@ export default function ChatScreen() {
     const styles = StyleSheet.create({
         container: {
             flex: 1,
-            backgroundColor: currentTheme.headerFooterColor,
+            backgroundColor: currentTheme.containerColor,
         },
         header: {
             flexDirection: "row",
@@ -183,7 +183,7 @@ export default function ChatScreen() {
             justifyContent: "space-between",
             paddingHorizontal: 16,
             paddingVertical: 10,
-            backgroundColor: "#211217",
+            backgroundColor: currentTheme.containerColor,
             borderBottomWidth: 1,
             borderBottomColor: "#333",
         },
@@ -203,7 +203,7 @@ export default function ChatScreen() {
             width: 45,
             height: 45,
             borderRadius: 50,
-            backgroundColor: "#422930",
+            backgroundColor: currentTheme.avatarBackground,
             alignItems: "center",
             justifyContent: "center",
         },
@@ -214,7 +214,7 @@ export default function ChatScreen() {
         },
         messageContainer: {
             flex: 1,
-            backgroundColor: "#211217",
+            backgroundColor: currentTheme.containerColor,
             borderBottomWidth: 1,
             borderBottomColor: "#333",
         },
@@ -230,19 +230,23 @@ export default function ChatScreen() {
             borderRadius: 16,
         },
         myMessage: {
-            backgroundColor: "#D13366",
+            backgroundColor: currentTheme.myMessageColor,
             alignSelf: "flex-end",
             marginRight: 15,
             borderBottomRightRadius: 0,
         },
         theirMessage: {
-            backgroundColor: "#422930",
+            backgroundColor: currentTheme.theirMessageColor,
             alignSelf: "flex-start",
             marginLeft: 15,
             borderBottomLeftRadius: 0,
         },
-        messageText: {
-            color: currentTheme.messageText,
+        myMessageText: {
+            color: currentTheme.myMessageText,
+            fontSize: 16,
+        },
+        theirMessageText: {
+            color: currentTheme.theirMessageText,
             fontSize: 16,
         },
         timestampText: {
@@ -255,9 +259,7 @@ export default function ChatScreen() {
             flexDirection: "row",
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: "#422930",
-            borderTopWidth: 1,
-            borderTopColor: "#333",
+            backgroundColor: currentTheme.inputColor,
             width: "90%",
             marginLeft: "auto",
             marginRight: "auto",
@@ -266,7 +268,7 @@ export default function ChatScreen() {
             height: 40,
         },
         input: {
-            width: "80%",
+            width: "85%",
             height: "100%",
             borderRadius: 20,
             paddingHorizontal: 15,
@@ -276,7 +278,8 @@ export default function ChatScreen() {
             marginVertical: 10,
         },
         sendButton: {
-            backgroundColor: "#D13366",
+            backgroundColor: currentTheme.myMessageColor,
+            color: currentTheme.myMessageText,
             borderRadius: 50,
             padding: 8,
         },
@@ -599,7 +602,7 @@ export default function ChatScreen() {
                         style={{
                             paddingHorizontal: 12,
                             paddingVertical: 4,
-                            backgroundColor: "#422930",
+                            backgroundColor: currentTheme.inputColor,
                             borderRadius: 6,
                             marginHorizontal: 8,
                         }}
@@ -654,7 +657,7 @@ export default function ChatScreen() {
                     item.fromMe ? styles.myMessage : styles.theirMessage,
                 ]}
             >
-                <Text style={styles.messageText}>{item.text}</Text>
+                <Text style={item.fromMe ? styles.myMessageText : styles.theirMessageText}>{item.text}</Text>
                 {item.timestamp && (
                     <Text style={styles.timestampText}>
                         {formatTime(normalizeTimestamp(item.timestamp))}
@@ -685,7 +688,7 @@ export default function ChatScreen() {
             <Stack.Screen options={{ headerShown: false }} />
             <StatusBar style="light" backgroundColor="#121212" />
 
-            <SafeAreaView style={{ flex: 1, backgroundColor: "#211217" }}>
+            <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.containerColor }}>
                 <KeyboardAvoidingView
                     style={{ flex: 1 }}
                     behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -694,7 +697,7 @@ export default function ChatScreen() {
                         {/* Header with back button, name, and avatar */}
                         <View style={styles.header}>
                             <TouchableOpacity onPress={() => router.replace("../chatList")}>
-                                <Ionicons name="arrow-back" size={35} color="#FF5F7E" />
+                                <Ionicons name="arrow-back" size={35} color={currentTheme.myMessageColor} />
                             </TouchableOpacity>
                             <Text style={styles.headerTitle}>{userInfo?.name || name}</Text>
                             <TouchableOpacity onPress={() => router.replace(`../profile/${id}`)}>
@@ -767,7 +770,7 @@ export default function ChatScreen() {
                                     returnKeyType="send"
                                 />
                                 <TouchableOpacity style={styles.sendButton} onPress={handleSend}>
-                                    <Ionicons name="send" size={17} color="#fff" />
+                                    <Ionicons name="send" size={17} color={currentTheme.myMessageText} />
                                 </TouchableOpacity>
                             </View>
                         </TouchableWithoutFeedback>

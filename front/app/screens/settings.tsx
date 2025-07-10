@@ -19,7 +19,7 @@ import { CustomAlert, CustomAlertWithOneButton } from "../components/customAlert
 import { themes } from "../components/colors";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { MaleIcon, FemaleIcon } from "../components/ReloadIcon";
-
+import ThemeSelector from '../components/themeSelector';
 /**
  * SettingsScreen component
  *
@@ -430,16 +430,13 @@ export default function SettingsScreen() {
 
                     <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 }]}>
 
-                        <View style={styles.section}>
-                            <View style={styles.sectionContainer}>
-
-                                <Text style={styles.label}>Dark mode</Text><Switch value={theme === "dark"} onValueChange={(isDark) => {
-                                    const newTheme = isDark ? "dark" : "light";
-                                    updateSettings({ theme: newTheme });
-                                    setTheme(newTheme);
-                                }} />
-                            </View>
-                        </View>
+                        <ThemeSelector
+                            currentThemeKey={theme}
+                            onSelectTheme={(selectedTheme) => {
+                                updateSettings({ theme: selectedTheme });
+                                setTheme(selectedTheme);
+                            }}
+                        />
 
                         <View style={styles.section}>
                             <View style={styles.sectionContainer}>

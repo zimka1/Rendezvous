@@ -92,8 +92,6 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
                                             },
                                             Command::SaveReadPrivateMsg => if let Ok(data) = serde_json::from_value::<SaveMsgRequest>(parsed.clone()) {
                                                 let _ = save_message(&data).await;
-                                            } else {
-                                                println!("{:?}", parsed)
                                             },
                                             Command::VerifyUser => if let Ok(msg) = serde_json::from_value::<VerifyRejectUserRequest>(parsed.clone()) {
                                                 process_verify_user(&msg, &tx).await

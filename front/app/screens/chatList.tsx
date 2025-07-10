@@ -211,7 +211,7 @@ export default function ChatListScreen() {
             width: 48,
             height: 48,
             borderRadius: 24,
-            backgroundColor: currentTheme.placeholderAvatarColor,
+            backgroundColor: currentTheme.avatarBackground,
             justifyContent: "center",
             alignItems: "center",
             marginRight: 12,

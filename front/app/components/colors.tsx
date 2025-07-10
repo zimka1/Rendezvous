@@ -2,6 +2,28 @@
  * Themes styles for the app. Currently dark and light only.
  */
 export const themes = {
+    cherry: {
+        titleColor: "#fff",
+        googleColor: "#fff",
+        inputColor: "#422930",
+        textColor: "#fff",
+        avatarBackground: "#422930",
+        inputLableColor: "#cccccc",
+        headerFooterColor: "#422930",
+        settingPreferencesColor: "#8c8c8c",
+        settingSectionColor: "#422930",
+        containerColor: "#211217",
+        textLinkColor: "#586994",
+        dangerZoneColor: "#ffcc00",  
+        footerIconsOffColor: "#e2e2e2", 
+        footerIconsOnColor: "#D13366",
+        myMessageText: "#fff",
+        theirMessageText: "#fff",
+        chatItemBorderColor: "#222",
+        myMessageColor: "#D13366",
+        theirMessageColor: "#422930",
+        profileCardColor: "#D13366"
+    },
     dark: {
         titleColor: "#fff",
         googleColor: "#fff",
@@ -15,14 +37,14 @@ export const themes = {
         containerColor: "#1C1C1E",
         textLinkColor: "#586994",
         dangerZoneColor: "#ffcc00",  
-        footerIconsOffColor: "#B3B3B3", 
+        footerIconsOffColor: "#B3B3B3",
+        footerIconsOnColor: "#F77F00",        
         placeholderAvatarColor: "#444",
-        messageText: "#fff",
+        myMessageText: "#333",
+        theirMessageText: "#fff",
         chatItemBorderColor: "#222",
-        myMessageColor: "#FF5F7E",
-        theirMessageColor: "#F77F00",
-        // myMessageColor: "#FDF5A6",
-        // theirMessageColor: "#A8DDFD",
+        myMessageColor: "#C4D9EB",
+        theirMessageColor: "#2B3036",
         profileCardColor: "#586994"
     },
     light: {
@@ -38,16 +60,15 @@ export const themes = {
         containerColor: "#f7f7f7",   
         textLinkColor: "#007AFF",
         dangerZoneColor: "#DD4B1A",
-        footerIconsOffColor: "#363636",  
+        footerIconsOffColor: "#363636", 
+        footerIconsOnColor: "#1A73E8", 
         placeholderAvatarColor: "#D5D5D5",
         chatItemBorderColor: "#D5D5D5",
-        messageText: "#fff",
+        myMessageText: "#fff",
+        theirMessageText: "#fff",
         myMessageColor: "#1A73E8",
         theirMessageColor: "#5F6368",
-        profileCardColor: "#F1F1F1"
+        profileCardColor: "#1A73E8"
     },
-    newtheme: {
-        
-    }
   };
   

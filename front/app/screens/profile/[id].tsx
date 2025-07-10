@@ -119,7 +119,7 @@ export default function ProfileScreen() {
         },
         card: {
             width: '90%',
-            borderColor: '#586994',
+            borderColor: currentTheme.profileCardColor,
             borderWidth: 1,
             borderRadius: 16,
             padding: 16,
@@ -130,19 +130,19 @@ export default function ProfileScreen() {
             fontSize: 20,
         },
         cardValue: {
-            color: '#586994',
+            color: currentTheme.profileCardColor,
             fontSize: 24,
             fontWeight: 'bold',
             marginBottom: 0,
         },
         cardBio: {
-            color: '#586994',
+            color: currentTheme.profileCardColor,
             fontSize: 14,
             lineHeight: 18,
         },
         divider: {
             height: 1,
-            backgroundColor: '#586994',
+            backgroundColor: currentTheme.profileCardColor,
             marginVertical: 8,
         },
         buttonWrapper: {

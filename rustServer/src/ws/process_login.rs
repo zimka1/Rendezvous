@@ -7,5 +7,4 @@ pub async fn process_login(user_id: i32, tx: &Tx) {
     let response = json!({ "command": "logged_in", "user_id": user_id });
     let _ = tx.send(Message::text(response.to_string()));
     println!("User logged in with ID: {}", user_id);
-    println!("{:?}", CONNECTED_USERS);
 }
