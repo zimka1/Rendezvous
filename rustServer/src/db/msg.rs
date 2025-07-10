@@ -1,21 +1,22 @@
 use super::connection::get_db_client;
 use tokio_postgres::Error;
 use tokio_postgres::Row;
-use crate::models::msg::{LastMessageResponse, UnreadMessagesCountResponse, MessageItem};
+use crate::models::msg::{LastMessageResponse, UnreadMessagesCountResponse, MessageItem, SaveMsgRequest};
 use crate::app_errors::msg::{MsgError, GetMessagesError};
-use chrono::{DateTime, Utc};
 
-pub async fn save_message(
-    user_from: i32,
-    user_to: i32,
-    message: &str,
-    timestamp: DateTime<Utc>,
-) -> Result<(), Error> {
+pub async fn save_message(parsed: &SaveMsgRequest) -> Result<(), Error> {
+    let user_from = parsed.user_from;
+    let user_to = parsed.user_to;
+    let has_been_read = parsed.has_been_read;
+    let message_text = &parsed.message;
+    let timestamp = &parsed.timestamp;
+    
     let client = get_db_client();
+    println!("{:?}", parsed);
     client
         .execute(
             "INSERT INTO messages (user_from, user_to, hasBeenRead, timestamp, message) VALUES ($1, $2, $3, $4, $5)",
-            &[&user_from, &user_to, &false, &timestamp, &message],
+            &[&user_from, &user_to, &has_been_read, &timestamp, &message_text],
         )
         .await?;
     Ok(())

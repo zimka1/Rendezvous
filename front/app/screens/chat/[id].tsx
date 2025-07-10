@@ -183,7 +183,7 @@ export default function ChatScreen() {
             justifyContent: "space-between",
             paddingHorizontal: 16,
             paddingVertical: 10,
-            backgroundColor: currentTheme.headerFooterColor,
+            backgroundColor: "#211217",
             borderBottomWidth: 1,
             borderBottomColor: "#333",
         },
@@ -193,7 +193,6 @@ export default function ChatScreen() {
             color: currentTheme.titleColor,
             textAlign: "center",
             flex: 1,
-            marginHorizontal: 10,
         },
         headerAvatar: {
             width: 45,
@@ -204,7 +203,7 @@ export default function ChatScreen() {
             width: 45,
             height: 45,
             borderRadius: 50,
-            backgroundColor: currentTheme.inputColor,
+            backgroundColor: "#422930",
             alignItems: "center",
             justifyContent: "center",
         },
@@ -215,7 +214,9 @@ export default function ChatScreen() {
         },
         messageContainer: {
             flex: 1,
-            backgroundColor: currentTheme.containerColor
+            backgroundColor: "#211217",
+            borderBottomWidth: 1,
+            borderBottomColor: "#333",
         },
         messages: {
             padding: 12,
@@ -229,13 +230,13 @@ export default function ChatScreen() {
             borderRadius: 16,
         },
         myMessage: {
-            backgroundColor: currentTheme.myMessageColor,
+            backgroundColor: "#D13366",
             alignSelf: "flex-end",
             marginRight: 15,
             borderBottomRightRadius: 0,
         },
         theirMessage: {
-            backgroundColor: currentTheme.theirMessageColor,
+            backgroundColor: "#422930",
             alignSelf: "flex-start",
             marginLeft: 15,
             borderBottomLeftRadius: 0,
@@ -254,14 +255,19 @@ export default function ChatScreen() {
             flexDirection: "row",
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: currentTheme.headerFooterColor,
+            backgroundColor: "#422930",
             borderTopWidth: 1,
             borderTopColor: "#333",
-            width: "100%",
+            width: "90%",
+            marginLeft: "auto",
+            marginRight: "auto",
+            marginVertical: 10,
+            borderRadius: 100,
+            height: 40,
         },
         input: {
-            width: "75%",
-            backgroundColor: currentTheme.inputColor,
+            width: "80%",
+            height: "100%",
             borderRadius: 20,
             paddingHorizontal: 15,
             paddingVertical: 8,
@@ -270,7 +276,7 @@ export default function ChatScreen() {
             marginVertical: 10,
         },
         sendButton: {
-            backgroundColor: "#FF5F7E",
+            backgroundColor: "#D13366",
             borderRadius: 50,
             padding: 8,
         },
@@ -490,7 +496,7 @@ export default function ChatScreen() {
                             user_from: data.user_from,
                             timestamp: data.timestamp || new Date().toISOString(),
                             message: data.message,
-                            hasBeenRead: 1,
+                            has_been_read: true,
                             token: token
                         });
 
@@ -503,7 +509,7 @@ export default function ChatScreen() {
                             user_from: data.user_from,
                             timestamp: data.timestamp,
                             message: data.message,
-                            hasBeenRead: 0,
+                            has_been_read: false,
                             token: token
                         });
                     }
@@ -593,7 +599,7 @@ export default function ChatScreen() {
                         style={{
                             paddingHorizontal: 12,
                             paddingVertical: 4,
-                            backgroundColor: "#3a3a3a",
+                            backgroundColor: "#422930",
                             borderRadius: 6,
                             marginHorizontal: 8,
                         }}
@@ -679,7 +685,7 @@ export default function ChatScreen() {
             <Stack.Screen options={{ headerShown: false }} />
             <StatusBar style="light" backgroundColor="#121212" />
 
-            <SafeAreaView style={{ flex: 1, backgroundColor: currentTheme.headerFooterColor }}>
+            <SafeAreaView style={{ flex: 1, backgroundColor: "#211217" }}>
                 <KeyboardAvoidingView
                     style={{ flex: 1 }}
                     behavior={Platform.OS === "ios" ? "padding" : undefined}

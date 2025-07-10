@@ -1,7 +1,7 @@
 use super::push_notification::send_push_notification;
 use crate::db::msg::save_message;
 use crate::db::push_token::get_push_token_by_user_id;
-use crate::models::msg::PrivateMsgRequest;
+use crate::models::msg::{PrivateMsgRequest, SaveMsgRequest};
 use crate::ws::main::{Tx, CONNECTED_USERS};
 use serde_json::json;
 use warp::ws::Message;
@@ -10,7 +10,7 @@ pub async fn process_private_msg(parsed: &PrivateMsgRequest, tx: &Tx) {
     let user_from = parsed.user_from;
     let user_to = parsed.user_to;
     let message_text = &parsed.message;
-    let timestamp = &parsed.timestamp;
+
 
     println!("User {} sent message to {}", user_from, user_to);
 
@@ -38,8 +38,18 @@ pub async fn process_private_msg(parsed: &PrivateMsgRequest, tx: &Tx) {
             .await;
         }
     } else {
+
+        let save_msg_data = SaveMsgRequest {
+            user_from: parsed.user_from,
+            user_to: parsed.user_to,
+            message: parsed.message.clone(),
+            timestamp: parsed.timestamp,
+            has_been_read: false,
+        };        
+        
+        println!("{:?}", save_msg_data);
         // User is offline: save to database
-        if let Err(e) = save_message(user_from, user_to, message_text, *timestamp).await {
+        if let Err(e) = save_message(&save_msg_data).await {
             eprintln!("Failed to save message: {}", e);
             let _ = tx.send(Message::text("Failed to save message"));
             return;

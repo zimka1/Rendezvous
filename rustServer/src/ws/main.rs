@@ -1,9 +1,11 @@
 use super::process_login::process_login;
+use super::process_logout::process_logout;
 use super::process_private_msg::process_private_msg;
 use super::process_check_verification_result::process_check_verification;
 use super::process_verify_reject_user::{process_reject_user, process_verify_user};
 use crate::auth::token::verify_token;
-use crate::models::msg::PrivateMsgRequest;
+use crate::db::msg::save_message;
+use crate::models::msg::{PrivateMsgRequest, SaveMsgRequest};
 use crate::models::ws::{Command, COMMAND_MAP};
 use crate::models::waiter::VerifyRejectUserRequest;
 use futures_util::{SinkExt, StreamExt};
@@ -82,13 +84,17 @@ pub async fn websocket_handler(ws: warp::ws::Ws) -> Result<impl warp::Reply, war
                                             Command::PrivateMsg => if let Ok(msg) = serde_json::from_value::<PrivateMsgRequest>(parsed.clone()) {
                                                 process_private_msg(&msg, &tx).await;
                                             },
-                                            Command::Login => {
-                                                if let Ok(uid) = user_id{
-                                                    process_login(uid, &tx).await
-                                                }
+                                            Command::Login =>if let Ok(uid) = user_id{
+                                                process_login(uid, &tx).await
                                             },
-                                            Command::Logout => println!("process_logout(tx.clone()).await"),
-                                            Command::SaveReadPrivateMsg => println!("process_save_read_private_msg(&parsed, &tx).await"),
+                                            Command::Logout => if let Ok(uid) = user_id{
+                                                process_logout(uid, &tx).await
+                                            },
+                                            Command::SaveReadPrivateMsg => if let Ok(data) = serde_json::from_value::<SaveMsgRequest>(parsed.clone()) {
+                                                let _ = save_message(&data).await;
+                                            } else {
+                                                println!("{:?}", parsed)
+                                            },
                                             Command::VerifyUser => if let Ok(msg) = serde_json::from_value::<VerifyRejectUserRequest>(parsed.clone()) {
                                                 process_verify_user(&msg, &tx).await
                                             },

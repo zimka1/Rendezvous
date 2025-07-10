@@ -3,11 +3,20 @@ use serde::Serialize;
 use chrono::{DateTime, Utc};
 
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 pub struct PrivateMsgRequest {
     pub user_from: i32,
     pub user_to: i32,
     pub message: String,
+    pub timestamp: DateTime<Utc>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct SaveMsgRequest {
+    pub user_from: i32,
+    pub user_to: i32,
+    pub message: String,
+    pub has_been_read: bool,
     pub timestamp: DateTime<Utc>,
 }
 

@@ -33,7 +33,7 @@ pub struct RegisterRequest {
     pub nickname: String,
     pub sex: String,
     pub birthday: NaiveDate,
-    pub gender: String,
+    pub gender: Option<String>,
     pub preference: String,
     pub bio: String,
 }

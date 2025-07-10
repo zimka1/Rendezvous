@@ -78,11 +78,11 @@ pub async fn register_user(
     "#;
 
     let role = "user";
-    let gender = if register_data.gender.is_empty() {
-        None
-    } else {
-        Some(register_data.gender.as_str())
+    let gender = match &register_data.gender {
+        Some(g) => g.as_str(),
+        None => "",
     };
+    
 
     let (password_salt, password_hash) =
         password::hash_password(&register_data.password).map_err(|_| RegisterError::OtherError)?;

@@ -73,11 +73,12 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
   const { token, isRestoring, isOnline, setIsOnline, isOnSettingsScreen } = useUser();
   const isManualDisconnectRef = useRef(false);
   const alertShownRef = useRef(false)
-  // Custom alert
-  const [alertTitle, setAlertTitle] = useState("");
-  const [alertMessage, setAlertMessage] = useState("");
-  const [alertButtonText, setAlertButtonText] = useState("");
-  const [alertVisible, setAlertVisible] = useState(false);  
+  
+  const tokenRef = useRef(token);
+
+  useEffect(() => {
+    tokenRef.current = token;
+  }, [token]);
 
 
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
@@ -165,13 +166,15 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
   const disconnect = () => {
     isManualDisconnectRef.current = true;
+
     if (socketRef.current) {
-      socketRef.current.close();
-      socketRef.current = null;
-      setSocket(null);
-      setIsSocketOpen(false);
+        socketRef.current.close();
+        socketRef.current = null;
+        setSocket(null);
+        setIsSocketOpen(false);
     }
   };
+
 
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
@@ -181,6 +184,7 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
       if (nextAppState === "background" || nextAppState === "inactive") {
         console.log("[WebSocket] App moved to background, closing socket");
         if (socketRef.current) {
+          socketRef.current.send(JSON.stringify({ command: "logout", token: tokenRef.current }));
           socketRef.current.onclose = null;
           socketRef.current.close();
           setIsSocketOpen(false);
@@ -257,7 +261,8 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
         user_to: data.user_to,
         user_from: data.user_from,
         message: data.message,
-        hasBeenRead: 0,
+        timestamp: data.timestamp || new Date().toISOString(),
+        has_been_read: false,
         token,
       });
     } else if (data.command === "match") {
