@@ -124,7 +124,7 @@ async fn main() {
         .or(get_pending_users_route)
         .or(websocket_route)
         .or(save_push_token_route)
-        .with(warp::cors().allow_any_origin());
+        .with(warp::cors().allow_any_midnight());
 
     // Start the server
     let addr: SocketAddr = "0.0.0.0:8080".parse().unwrap();

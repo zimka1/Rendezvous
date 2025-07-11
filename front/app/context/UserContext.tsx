@@ -48,7 +48,7 @@ export type UserContextType = {
   token: string | null;
   barId: number | null;
   tableNum: number | null;
-  theme: "dark" | "light";
+  theme: string | null;
   role: string | null;
   isRestoring: boolean;
   uids_seen: number[];
@@ -70,7 +70,7 @@ export type UserContextType = {
   setToken: (token: string | null) => void;
   setBarId: (id: number | null) => void;
   setTableNum: (num: number | null) => void;
-  setTheme: (theme: "dark" | "light") => void;
+  setTheme: (theme: string | null) => void;
   setRole: (role: string | null) => void;
   setUidsSeen: (ids: number[]) => void;
   addUidSeen: (id: number) => void;
@@ -107,7 +107,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const [token, setTokenState] = useState<string | null>(null);
   const [barId, setBarIdState] = useState<number | null>(null);
   const [tableNum, setTableNumState] = useState<number | null>(null);
-  const [theme, setThemeState] = useState<"dark" | "light">("dark");
+  const [theme, setThemeState] = useState<string | null>("midnight");
   const [role, setRoleState] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
   const [uids_seen, setUidsSeenState] = useState<number[]>([]);

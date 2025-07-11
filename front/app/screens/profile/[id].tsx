@@ -287,7 +287,7 @@ export default function ProfileScreen() {
                         <View style={styles.header}>
                             <View style={styles.header_container}>
                                 <TouchableOpacity onPress={handleWidth}>
-                                    <Ionicons name="arrow-back" size={40} color="#FF5F7E" />
+                                    <Ionicons name="arrow-back" size={40} color={currentTheme.myMessageColor} />
                                 </TouchableOpacity>
                                 <TouchableOpacity onPress={() => router.replace(`/screens/settings`)}>
                                     <Text style={styles.settingsIcon}>
