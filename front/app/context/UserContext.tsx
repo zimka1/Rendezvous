@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
 import { useWebSocket } from "../context/WebSocketContext";
 import { SERVER_IP} from "../config"
+import { themes } from '../components/colors';
 
 /**
  * User context containing all application state and methods
@@ -279,10 +280,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
     else await AsyncStorage.removeItem("token");
   };
 
-  const setTheme = async (theme: "dark" | "light") => {
+  const setTheme = async (theme: string | null) => {
     setThemeState(theme);
-    await AsyncStorage.setItem("theme", theme);
-  };
+    if (theme) await AsyncStorage.setItem("theme", theme);
+    else await AsyncStorage.removeItem("theme");
+  };  
+
 
   const setBarLat = async (latitude: number | null) => {
     setBarLatState(latitude)
@@ -328,7 +331,7 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (storedUserId) setUserIdState(parseInt(storedUserId));
       if (storedToken) setTokenState(storedToken);
-      if (storedTheme === "dark" || storedTheme === "light") setThemeState(storedTheme);
+      if (storedTheme && themes[storedTheme]) setThemeState(storedTheme);
       if (storedBarId) setBarIdState(parseInt(storedBarId));
       if (storedTableNum) setTableNumState(parseInt(storedTableNum));
       if (storedRole) setRoleState(storedRole);
