@@ -143,29 +143,39 @@ export default function ChatScreen() {
     function insertDateSeparators(messages: any[]): any[] {
         const result: any[] = [];
         let lastDate = '';
-
+    
+        // Найти ID первого непрочитанного
+        const firstUnread = messages.find((msg) => !msg.hasBeenRead);
+        const firstUnreadId = firstUnread?.id;
+    
         for (const msg of messages) {
             const rawTimestamp = msg.timestamp;
             const normalized = normalizeTimestamp(rawTimestamp);
             const msgDate = new Date(normalized);
-
+    
             if (isNaN(msgDate.getTime())) {
                 console.warn('Invalid date format for message:', msg);
                 continue;
             }
-
+    
             const label = getDateLabel(msgDate);
-
+    
             if (label !== lastDate) {
-                result.push({ id: `date-${label}`, type: 'date', label });
+                result.push({ id: `date-${label}-${Math.random()}`, type: 'date', label });
                 lastDate = label;
             }
-
+    
+            if (msg.id === firstUnreadId && curUnreadCount != 0) {
+                result.push({ id: `divider-${Math.random()}`, type: 'divider' });
+            }
+    
             result.push(msg);
         }
-
+    
         return result;
     }
+    
+    
 
 
 
@@ -356,7 +366,7 @@ export default function ChatScreen() {
                     text: msg.message,
                     fromMe: msg.from === userId,
                     timestamp: msg.timestamp,
-                    hasBeenRead: msg.hasBeenRead,
+                    hasBeenRead: msg.has_been_read,
                 }));
 
             setMessages((prev) => [...adapted, ...prev]);
@@ -585,10 +595,6 @@ export default function ChatScreen() {
         }, 100);
     };
 
-    // Split messages into read and unread
-    const readMessages = messages.filter((msg) => msg.hasBeenRead);
-    const unreadMessages = messages.filter((msg) => !msg.hasBeenRead);
-
     const displayMessages = insertDateSeparators(messages);
 
 
@@ -629,14 +635,14 @@ export default function ChatScreen() {
                         style={{
                             paddingHorizontal: 12,
                             paddingVertical: 2,
-                            backgroundColor: "#3a3a3a",
+                            backgroundColor: currentTheme.myMessageColor,
                             borderRadius: 6,
                             marginHorizontal: 8,
                         }}
                     >
                         <Text
                             style={{
-                                color: "#eee",
+                                color: currentTheme.myMessageText,
                                 fontSize: 12,
                                 fontFamily: "monospace",
                                 letterSpacing: 0.5,
