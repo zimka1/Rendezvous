@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(MTAA)
+project(rendezvous-cpp-server)
 
 set(CMAKE_CXX_STANDARD 20)
 
@@ -21,7 +21,7 @@ link_directories(${OPENSSL_LIBRARIES})
 find_package(CURL REQUIRED)
 
 # Добавьте исполняемый файл
-add_executable(MTAA
+add_executable(rendezvous-cpp-server
         src/main.cpp
         src/globals.cpp
         src/database.cpp
@@ -31,10 +31,10 @@ add_executable(MTAA
         src/passwordHash.cpp
 )
 
-target_include_directories(MTAA PRIVATE
+target_include_directories(rendezvous-cpp-server PRIVATE
         $ENV{HOME}/vcpkg/installed/arm64-osx/include/httplib.h
 )
 
 # Свяжите с libpq (PostgreSQL)
-target_link_libraries(MTAA PRIVATE CURL::libcurl PostgreSQL::PostgreSQL uv z usockets OpenSSL::SSL
+target_link_libraries(rendezvous-cpp-server PRIVATE CURL::libcurl PostgreSQL::PostgreSQL uv z usockets OpenSSL::SSL
         OpenSSL::Crypto)
